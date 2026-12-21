@@ -1,0 +1,496 @@
+import { getStore } from "@netlify/blobs";
+import { getSessionUser, isAccountProtected } from "./_auth.mjs";
+import { getAllAvatars } from "./_avatar.mjs";
+import { sendChallengeEmail } from "./_notifications.mjs";
+import { newPlayer, rateMatch, outcomeScore, isProvisional } from "./_glicko2.mjs";
+
+// Shared scoreboard, profiles, online match scoring & challenges for 4 Bokstäver.
+// Append-only Blobs design:
+//   players/<slug>                 -> { name, firstSeen, lastSeen }
+//   matches/<matchId>              -> immutable online match record (idempotent by matchId)
+//   challenges/<toSlug>/<id>       -> pending challenge with 15-minute TTL
+//   wins/<slug>/online/<winId>     -> legacy online wins (read-only backwards compat)
+
+const STORE = { name: "scoreboard", consistency: "strong" };
+const MAX_NAME = 24;
+const CHALLENGE_TTL_MS = 15 * 60 * 1000;
+
+function json(body, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+  });
+}
+
+export function cleanName(raw) {
+  if (typeof raw !== "string") return null;
+  let n = raw.normalize("NFC").replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e<>]/g, "");
+  n = n.replace(/\s+/g, " ").trim();
+  if (!n) return null;
+  n = [...n].slice(0, MAX_NAME).join("").trim();
+  if (!/[\p{L}\p{N}]/u.test(n)) return null;
+  return n;
+}
+
+export function slugify(name) {
+  const s = String(name || "")
+    .toLocaleLowerCase("sv-SE")
+    .normalize("NFC")
+    .replace(/\s+/g, "-")
+    .replace(/[^\p{L}\p{N}_-]/gu, "")
+    .replace(/-+/g, "-")
+    .replace(/^[-_]+|[-_]+$/g, "");
+  return s.slice(0, 60);
+}
+
+/**
+ * Exact 4 Bokstäver online match scoring formula:
+ * - Both solved, tie: 1 base pt each (+1 under-7 bonus if guesses <= 6).
+ * - Both solved, winner (fewer guesses):
+ *     Winner: 3 base + max(0, (loserGuesses - winnerGuesses) - 1) margin + (1 if winnerGuesses <= 6 else 0).
+ *     Loser:  0 base + (1 if loserGuesses <= 6 else 0).
+ * - One solved, one gave up:
+ *     Winner: 3 base + (1 if winnerGuesses <= 6 else 0).
+ *     Loser:  0.
+ * - Forfeit (neither solved, exactly one gave up – the match ends immediately on "Ge upp"):
+ *     Winner (the one who did NOT give up): 3 base (win), no margin/under-7 bonus. Loser: 0.
+ * - Both gave up / neither solved otherwise: 0 each (draw).
+ * Guess counts are clamped to 0..999, so margins can never go negative or explode.
+ */
+export function calculateMatchPoints(guessesA, solvedA, guessesB, solvedB, gaveUpA, gaveUpB) {
+  const sA = !!solvedA;
+  const sB = !!solvedB;
+  const gA = sA ? Math.max(1, Math.min(999, Math.floor(Number(guessesA) || 1))) : Math.max(0, Math.min(999, Math.floor(Number(guessesA) || 0)));
+  const gB = sB ? Math.max(1, Math.min(999, Math.floor(Number(guessesB) || 1))) : Math.max(0, Math.min(999, Math.floor(Number(guessesB) || 0)));
+
+  const a = { base: 0, margin: 0, under7: 0, total: 0, outcome: "loss" };
+  const b = { base: 0, margin: 0, under7: 0, total: 0, outcome: "loss" };
+
+  if (sA && sB) {
+    if (gA === gB) {
+      a.base = 1;
+      b.base = 1;
+      a.outcome = "draw";
+      b.outcome = "draw";
+    } else if (gA < gB) {
+      a.base = 3;
+      a.margin = Math.max(0, (gB - gA) - 1);
+      a.outcome = "win";
+      b.outcome = "loss";
+    } else {
+      b.base = 3;
+      b.margin = Math.max(0, (gA - gB) - 1);
+      b.outcome = "win";
+      a.outcome = "loss";
+    }
+    if (gA <= 6) a.under7 = 1;
+    if (gB <= 6) b.under7 = 1;
+  } else if (sA && !sB) {
+    a.base = 3;
+    if (gA <= 6) a.under7 = 1;
+    a.outcome = "win";
+    b.outcome = "loss";
+  } else if (!sA && sB) {
+    b.base = 3;
+    if (gB <= 6) b.under7 = 1;
+    b.outcome = "win";
+    a.outcome = "loss";
+  } else if (gaveUpA && !gaveUpB) {
+    b.base = 3;
+    b.outcome = "win";
+    a.outcome = "loss";
+  } else if (gaveUpB && !gaveUpA) {
+    a.base = 3;
+    a.outcome = "win";
+    b.outcome = "loss";
+  } else {
+    a.outcome = "draw";
+    b.outcome = "draw";
+  }
+
+  a.total = a.base + a.margin + a.under7;
+  b.total = b.base + b.margin + b.under7;
+  return { a, b };
+}
+
+async function listAll(store, prefix) {
+  const keys = [];
+  for await (const page of store.list({ prefix, paginate: true })) {
+    for (const b of page.blobs) keys.push(b.key);
+  }
+  return keys;
+}
+
+function createEmptyPlayer(slug, name, firstSeen, lastSeen) {
+  return {
+    slug,
+    name: name || slug,
+    firstSeen: firstSeen || null,
+    lastSeen: lastSeen || null,
+    points: 0,
+    wins: 0,
+    draws: 0,
+    losses: 0,
+    matchesPlayed: 0,
+    winRate: null,
+    avgGuesses: null,
+    bestGuesses: null,
+    underSevenCount: 0,
+    recentMatches: [],
+    _solvedGuessesSum: 0,
+    _solvedCount: 0,
+    _g: newPlayer(),
+  };
+}
+
+export async function buildBoard(store) {
+  const [playerKeys, matchKeys, winKeys] = await Promise.all([
+    listAll(store, "players/"),
+    listAll(store, "matches/"),
+    listAll(store, "wins/"),
+  ]);
+
+  const players = new Map();
+  const [profiles, matches] = await Promise.all([
+    Promise.all(playerKeys.map((k) => store.get(k, { type: "json" }).catch(() => null))),
+    Promise.all(matchKeys.map((k) => store.get(k, { type: "json" }).catch(() => null))),
+  ]);
+
+  playerKeys.forEach((k, i) => {
+    const slug = k.slice("players/".length);
+    const p = profiles[i] || {};
+    players.set(slug, createEmptyPlayer(slug, p.name || slug, p.firstSeen, p.lastSeen));
+  });
+
+  function ensurePlayer(slug, name, seenAt) {
+    let entry = players.get(slug);
+    if (!entry) {
+      entry = createEmptyPlayer(slug, name || slug, seenAt || null, seenAt || null);
+      players.set(slug, entry);
+    }
+    return entry;
+  }
+
+  function applySide(me, opp, matchId, createdAt, rt) {
+    if (!me || !me.slug) return;
+    const entry = ensurePlayer(me.slug, me.name, createdAt);
+    entry.matchesPlayed++;
+    entry.points += Number(me.points) || 0;
+    if (me.outcome === "win") entry.wins++;
+    else if (me.outcome === "draw") entry.draws++;
+    else entry.losses++;
+
+    if (me.solved && Number.isFinite(Number(me.guesses)) && Number(me.guesses) > 0) {
+      const g = Number(me.guesses);
+      entry._solvedGuessesSum += g;
+      entry._solvedCount++;
+      if (entry.bestGuesses === null || g < entry.bestGuesses) entry.bestGuesses = g;
+      if (g <= 6) entry.underSevenCount++;
+    }
+
+    entry.recentMatches.push({
+      matchId,
+      date: createdAt || null,
+      opponentSlug: opp ? opp.slug : null,
+      opponentName: opp ? opp.name : "Motspelare",
+      myGuesses: me.guesses,
+      mySolved: !!me.solved,
+      oppGuesses: opp ? opp.guesses : null,
+      oppSolved: opp ? !!opp.solved : false,
+      outcome: me.outcome,
+      points: Number(me.points) || 0,
+      breakdown: me.breakdown || null,
+      ratingBefore: rt ? rt.ratingBefore : null,
+      ratingAfter: rt ? rt.ratingAfter : null,
+      ratingDelta: rt ? rt.ratingDelta : null,
+    });
+  }
+
+  // Glicko-2: replay every recorded match chronologically (ties broken by matchId) so ratings are
+  // deterministic and derived from history — nothing is migrated or written back to Blobs.
+  const ordered = matches
+    .filter((m) => m && m.playerA && m.playerB && m.playerA.slug && m.playerB.slug)
+    .sort((x, y) => {
+      const tx = Date.parse(x.finishedAt || x.createdAt || "") || 0;
+      const ty = Date.parse(y.finishedAt || y.createdAt || "") || 0;
+      if (tx !== ty) return tx - ty;
+      return String(x.matchId || "").localeCompare(String(y.matchId || ""));
+    });
+  const matchRatings = {};
+  for (const m of ordered) {
+    const A = m.playerA;
+    const B = m.playerB;
+    let rtA = null;
+    let rtB = null;
+    if (A.slug !== B.slug) {
+      const eA = ensurePlayer(A.slug, A.name, m.createdAt);
+      const eB = ensurePlayer(B.slug, B.name, m.createdAt);
+      const before = { a: eA._g, b: eB._g };
+      const res = rateMatch(before.a, before.b, outcomeScore(A.outcome));
+      eA._g = res.a;
+      eB._g = res.b;
+      const mk = (b, a) => {
+        const rb = Math.round(b.rating);
+        const ra = Math.round(a.rating);
+        return { ratingBefore: rb, ratingAfter: ra, ratingDelta: ra - rb, rdAfter: Math.round(a.rd) };
+      };
+      rtA = mk(before.a, res.a);
+      rtB = mk(before.b, res.b);
+      if (m.matchId) matchRatings[m.matchId] = { [A.slug]: rtA, [B.slug]: rtB };
+    }
+    applySide(A, B, m.matchId, m.createdAt, rtA);
+    if (B.slug !== A.slug) applySide(B, A, m.matchId, m.createdAt, rtB);
+  }
+
+  // Legacy online wins (read-only backward compatibility)
+  for (const k of winKeys) {
+    const parts = k.split("/");
+    if (parts.length < 3 || parts[2] !== "online") continue;
+    const slug = parts[1];
+    const entry = ensurePlayer(slug, slug, null);
+    entry.wins++;
+    entry.points += 3;
+    entry.matchesPlayed++;
+  }
+
+  const list = [...players.values()].map((p) => {
+    p.recentMatches.sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")));
+    p.recentMatches = p.recentMatches.slice(0, 15);
+    p.winRate = p.matchesPlayed > 0 ? Math.round((p.wins / p.matchesPlayed) * 100) : null;
+    p.avgGuesses = p._solvedCount > 0 ? Math.round((p._solvedGuessesSum / p._solvedCount) * 10) / 10 : null;
+    p.rating = Math.round(p._g.rating);
+    p.rd = Math.round(p._g.rd);
+    p.volatility = Math.round(p._g.volatility * 10000) / 10000;
+    p.provisional = isProvisional(p.matchesPlayed, p._g.rd);
+    delete p._g;
+    delete p._solvedGuessesSum;
+    delete p._solvedCount;
+    return p;
+  });
+
+  // Topplistan: played before unplayed, then Glicko-2 rating desc, lower RD, more wins.
+  list.sort((a, b) => {
+    const pa = a.matchesPlayed > 0 ? 1 : 0;
+    const pb = b.matchesPlayed > 0 ? 1 : 0;
+    if (pa !== pb) return pb - pa;
+    if (b.rating !== a.rating) return b.rating - a.rating;
+    if (a.rd !== b.rd) return a.rd - b.rd;
+    if (b.wins !== a.wins) return b.wins - a.wins;
+    return String(b.lastSeen || "").localeCompare(String(a.lastSeen || ""));
+  });
+
+  // Not enumerable on the array itself: callers that only want players are unaffected.
+  Object.defineProperty(list, "matchRatings", { value: matchRatings, enumerable: false });
+  return list;
+}
+
+async function getActiveChallenges(store, toSlug) {
+  const prefix = `challenges/${toSlug}/`;
+  const keys = await listAll(store, prefix);
+  if (!keys.length) return [];
+  const items = await Promise.all(keys.map((k) => store.get(k, { type: "json" }).catch(() => null)));
+  const nowMs = Date.now();
+  const active = [];
+  const expiredKeys = [];
+  keys.forEach((k, i) => {
+    const ch = items[i];
+    if (!ch || !ch.expiresAt || Date.parse(ch.expiresAt) <= nowMs) {
+      expiredKeys.push(k);
+    } else {
+      active.push(ch);
+    }
+  });
+  if (expiredKeys.length) {
+    await Promise.all(expiredKeys.map((k) => store.delete(k).catch(() => {})));
+  }
+  active.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+  return active;
+}
+
+async function upsertProfile(store, slug, name, now) {
+  const key = "players/" + slug;
+  const prev = await store.get(key, { type: "json" }).catch(() => null);
+  await store.setJSON(key, {
+    name,
+    firstSeen: (prev && prev.firstSeen) || now,
+    lastSeen: now,
+  });
+}
+
+export default async (req) => {
+  const store = getStore(STORE);
+
+  if (req.method === "GET") {
+    try {
+      const url = new URL(req.url);
+      const challengesFor = url.searchParams.get("challengesFor");
+      if (challengesFor) {
+        const sessionUser = await getSessionUser(req);
+        const requestedSlug = slugify(challengesFor);
+        if (!sessionUser) {
+          if (requestedSlug && await isAccountProtected(requestedSlug)) {
+            return json({ ok: false, error: "Logga in för att använda det här kontot." }, 401);
+          }
+          return json({ ok: false, error: "Logga in för att spela online." }, 401);
+        }
+        const challenges = await getActiveChallenges(store, sessionUser.slug);
+        return json({ ok: true, challenges, serverTime: new Date().toISOString() });
+      }
+
+      const [players, avatars] = await Promise.all([buildBoard(store), getAllAvatars()]);
+      for (const p of players) p.avatar = avatars[p.slug] || null;
+      return json({ ok: true, players, matchRatings: players.matchRatings || {}, ratingSystem: "glicko2", serverTime: new Date().toISOString() });
+    } catch (e) {
+      console.error("scoreboard GET failed", e);
+      return json({ ok: false, error: "Kunde inte läsa scoreboarden." }, 500);
+    }
+  }
+
+  if (req.method === "POST") {
+    let body;
+    try {
+      body = await req.json();
+    } catch {
+      return json({ ok: false, error: "Ogiltig JSON." }, 400);
+    }
+    const action = body && body.action;
+    const now = new Date().toISOString();
+
+    const sessionUser = await getSessionUser(req);
+    async function requireAuth(requestedNameOrSlug) {
+      if (sessionUser) return null;
+      const rSlug = slugify(requestedNameOrSlug);
+      if (rSlug && await isAccountProtected(rSlug)) {
+        return json({ ok: false, error: "Logga in för att använda det här kontot." }, 401);
+      }
+      return json({ ok: false, error: "Logga in för att spela online." }, 401);
+    }
+
+    try {
+      if (action === "visit") {
+        const denied = await requireAuth(body && body.name);
+        if (denied) return denied;
+        await upsertProfile(store, sessionUser.slug, sessionUser.name, now);
+        return json({ ok: true, slug: sessionUser.slug, name: sessionUser.name });
+      }
+
+      if (action === "match") {
+        const denied = await requireAuth((body && body.playerA && body.playerA.name) || "");
+        if (denied) return denied;
+        let matchId = typeof body.matchId === "string" ? body.matchId : "";
+        matchId = matchId.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 80);
+        if (!matchId) return json({ ok: false, error: "Saknar match-ID." }, 400);
+
+        const rawA = body.playerA || {};
+        const rawB = body.playerB || {};
+        const nameA = cleanName(rawA.name);
+        const nameB = cleanName(rawB.name);
+        if (!nameA || !nameB) return json({ ok: false, error: "Båda spelarna måste ha giltiga namn." }, 400);
+        const slugA = slugify(nameA);
+        const slugB = slugify(nameB);
+        if (!slugA || !slugB) return json({ ok: false, error: "Ogiltiga spelarnamn." }, 400);
+        if (sessionUser.slug !== slugA && sessionUser.slug !== slugB) {
+          return json({ ok: false, error: "Du kan bara spara matcher som du själv spelat." }, 403);
+        }
+        const finalNameA = sessionUser.slug === slugA ? sessionUser.name : nameA;
+        const finalNameB = sessionUser.slug === slugB ? sessionUser.name : nameB;
+
+        const mkey = "matches/" + matchId;
+        const existing = await store.get(mkey, { type: "json" }).catch(() => null);
+        if (existing) {
+          return json({ ok: true, alreadySaved: true, match: existing });
+        }
+
+        const solvedA = !!rawA.solved;
+        const solvedB = !!rawB.solved;
+        const guessesA = solvedA ? Math.max(1, Math.min(999, Math.floor(Number(rawA.guesses) || 1))) : Math.max(0, Math.min(999, Math.floor(Number(rawA.guesses) || 0)));
+        const guessesB = solvedB ? Math.max(1, Math.min(999, Math.floor(Number(rawB.guesses) || 1))) : Math.max(0, Math.min(999, Math.floor(Number(rawB.guesses) || 0)));
+
+        const scored = calculateMatchPoints(guessesA, solvedA, guessesB, solvedB);
+
+        const record = {
+          matchId,
+          createdAt: now,
+          playerA: {
+            slug: slugA,
+            name: finalNameA,
+            guesses: guessesA,
+            solved: solvedA,
+            points: scored.a.total,
+            outcome: scored.a.outcome,
+            breakdown: scored.a,
+          },
+          playerB: {
+            slug: slugB,
+            name: finalNameB,
+            guesses: guessesB,
+            solved: solvedB,
+            points: scored.b.total,
+            outcome: scored.b.outcome,
+            breakdown: scored.b,
+          },
+        };
+
+        await store.setJSON(mkey, record, { onlyIfNew: true });
+        await Promise.all([
+          upsertProfile(store, slugA, finalNameA, now),
+          slugB !== slugA ? upsertProfile(store, slugB, finalNameB, now) : Promise.resolve(),
+        ]);
+
+        return json({ ok: true, alreadySaved: false, match: record });
+      }
+
+      if (action === "challenge") {
+        const denied = await requireAuth(body && body.fromName);
+        if (denied) return denied;
+        const fromName = sessionUser.name;
+        const fromSlug = sessionUser.slug;
+        const toSlug = slugify(body && body.toSlug);
+        const roomCode = String((body && body.roomCode) || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+        if (!fromSlug || !toSlug || roomCode.length < 4) {
+          return json({ ok: false, error: "Ogiltig utmaning." }, 400);
+        }
+        if (fromSlug === toSlug) {
+          return json({ ok: false, error: "Du kan inte utmana dig själv." }, 400);
+        }
+        const id = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+        const ch = {
+          id,
+          fromName,
+          fromSlug,
+          toSlug,
+          roomCode,
+          createdAt: now,
+          expiresAt: new Date(Date.now() + CHALLENGE_TTL_MS).toISOString(),
+        };
+        await store.setJSON(`challenges/${toSlug}/${id}`, ch);
+        // Optional e-mail notice; never blocks or fails the challenge
+        try { await sendChallengeEmail({ toSlug, fromName, roomCode, isRandom: false }); } catch (e) {}
+        return json({ ok: true, challenge: ch });
+      }
+
+      if (action === "dismissChallenge") {
+        const denied = await requireAuth((body && body.toSlug) || (body && body.name));
+        if (denied) return denied;
+        const toSlug = sessionUser.slug;
+        const id = String((body && body.id) || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 60);
+        if (!toSlug || !id) return json({ ok: false, error: "Ogiltig förfrågan." }, 400);
+        await store.delete(`challenges/${toSlug}/${id}`).catch(() => {});
+        return json({ ok: true });
+      }
+
+      if (action === "win") {
+        return json({ ok: false, error: "Använd action: match för onlinematcher." }, 400);
+      }
+
+      return json({ ok: false, error: "Okänd åtgärd." }, 400);
+    } catch (e) {
+      console.error("scoreboard POST failed", e);
+      return json({ ok: false, error: "Kunde inte spara." }, 500);
+    }
+  }
+
+  return json({ ok: false, error: "Metoden stöds inte." }, 405);
+};
+
+export const config = { path: "/api/scoreboard", method: ["GET", "POST"] };

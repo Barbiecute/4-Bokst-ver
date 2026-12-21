@@ -1,0 +1,581 @@
+import { getStore } from "@netlify/blobs";
+import { getSessionUser, isAccountProtected } from "./_auth.mjs";
+import { calculateMatchPoints } from "./scoreboard.mjs";
+import { getAvatarsFor } from "./_avatar.mjs";
+
+// Wordfeud-style server-persisted simultaneous online games for 4 Bokstäver.
+// Stored in Netlify Blobs store "games" (consistency: "strong") under key games/<roomCode>.
+
+const STORE = { name: "games", consistency: "strong" };
+const MAX_NAME = 24;
+const MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
+// A player who doesn't guess within 48h of their turn starting automatically forfeits the match.
+export const TURN_TIMEOUT_MS = 48 * 60 * 60 * 1000;
+
+// When the current turn started. Older live matches (before this field existed) fall back to
+// updatedAt / createdAt, which is the time of the last move – never "epoch", so no insta-forfeit.
+export function turnStartMs(game) {
+  if (!game) return NaN;
+  for (const v of [game.turnStartedAt, game.updatedAt, game.createdAt]) {
+    const t = Date.parse(v || "");
+    if (isFinite(t)) return t;
+  }
+  return NaN;
+}
+export function turnTiming(game, nowMs = Date.now()) {
+  if (!game || game.status !== "playing") return { turnDeadlineAt: null, turnRemainingMs: null };
+  const start = turnStartMs(game);
+  if (!isFinite(start)) return { turnDeadlineAt: null, turnRemainingMs: null };
+  const deadline = start + TURN_TIMEOUT_MS;
+  return { turnDeadlineAt: new Date(deadline).toISOString(), turnRemainingMs: Math.max(0, Math.floor(deadline - nowMs)) };
+}
+// Idempotent: mutates + returns true only on the transition playing -> finished (timeout_48h).
+// Callers persist the game and call recordFinishedMatch() (idempotent per matchId).
+export function applyTurnTimeoutIfExpired(game, nowMs = Date.now()) {
+  if (!game || game.status !== "playing") return false;
+  const start = turnStartMs(game);
+  if (!isFinite(start) || nowMs - start < TURN_TIMEOUT_MS) return false;
+  const stalledRole = game.turn === "guest" ? "guest" : "host";
+  if (!game[stalledRole]) return false;
+  game[stalledRole].gaveUp = true;
+  game.status = "finished";
+  game.forfeitBy = stalledRole;
+  game.finishedReason = "timeout_48h";
+  game.finishedAt = new Date(nowMs).toISOString();
+  game.updatedAt = game.finishedAt;
+  return true;
+}
+
+function json(body, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+  });
+}
+
+export function cleanName(raw) {
+  if (typeof raw !== "string") return null;
+  let n = raw.normalize("NFC").replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e<>]/g, "");
+  n = n.replace(/\s+/g, " ").trim();
+  if (!n) return null;
+  n = [...n].slice(0, MAX_NAME).join("").trim();
+  if (!/[\p{L}\p{N}]/u.test(n)) return null;
+  return n;
+}
+
+export function slugify(name) {
+  return String(name || "")
+    .toLocaleLowerCase("sv-SE")
+    .normalize("NFC")
+    .replace(/\s+/g, "-")
+    .replace(/[^\p{L}\p{N}_-]/gu, "")
+    .replace(/-+/g, "-")
+    .replace(/^[-_]+|[-_]+$/g, "")
+    .slice(0, 60);
+}
+
+function cleanRoomCode(raw) {
+  return String(raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+}
+
+function cleanWord(raw) {
+  const w = String(raw || "").trim().toLowerCase();
+  if (!/^[a-zåäö]{4}$/.test(w)) return null;
+  if (new Set([...w]).size !== 4) return null;
+  return w;
+}
+
+export function scoreGuess(secretWord, guessWord) {
+  const s = secretWord.toLowerCase();
+  const g = guessWord.toLowerCase();
+  let exact = 0;
+  const secretCount = {};
+  const guessCount = {};
+  for (let i = 0; i < 4; i++) {
+    if (s[i] === g[i]) exact++;
+    secretCount[s[i]] = (secretCount[s[i]] || 0) + 1;
+    guessCount[g[i]] = (guessCount[g[i]] || 0) + 1;
+  }
+  let total = 0;
+  for (const ch in guessCount) {
+    total += Math.min(guessCount[ch], secretCount[ch] || 0);
+  }
+  return { total, exact, scoreText: `${total}-${exact}`, isPerfect: exact === 4 && total === 4 };
+}
+
+function getRole(game, slug) {
+  if (!game || !slug) return null;
+  if (game.host && game.host.slug === slug) return "host";
+  if (game.guest && game.guest.slug === slug) return "guest";
+  return null;
+}
+
+function computeStatusMeta(game, role) {
+  const me = game[role];
+  const oppRole = role === "host" ? "guest" : "host";
+  const opp = game[oppRole];
+  const oppName = (opp && opp.name) || "Motspelare";
+
+  if (game.status === "finished") {
+    return { myActionNeeded: false, statusLabel: "Match klar!", kind: "finished" };
+  }
+  if (!me.secret) {
+    return { myActionNeeded: true, statusLabel: "Välj hemligt ord", kind: "action" };
+  }
+  if (!opp || !opp.slug) {
+    return { myActionNeeded: false, statusLabel: "Väntar på att motståndaren går med", kind: "waiting" };
+  }
+  if (!opp.secret) {
+    return { myActionNeeded: false, statusLabel: "Väntar på motståndare", kind: "waiting" };
+  }
+  if (me.solved || me.gaveUp) {
+    return { myActionNeeded: false, statusLabel: "Väntar på " + oppName, kind: "waiting" };
+  }
+  if (game.turn === role || opp.solved || opp.gaveUp) {
+    return { myActionNeeded: true, statusLabel: "Din tur!", kind: "action" };
+  }
+  return { myActionNeeded: false, statusLabel: "Väntar på " + oppName, kind: "waiting" };
+}
+
+// Compact, structured guess log entry: { word, right, rightPlace, at } (+ legacy fields kept for the UI)
+export function logGuess(g) {
+  if (!g || !g.word) return null;
+  const right = Number.isFinite(g.total) ? g.total : Number(String(g.scoreText || "").split("-")[0]) || 0;
+  const rightPlace = Number.isFinite(g.exact) ? g.exact : Number(String(g.scoreText || "").split("-")[1]) || 0;
+  return { word: String(g.word).toUpperCase(), right, rightPlace, at: g.at || null };
+}
+function guessesForClient(list) {
+  return (list || []).map((g) => Object.assign({}, g, logGuess(g) || {}));
+}
+
+// CRITICAL ANTI-CHEAT: never expose opponent's secret unless game is finished OR requester solved/gaveUp.
+// (Solved = you already found that very word; gave up = the match is finished.)
+// The explicit word-log field "secretWord" is ONLY set for the opponent once status === "finished".
+export function sanitizeGameForPlayer(game, slug) {
+  const role = getRole(game, slug);
+  if (!role) return null;
+  const oppRole = role === "host" ? "guest" : "host";
+  const me = game[role];
+  const opp = game[oppRole] || { slug: null, name: null, secret: null, guesses: [], solved: false, gaveUp: false, archived: false };
+  const revealOppSecret = game.status === "finished" || !!me.solved || !!me.gaveUp;
+  const meta = computeStatusMeta(game, role);
+
+  return {
+    roomCode: game.roomCode,
+    matchId: game.matchId,
+    createdAt: game.createdAt,
+    updatedAt: game.updatedAt,
+    status: game.status,
+    turn: game.turn,
+    finishedReason: game.finishedReason || null,
+    finishedAt: game.finishedAt || null,
+    forfeitBy: game.forfeitBy ? (game.forfeitBy === role ? "me" : "opponent") : null,
+    turnStartedAt: game.turnStartedAt || null,
+    ...turnTiming(game),
+    role,
+    isMyTurn: game.status === "playing" && !me.solved && !me.gaveUp && (game.turn === role || !!opp.solved || !!opp.gaveUp),
+    myActionNeeded: meta.myActionNeeded,
+    statusLabel: meta.statusLabel,
+    me: {
+      slug: me.slug,
+      name: me.name,
+      secret: me.secret ? me.secret.toUpperCase() : null,
+      secretWord: me.secret ? me.secret.toUpperCase() : null,
+      guesses: guessesForClient(me.guesses),
+      solved: !!me.solved,
+      gaveUp: !!me.gaveUp,
+      archived: !!me.archived,
+    },
+    chat: Array.isArray(game.chat) ? game.chat : [],
+    opponent: {
+      slug: opp.slug || null,
+      name: opp.name || null,
+      joined: Boolean(opp.slug && (oppRole === "host" || opp.joined !== false)),
+      hasSecret: Boolean(opp.secret),
+      secret: revealOppSecret && opp.secret ? opp.secret.toUpperCase() : null,
+      secretWord: game.status === "finished" && opp.secret ? opp.secret.toUpperCase() : null,
+      guesses: guessesForClient(opp.guesses),
+      solved: !!opp.solved,
+      gaveUp: !!opp.gaveUp,
+    },
+  };
+}
+
+function summarizeGameForPlayer(game, role) {
+  const oppRole = role === "host" ? "guest" : "host";
+  const me = game[role];
+  const opp = game[oppRole] || {};
+  const meta = computeStatusMeta(game, role);
+  return {
+    roomCode: game.roomCode,
+    matchId: game.matchId,
+    role,
+    opponentName: opp.name || null,
+    opponentSlug: opp.slug || null,
+    status: game.status,
+    myActionNeeded: meta.myActionNeeded,
+    statusLabel: meta.statusLabel,
+    statusKind: meta.kind,
+    myGuesses: (me.guesses || []).length,
+    oppGuesses: (opp.guesses || []).length,
+    mySolved: !!me.solved,
+    oppSolved: !!opp.solved,
+    myGaveUp: !!me.gaveUp,
+    oppGaveUp: !!opp.gaveUp,
+    updatedAt: game.updatedAt,
+    finishedAt: game.finishedAt || null,
+    finishedReason: game.finishedReason || null,
+    forfeitBy: game.forfeitBy ? (game.forfeitBy === role ? "me" : "opponent") : null,
+    ...turnTiming(game),
+  };
+}
+
+async function listAllKeys(store, prefix) {
+  const keys = [];
+  for await (const page of store.list({ prefix, paginate: true })) {
+    for (const b of page.blobs) keys.push(b.key);
+  }
+  return keys;
+}
+
+
+// Scoreboard points must never depend on a game still being in someone's match list.
+// When a game is finished, persist its result to the scoreboard store (idempotent by matchId),
+// exactly like the manual "Spara resultat" button (same matchId -> no duplicates).
+async function recordFinishedMatch(game) {
+  try {
+    if (!game || game.status !== "finished" || !game.matchId) return;
+    const host = game.host;
+    const guest = game.guest;
+    if (!host || !host.slug || !guest || !guest.slug) return;
+    const sb = getStore({ name: "scoreboard", consistency: "strong" });
+    const mkey = "matches/" + String(game.matchId).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 80);
+    const existing = await sb.get(mkey, { type: "json" }).catch(() => null);
+    if (existing) return;
+    const solvedA = !!host.solved;
+    const solvedB = !!guest.solved;
+    const guessesA = (host.guesses || []).length;
+    const guessesB = (guest.guesses || []).length;
+    const gaveUpA = !!host.gaveUp;
+    const gaveUpB = !!guest.gaveUp;
+    const scored = calculateMatchPoints(guessesA, solvedA, guessesB, solvedB, gaveUpA, gaveUpB);
+    const record = {
+      matchId: game.matchId,
+      createdAt: game.updatedAt || new Date().toISOString(),
+      playerA: { slug: host.slug, name: host.name || host.slug, guesses: guessesA, solved: solvedA, gaveUp: gaveUpA, points: scored.a.total, outcome: scored.a.outcome, breakdown: scored.a },
+      playerB: { slug: guest.slug, name: guest.name || guest.slug, guesses: guessesB, solved: solvedB, gaveUp: gaveUpB, points: scored.b.total, outcome: scored.b.outcome, breakdown: scored.b },
+      autoRecorded: true,
+      // Compact word log (for "Matchlogg" history + future anti-collusion checks, e.g. repeated 4-4 on guess 1–2)
+      secretWordA: host.secret ? String(host.secret).toUpperCase() : null,
+      secretWordB: guest.secret ? String(guest.secret).toUpperCase() : null,
+      guessesA: (host.guesses || []).map(logGuess).filter(Boolean).map(({ word, right, rightPlace }) => ({ word, right, rightPlace })),
+      guessesB: (guest.guesses || []).map(logGuess).filter(Boolean).map(({ word, right, rightPlace }) => ({ word, right, rightPlace })),
+    };
+    await sb.setJSON(mkey, record, { onlyIfNew: true });
+  } catch (e) {
+    console.error("recordFinishedMatch failed", e);
+  }
+}
+
+async function enforceTurnTimeout(store, game, nowMs = Date.now()) {
+  if (!applyTurnTimeoutIfExpired(game, nowMs)) return false;
+  try { await store.setJSON("games/" + game.roomCode, game); } catch (e) { console.error("timeout persist failed", e); }
+  await recordFinishedMatch(game);
+  return true;
+}
+
+export default async (req) => {
+  const store = getStore(STORE);
+
+  if (req.method === "GET") {
+    try {
+      const url = new URL(req.url);
+      const roomParam = cleanRoomCode(url.searchParams.get("room"));
+      const requestedSlug = slugify(url.searchParams.get("player"));
+      const sessionUser = await getSessionUser(req);
+      if (!sessionUser) {
+        if (requestedSlug && await isAccountProtected(requestedSlug)) {
+          return json({ ok: false, error: "Logga in för att använda det här kontot." }, 401);
+        }
+        return json({ ok: false, error: "Logga in för att spela online." }, 401);
+      }
+      const playerSlug = sessionUser.slug;
+
+      if (roomParam) {
+        if (!playerSlug) return json({ ok: false, error: "Saknar spelarnamn." }, 400);
+        const game = await store.get("games/" + roomParam, { type: "json" }).catch(() => null);
+        if (!game) return json({ ok: false, error: "Matchen hittades inte." }, 404);
+        if (getRole(game, playerSlug)) await enforceTurnTimeout(store, game);
+        const safe = sanitizeGameForPlayer(game, playerSlug);
+        if (!safe) return json({ ok: false, error: "Du är inte med i denna match." }, 403);
+        const av = await getAvatarsFor([safe.me && safe.me.slug, safe.opponent && safe.opponent.slug]);
+        if (safe.me) safe.me.avatar = av[safe.me.slug] || null;
+        if (safe.opponent) safe.opponent.avatar = (safe.opponent.slug && av[safe.opponent.slug]) || null;
+        return json({ ok: true, game: safe, serverTime: new Date().toISOString() });
+      }
+
+      if (playerSlug) {
+        const keys = await listAllKeys(store, "games/");
+        if (!keys.length) return json({ ok: true, games: [], serverTime: new Date().toISOString() });
+        const docs = await Promise.all(keys.map((k) => store.get(k, { type: "json" }).catch(() => null)));
+        const cutoff = Date.now() - MAX_AGE_MS;
+        const summaries = [];
+        for (const g of docs) {
+          if (!g || !g.roomCode) continue;
+          const ts = Date.parse(g.updatedAt || g.createdAt || "");
+          if (isFinite(ts) && ts < cutoff) continue;
+          const role = getRole(g, playerSlug);
+          if (!role) continue;
+          await enforceTurnTimeout(store, g);
+          // Backfill: finished matches that were never saved (e.g. removed from the list before
+          // "Spara resultat") get recorded on the scoreboard. Idempotent by matchId.
+          if (g.status === "finished") await recordFinishedMatch(g);
+          if (g[role] && g[role].archived) continue;
+          summaries.push(summarizeGameForPlayer(g, role));
+        }
+        summaries.sort((a, b) => {
+          if (a.myActionNeeded !== b.myActionNeeded) return a.myActionNeeded ? -1 : 1;
+          const aFin = a.status === "finished" ? 1 : 0;
+          const bFin = b.status === "finished" ? 1 : 0;
+          if (aFin !== bFin) return aFin - bFin;
+          return String(b.updatedAt || "").localeCompare(String(a.updatedAt || ""));
+        });
+        const oppAv = await getAvatarsFor(summaries.map((x) => x.opponentSlug));
+        for (const x of summaries) x.opponentAvatar = (x.opponentSlug && oppAv[x.opponentSlug]) || null;
+        return json({ ok: true, games: summaries, serverTime: new Date().toISOString() });
+      }
+
+      return json({ ok: false, error: "Ange player eller room." }, 400);
+    } catch (e) {
+      console.error("games GET failed", e);
+      return json({ ok: false, error: "Kunde inte hämta matcher." }, 500);
+    }
+  }
+
+  if (req.method === "POST") {
+    let body;
+    try {
+      body = await req.json();
+    } catch {
+      return json({ ok: false, error: "Ogiltig JSON." }, 400);
+    }
+    const action = body && body.action;
+    const now = new Date().toISOString();
+    const sessionUser = await getSessionUser(req);
+    if (!sessionUser) {
+      const requestedSlug = slugify((body && (body.hostName || body.playerName)) || "");
+      if (requestedSlug && await isAccountProtected(requestedSlug)) {
+        return json({ ok: false, error: "Logga in för att använda det här kontot." }, 401);
+      }
+      return json({ ok: false, error: "Logga in för att spela online." }, 401);
+    }
+
+    try {
+      if (action === "create") {
+        const roomCode = cleanRoomCode(body.roomCode);
+        const hostName = sessionUser.name;
+        if (roomCode.length < 4 || !hostName) return json({ ok: false, error: "Ogiltig rumskod eller spelarnamn." }, 400);
+        const hostSlug = sessionUser.slug;
+        const invitedSlug = body.invitedSlug ? slugify(body.invitedSlug) : null;
+        const invitedName = body.invitedName ? cleanName(body.invitedName) : null;
+        if (invitedSlug && invitedSlug === hostSlug) {
+          return json({ ok: false, error: "Du kan inte spela mot dig själv." }, 400);
+        }
+        const matchId = String(body.matchId || ("m-" + roomCode + "-" + Date.now().toString(36))).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 80);
+
+        const game = {
+          roomCode,
+          matchId,
+          createdAt: now,
+          updatedAt: now,
+          status: invitedSlug ? "setup" : "waiting_guest",
+          turn: "host",
+          chat: [],
+          host: { slug: hostSlug, name: hostName, secret: null, guesses: [], solved: false, gaveUp: false, archived: false },
+          guest: {
+            slug: invitedSlug || null,
+            name: invitedName || null,
+            joined: false,
+            secret: null,
+            guesses: [],
+            solved: false,
+            gaveUp: false,
+            archived: false,
+          },
+        };
+        await store.setJSON("games/" + roomCode, game);
+        return json({ ok: true, game: sanitizeGameForPlayer(game, hostSlug) });
+      }
+
+      const roomCode = cleanRoomCode(body.roomCode);
+      const playerName = sessionUser.name;
+      if (roomCode.length < 4 || !playerName) return json({ ok: false, error: "Ogiltig rumskod eller spelarnamn." }, 400);
+      const playerSlug = sessionUser.slug;
+      const key = "games/" + roomCode;
+      const game = await store.get(key, { type: "json" }).catch(() => null);
+      if (!game) return json({ ok: false, error: "Hittade ingen match med den koden." }, 404);
+
+      if ((action === "guess" || action === "give_up") && getRole(game, playerSlug)) {
+        if (await enforceTurnTimeout(store, game)) {
+          // Too late: the 48h window ran out before this move arrived -> no guess accepted
+          return json({ ok: true, timedOut: true, game: sanitizeGameForPlayer(game, playerSlug) });
+        }
+      }
+
+      if (action === "join") {
+        if (game.host && game.host.slug === playerSlug) {
+          game.host.name = playerName;
+          game.host.archived = false;
+          game.updatedAt = now;
+          await store.setJSON(key, game);
+          return json({ ok: true, game: sanitizeGameForPlayer(game, playerSlug) });
+        }
+        if (game.guest && game.guest.slug && game.guest.slug !== playerSlug) {
+          return json({ ok: false, error: "Den här matchen är redan full." }, 403);
+        }
+        game.guest = {
+          slug: playerSlug,
+          name: playerName,
+          joined: true,
+          secret: (game.guest && game.guest.secret) || null,
+          guesses: (game.guest && game.guest.guesses) || [],
+          solved: Boolean(game.guest && game.guest.solved),
+          gaveUp: Boolean(game.guest && game.guest.gaveUp),
+          archived: false,
+        };
+        if (game.status === "waiting_guest") {
+          game.status = (game.host.secret && game.guest.secret) ? "playing" : "setup";
+        }
+        game.updatedAt = now;
+        await store.setJSON(key, game);
+        return json({ ok: true, game: sanitizeGameForPlayer(game, playerSlug) });
+      }
+
+      const role = getRole(game, playerSlug);
+      if (!role) return json({ ok: false, error: "Du är inte med i denna match." }, 403);
+      const oppRole = role === "host" ? "guest" : "host";
+      const me = game[role];
+      const opp = game[oppRole];
+
+      if (action === "set_secret") {
+        if (game.status === "finished") return json({ ok: false, error: "Matchen är redan slut." }, 400);
+        if (me.secret) return json({ ok: true, game: sanitizeGameForPlayer(game, playerSlug) });
+        const word = cleanWord(body.secret);
+        if (!word) return json({ ok: false, error: "Ordet måste vara 4 unika svenska bokstäver." }, 400);
+        me.secret = word;
+        me.name = playerName;
+        if (role === "guest") me.joined = true;
+        if (game.host.secret && game.guest && game.guest.secret) {
+          game.status = "playing";
+          game.turn = "host";
+          game.turnStartedAt = now;
+        } else if (game.guest && game.guest.slug) {
+          game.status = "setup";
+        }
+        game.updatedAt = now;
+        await store.setJSON(key, game);
+        return json({ ok: true, game: sanitizeGameForPlayer(game, playerSlug) });
+      }
+
+      if (action === "guess") {
+        if (game.status !== "playing") return json({ ok: false, error: "Matchen har inte börjat än." }, 400);
+        if (me.solved || me.gaveUp) return json({ ok: false, error: "Du har redan avslutat din del av matchen." }, 400);
+        const canGuess = game.turn === role || opp.solved || opp.gaveUp;
+        if (!canGuess) return json({ ok: false, error: "Det är motståndarens tur just nu." }, 409);
+        const word = cleanWord(body.guess);
+        if (!word) return json({ ok: false, error: "Ogiltig gissning." }, 400);
+        if (!opp || !opp.secret) return json({ ok: false, error: "Motståndaren har inte valt ord än." }, 400);
+
+        const scored = scoreGuess(opp.secret, word);
+        me.guesses = me.guesses || [];
+        me.guesses.push({
+          word: word.toUpperCase(),
+          total: scored.total,
+          exact: scored.exact,
+          scoreText: scored.scoreText,
+          isPerfect: scored.isPerfect,
+          at: now,
+        });
+        if (scored.isPerfect) me.solved = true;
+
+        if ((me.solved || me.gaveUp) && (opp.solved || opp.gaveUp)) {
+          game.status = "finished";
+        } else if (me.solved || me.gaveUp) {
+          game.turn = oppRole;
+        } else if (!opp.solved && !opp.gaveUp) {
+          game.turn = oppRole;
+        } else {
+          // Opponent already finished -> keep turn on me so I can finish guessing
+          game.turn = role;
+        }
+        if (game.status === "playing") game.turnStartedAt = now;
+        else game.finishedAt = now;
+        game.updatedAt = now;
+        await store.setJSON(key, game);
+        if (game.status === "finished") await recordFinishedMatch(game);
+        return json({ ok: true, game: sanitizeGameForPlayer(game, playerSlug) });
+      }
+
+      if (action === "give_up") {
+        if (game.status === "finished") return json({ ok: true, game: sanitizeGameForPlayer(game, playerSlug) });
+        // "Ge upp" is a forfeit: the match ends right away and the opponent gets the win
+        // (or their normal result if they already solved). recordFinishedMatch() below books it.
+        me.gaveUp = true;
+        game.status = "finished";
+        game.finishedAt = now;
+        game.finishedReason = opp && opp.solved ? "solved_then_gave_up" : "forfeit";
+        game.forfeitBy = role;
+        game.updatedAt = now;
+        await store.setJSON(key, game);
+        if (game.status === "finished") await recordFinishedMatch(game);
+        return json({ ok: true, game: sanitizeGameForPlayer(game, playerSlug) });
+      }
+
+      if (action === "chat") {
+        let text = typeof body.text === "string" ? body.text : "";
+        text = text.normalize("NFC").replace(/[ ---]/g, "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+        text = [...text].slice(0, 500).join("").trim();
+        if (!text) return json({ ok: false, error: "Skriv ett meddelande." }, 400);
+        game.chat = Array.isArray(game.chat) ? game.chat : [];
+        game.chat.push({
+          id: Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7),
+          fromSlug: playerSlug,
+          fromName: playerName,
+          text,
+          at: now,
+        });
+        if (game.chat.length > 100) game.chat = game.chat.slice(-100);
+        game.updatedAt = now;
+        await store.setJSON(key, game);
+        return json({ ok: true, game: sanitizeGameForPlayer(game, playerSlug) });
+      }
+
+      if (action === "archive") {
+        // Anti-abuse: an ongoing match can never be hidden – otherwise a player could dodge a loss
+        // and deny the opponent their points. Only finished matches, or an invite nobody joined yet,
+        // may be removed from the list.
+        const opponentJoined = !!(game.guest && game.guest.slug);
+        if (game.status !== "finished" && opponentJoined) {
+          return json({ ok: false, error: "Pågående matcher kan inte tas bort. Spela klart eller ge upp i matchen." }, 400);
+        }
+        // Make sure a finished match is on the scoreboard BEFORE it leaves the player's list.
+        if (game.status === "finished") await recordFinishedMatch(game);
+        me.archived = true;
+        game.updatedAt = now;
+        // Only hide the game from THIS player's list. Never delete the game document,
+        // so results/history can never be lost for the scoreboard or the opponent.
+        await store.setJSON(key, game);
+        return json({ ok: true, archived: true });
+      }
+
+      return json({ ok: false, error: "Okänd åtgärd." }, 400);
+    } catch (e) {
+      console.error("games POST failed", e);
+      return json({ ok: false, error: "Kunde inte uppdatera matchen." }, 500);
+    }
+  }
+
+  return json({ ok: false, error: "Metoden stöds inte." }, 405);
+};
+
+export const config = { path: "/api/games", method: ["GET", "POST"] };
