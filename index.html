@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>4 Bokstäver</title>
+  <link rel="icon" id="dynamic-favicon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
@@ -2507,6 +2508,25 @@
     }
 
     /* Polish fixes: Victory popup Light/Dark tokens, Help toggle pill, Notif .on */
+    .top-notif-btn.muted { opacity: 0.7; }
+    .top-notif-btn.muted svg { opacity: 0.75; }
+    .top-notif-btn.blocked { color: #FB7185; border-color: rgba(244, 63, 94, 0.45); }
+    .turn-toast-wrap { position: fixed; top: 14px; right: 14px; z-index: 400; display: flex; flex-direction: column; gap: 10px; width: min(360px, calc(100vw - 24px)); pointer-events: none; }
+    @media (max-width: 640px) { .turn-toast-wrap { left: 50%; right: auto; transform: translateX(-50%); top: 10px; } }
+    .turn-toast { pointer-events: auto; display: flex; align-items: center; gap: 0.7rem; padding: 0.75rem 0.8rem 0.75rem 0.9rem; border-radius: 16px; background: linear-gradient(135deg, #12204a, #0d1838); color: #e7ecf3; border: 1px solid rgba(96, 165, 250, 0.45); box-shadow: 0 18px 40px rgba(2, 8, 23, 0.55), 0 0 0 1px rgba(255,255,255,0.03) inset; animation: ttIn 0.32s cubic-bezier(0.2, 0.8, 0.2, 1); }
+    .turn-toast.leaving { animation: ttOut 0.22s ease-in forwards; }
+    @keyframes ttIn { from { opacity: 0; transform: translateY(-14px) scale(0.97); } to { opacity: 1; transform: none; } }
+    @keyframes ttOut { to { opacity: 0; transform: translateY(-10px) scale(0.97); } }
+    @media (prefers-reduced-motion: reduce) { .turn-toast, .turn-toast.leaving { animation: none; } }
+    .turn-toast-ico { width: 38px; height: 38px; border-radius: 11px; flex-shrink: 0; display: inline-flex; align-items: center; justify-content: center; background: #2563eb; color: #fff; font-weight: 800; font-size: 1.15rem; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.45); }
+    .turn-toast-txt { flex: 1; min-width: 0; }
+    .turn-toast-title { font-weight: 800; font-size: 0.98rem; color: #fff; }
+    .turn-toast-sub { font-size: 0.82rem; color: #b6c2d9; line-height: 1.3; overflow-wrap: anywhere; }
+    .turn-toast-open { flex-shrink: 0; border: 0; border-radius: 10px; padding: 0.5rem 0.85rem; background: #3b82f6; color: #fff; font-weight: 700; cursor: pointer; font: inherit; font-weight: 700; }
+    .turn-toast-open:hover { background: #2563eb; }
+    .turn-toast-x { flex-shrink: 0; border: 0; background: transparent; color: #94a3b8; font-size: 1.2rem; line-height: 1; cursor: pointer; padding: 0.25rem 0.35rem; border-radius: 8px; }
+    .turn-toast-x:hover { color: #fff; background: rgba(255,255,255,0.08); }
+    .turn-toast.info .turn-toast-ico { background: #0f766e; }
     .top-notif-btn.on {
       background: var(--success-soft);
       border-color: var(--success-border);
@@ -6760,6 +6780,7 @@
       function sendBrowserNotification(ch) {
         try {
           if (!("Notification" in window) || Notification.permission !== "granted") return;
+          if (typeof window.__turnNotifEnabled === "function" && !window.__turnNotifEnabled()) return;
           const n = new Notification("⚔️ " + ch.fromName + " utmanar dig!", {
             body: "“Ska jag slå dig i 4-bokstäver?” — Antar du utmaningen?",
             tag: "4bok-challenge-" + ch.id
@@ -6776,6 +6797,7 @@
         chTitle.appendChild(document.createTextNode(" " + ch.fromName + " utmanar dig!"));
         chSub.textContent = "Rumskod: " + ch.roomCode;
         chBanner.classList.remove("hidden");
+        if (typeof window.__turnNotifSetChallenges === "function") window.__turnNotifSetChallenges(1);
         if (isNew && !notifiedChallengeIds.has(ch.id)) {
           notifiedChallengeIds.add(ch.id);
           chBanner.classList.remove("ch-arrive");
@@ -6786,27 +6808,10 @@
         }
       }
 
-      // Notification permission toggle
-      (function initNotifToggle() {
-        const btn = document.getElementById("btn-notif-toggle");
-        if (!btn) return;
-        const refresh = () => {
-          if (!("Notification" in window) || Notification.permission === "denied") { btn.classList.add("hidden"); return; }
-          btn.classList.remove("hidden");
-          const on = Notification.permission === "granted";
-          btn.innerHTML = '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>'; const lbl = document.createElement("span"); lbl.className = "top-btn-label"; lbl.textContent = on ? "Notiser på" : "Notiser"; btn.appendChild(lbl);
-          btn.classList.toggle("on", on);
-          btn.disabled = on;
-        };
-        btn.addEventListener("click", async () => {
-          try { await Notification.requestPermission(); } catch (e) {}
-          refresh();
-        });
-        refresh();
-      })();
-
+      // Bell button: opt-in desktop notifications (turn + challenges). Wired up by the turn notifier below.
       function hideChallengeBanner() {
         chBanner.classList.add("hidden");
+        if (typeof window.__turnNotifSetChallenges === "function") window.__turnNotifSetChallenges(0);
         activeChallenge = null;
       }
 
@@ -8115,18 +8120,206 @@
 
       async function loadActiveGamesList() {
         const myName = getMyName();
-        if (!myName) { activeGamesList = []; renderActiveGamesUI(); return; }
+        if (!myName) { activeGamesList = []; renderActiveGamesUI(); try { turnNotifUpdate(null); } catch (e) {} return; }
         try {
           const res = await fetch(GAMES_API + "?player=" + encodeURIComponent(slugOf(myName)), { cache: "no-store", credentials: "same-origin" });
           if (!res.ok) return;
           const data = await res.json();
           if (data && Array.isArray(data.games)) {
             activeGamesList = data.games;
+            lastGamesListAt = Date.now();
+            try { turnNotifUpdate(data.games); } catch (e) {}
             data.games.forEach((x) => { if (x.opponentSlug && x.opponentAvatar !== undefined && !Object.prototype.hasOwnProperty.call(window.__avatars, x.opponentSlug)) rememberAvatar(x.opponentSlug, x.opponentAvatar); });
             renderActiveGamesUI();
           }
         } catch (e) {}
       }
+
+      // ===== Turn notifications: tab title + favicon badge, in-app toast, opt-in desktop notification =====
+      let lastGamesListAt = 0;
+      const TN_KEY = "4bok_turn_notif_enabled_v1";
+      const TN_TITLE = "4 Bokstäver";
+      const tnSigs = new Map();      // roomCode -> last turn signature we have seen
+      let tnBaselineFor = null;      // slug the baseline was taken for (no popups on first fetch)
+      let tnChallenges = 0;
+      let tnTurns = 0;
+      const tnFavCache = {};
+      function tnFavicon(n) {
+        const key = n > 9 ? "9+" : String(n || 0);
+        if (tnFavCache[key]) return tnFavCache[key];
+        let url = "data:,";
+        try {
+          const c = document.createElement("canvas"); c.width = 64; c.height = 64;
+          const x = c.getContext("2d");
+          const rr = (X, Y, W, H, r) => { x.beginPath(); x.moveTo(X + r, Y); x.arcTo(X + W, Y, X + W, Y + H, r); x.arcTo(X + W, Y + H, X, Y + H, r); x.arcTo(X, Y + H, X, Y, r); x.arcTo(X, Y, X + W, Y, r); x.closePath(); };
+          const gr = x.createLinearGradient(0, 0, 64, 64); gr.addColorStop(0, "#2563eb"); gr.addColorStop(1, "#1e3a8a");
+          rr(4, 4, 56, 56, 14); x.fillStyle = gr; x.fill();
+          x.fillStyle = "#fff"; x.font = "800 42px system-ui, -apple-system, Segoe UI, sans-serif"; x.textAlign = "center"; x.textBaseline = "middle";
+          x.fillText("4", n > 0 ? 27 : 32, 35);
+          if (n > 0) {
+            x.beginPath(); x.arc(46, 18, 17, 0, Math.PI * 2); x.fillStyle = "#f43f5e"; x.fill();
+            x.lineWidth = 3; x.strokeStyle = "#fff"; x.stroke();
+            x.fillStyle = "#fff"; x.font = "800 " + (key.length > 1 ? 17 : 22) + "px system-ui, sans-serif"; x.fillText(key, 46, 19);
+          }
+          url = c.toDataURL("image/png");
+        } catch (e) {}
+        tnFavCache[key] = url;
+        return url;
+      }
+      function tnPaint() {
+        const loggedIn = !!getMyName();
+        const n = loggedIn ? tnTurns + tnChallenges : 0;
+        const title = n > 0 ? "(" + n + ") Din tur! · " + TN_TITLE : TN_TITLE;
+        if (document.title !== title) document.title = title;
+        const link = document.getElementById("dynamic-favicon");
+        const url = tnFavicon(n);
+        if (link && link.getAttribute("href") !== url) link.setAttribute("href", url);
+        window.__turnNotifCount = n;
+      }
+      function tnEnabled() {
+        try { return ("Notification" in window) && Notification.permission === "granted" && localStorage.getItem(TN_KEY) !== "0"; } catch (e) { return false; }
+      }
+      window.__turnNotifEnabled = tnEnabled;
+      window.__turnNotifSetChallenges = (c) => { tnChallenges = c > 0 ? c : 0; tnPaint(); };
+      function tnWrap() {
+        let w = document.getElementById("turn-toast-wrap");
+        if (!w) { w = document.createElement("div"); w.id = "turn-toast-wrap"; w.className = "turn-toast-wrap"; w.setAttribute("aria-live", "polite"); document.body.appendChild(w); }
+        return w;
+      }
+      function tnCloseToast(el) {
+        if (!el || el.dataset.closing) return;
+        el.dataset.closing = "1";
+        el.classList.add("leaving");
+        setTimeout(() => el.remove(), 230);
+      }
+      function tnToast(opts) {
+        const w = tnWrap();
+        if (opts.room) { const old = w.querySelector('[data-room="' + opts.room + '"]'); if (old) old.remove(); }
+        const el = document.createElement("div");
+        el.className = "turn-toast" + (opts.info ? " info" : "");
+        el.setAttribute("role", "status");
+        if (opts.room) el.dataset.room = opts.room;
+        const ico = document.createElement("span"); ico.className = "turn-toast-ico"; ico.textContent = opts.icon || "4";
+        const txt = document.createElement("div"); txt.className = "turn-toast-txt";
+        const t = document.createElement("div"); t.className = "turn-toast-title"; t.textContent = opts.title;
+        const sub = document.createElement("div"); sub.className = "turn-toast-sub"; sub.textContent = opts.sub || "";
+        txt.appendChild(t); txt.appendChild(sub);
+        el.appendChild(ico); el.appendChild(txt);
+        if (opts.room) {
+          const ob = document.createElement("button"); ob.type = "button"; ob.className = "turn-toast-open"; ob.textContent = "Öppna";
+          ob.addEventListener("click", () => { tnCloseToast(el); tnOpen(opts.room); });
+          el.appendChild(ob);
+        }
+        const xb = document.createElement("button"); xb.type = "button"; xb.className = "turn-toast-x"; xb.textContent = "×"; xb.setAttribute("aria-label", "Stäng");
+        xb.addEventListener("click", () => tnCloseToast(el));
+        el.appendChild(xb);
+        w.appendChild(el);
+        while (w.children.length > 3) w.firstChild.remove();
+        setTimeout(() => tnCloseToast(el), opts.ms || 9000);
+        return el;
+      }
+      window.__turnToast = tnToast;
+      function tnOpen(room) {
+        try { document.getElementById("games-overlay")?.classList.add("hidden"); } catch (e) {}
+        if (typeof window.__mgOpen === "function") window.__mgOpen(room);
+      }
+      function tnViewing(room) {
+        return !document.hidden && mode === "online" && activeServerRoom === room && !gameScreen.classList.contains("hidden");
+      }
+      function tnDesktop(g, isSetup, opp) {
+        if (!tnEnabled() || !document.hidden) return;
+        try {
+          const n = new Notification("Din tur i 4 Bokstäver!", {
+            body: isSetup ? "Välj ditt hemliga ord mot " + opp : opp + " väntar på din gissning",
+            icon: tnFavicon(Math.max(1, tnTurns + tnChallenges)),
+            tag: "4b-turn-" + g.roomCode,
+          });
+          n.onclick = () => { try { window.focus(); } catch (e) {} tnOpen(g.roomCode); try { n.close(); } catch (e) {} };
+        } catch (e) {}
+      }
+      function turnNotifUpdate(games) {
+        const me = getMyName();
+        if (!me || !Array.isArray(games)) {
+          tnTurns = 0; tnSigs.clear(); tnBaselineFor = null; tnPaint(); return;
+        }
+        const slug = slugOf(me);
+        const baseline = tnBaselineFor !== slug;
+        if (baseline) { tnSigs.clear(); tnBaselineFor = slug; }
+        let n = 0;
+        games.forEach((g) => {
+          if (!g || !g.roomCode) return;
+          const waiting = !!g.myActionNeeded && (g.status === "playing" || g.status === "setup");
+          const sig = [g.status, waiting ? "me" : "them", g.myGuesses || 0, g.oppGuesses || 0].join(":");
+          const prev = tnSigs.get(g.roomCode);
+          tnSigs.set(g.roomCode, sig);
+          if (!waiting) return;
+          n++;
+          if (baseline || prev === sig) return;
+          const opp = g.opponentName || "Motspelaren";
+          const isSetup = g.status === "setup";
+          if (!tnViewing(g.roomCode)) {
+            tnToast({ room: g.roomCode, title: isSetup && prev === undefined ? "Ny utmaning!" : "Din tur!", sub: isSetup ? "Välj ditt hemliga ord mot " + opp : opp + " väntar på din gissning" });
+          }
+          tnDesktop(g, isSetup, opp);
+        });
+        tnTurns = n;
+        tnPaint();
+      }
+      // Bell: enabled / muted / blocked
+      (function initTurnBell() {
+        const btn = document.getElementById("btn-notif-toggle");
+        if (!btn) return;
+        const SVG = '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>';
+        const SVG_OFF = '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.7 3A6 6 0 0 1 18 8a21.3 21.3 0 0 0 .6 5"/><path d="M17 17H3s3-2 3-9a4.67 4.67 0 0 1 .3-1.7"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/><line x1="2" y1="2" x2="22" y2="22"/></svg>';
+        const refresh = () => {
+          if (!("Notification" in window) || !getMyName()) { btn.classList.add("hidden"); return; }
+          btn.classList.remove("hidden");
+          btn.disabled = false;
+          const perm = Notification.permission;
+          const state = perm === "denied" ? "blocked" : (tnEnabled() ? "on" : (perm === "granted" ? "muted" : "off"));
+          btn.classList.toggle("on", state === "on");
+          btn.classList.toggle("muted", state === "muted");
+          btn.classList.toggle("blocked", state === "blocked");
+          btn.dataset.state = state;
+          const label = { on: "Notiser på", muted: "Notiser pausade", blocked: "Notiser blockerade", off: "Notiser" }[state];
+          const tip = { on: "Notiser är på – du får en notis när det är din tur. Klicka för att pausa.", muted: "Notiser är pausade. Klicka för att slå på.", blocked: "Notiser är blockerade i webbläsaren.", off: "Få en notis när det är din tur" }[state];
+          btn.innerHTML = state === "on" || state === "off" ? SVG : SVG_OFF;
+          const lbl = document.createElement("span"); lbl.className = "top-btn-label"; lbl.textContent = label; btn.appendChild(lbl);
+          btn.title = tip; btn.setAttribute("aria-label", tip); btn.setAttribute("aria-pressed", state === "on" ? "true" : "false");
+        };
+        window.__turnBellRefresh = refresh;
+        btn.addEventListener("click", async () => {
+          if (!("Notification" in window)) return;
+          let perm = Notification.permission;
+          if (perm === "default") {
+            try { perm = await Notification.requestPermission(); } catch (e) { perm = Notification.permission; }
+            if (perm === "granted") {
+              try { localStorage.setItem(TN_KEY, "1"); } catch (e) {}
+              tnToast({ title: "Notiser är på", sub: "Du får en notis när det är din tur, även i en annan flik.", info: true, icon: "✓", ms: 4500 });
+            } else if (perm === "denied") {
+              tnToast({ title: "Notiser blockerade", sub: "Tillåt notiser för sidan i webbläsarens inställningar (hänglåset i adressfältet).", info: true, icon: "!", ms: 7000 });
+            }
+          } else if (perm === "granted") {
+            const on = tnEnabled();
+            try { localStorage.setItem(TN_KEY, on ? "0" : "1"); } catch (e) {}
+            tnToast({ title: on ? "Notiser pausade" : "Notiser är på", sub: on ? "Fliken visar fortfarande när det är din tur." : "Du får en notis när det är din tur.", info: true, icon: on ? "–" : "✓", ms: 3500 });
+          } else {
+            tnToast({ title: "Notiser blockerade", sub: "Tillåt notiser för sidan i webbläsarens inställningar (hänglåset i adressfältet).", info: true, icon: "!", ms: 7000 });
+          }
+          refresh();
+        });
+        refresh();
+        setInterval(refresh, 5000);
+      })();
+      // Gentle background refresh so the tab updates on the start screen, in another match or in another tab
+      setInterval(() => {
+        if (!getMyName()) { tnPaint(); return; }
+        if (Date.now() - lastGamesListAt < 10000) return;
+        lastGamesListAt = Date.now();
+        loadActiveGamesList();
+      }, 12000);
+      document.addEventListener("visibilitychange", () => { if (!document.hidden && getMyName() && Date.now() - lastGamesListAt > 4000) { lastGamesListAt = Date.now(); loadActiveGamesList(); } });
+      tnPaint();
 
 
       // ===== Matchlogg: secret words + every guess of a finished match =====
