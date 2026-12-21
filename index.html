@@ -5807,6 +5807,7 @@
       if (!isValidWord(val)) return botShowError("Måste vara ett vanligt svenskt ord – prova Slumpa!");
       if (bot.timer) { clearTimeout(bot.timer); bot.timer = null; }
       mode = "bot-duel";
+      guessInput.value = "";
       secret = pickRandomWord();
       while (secret === val) secret = pickRandomWord();
       Object.assign(bot, { mySecret: val, diff: botDifficulty, history: [], guessed: new Set(), myGuesses: 0, botGuesses: 0, mySolved: false, botSolved: false, gaveUp: false, ended: false });
@@ -7883,6 +7884,31 @@
       let pendingServerRoom = null;
       function roomSignal() { return serverRoomAbort.signal; }
       function isCurrentSwitch(seq) { return seq === serverRoomSwitchSeq; }
+      // ----- Per-match "förbered din gissning" draft (scoped to user + room + matchId) -----
+      const DRAFT_PREFIX = "4bokstaver_draft_";
+      function draftKeyFor(g) {
+        const nk = notesKeyFor(g);
+        const me = getMyName();
+        return nk && me ? DRAFT_PREFIX + slugOf(me) + "__" + nk : null;
+      }
+      function saveDraftFor(g, value) {
+        const k = draftKeyFor(g);
+        if (!k) return;
+        try {
+          const v = String(value || "").trim();
+          if (v && g.status !== "finished") localStorage.setItem(k, v); else localStorage.removeItem(k);
+        } catch (e) {}
+      }
+      function readDraftFor(g) {
+        const k = draftKeyFor(g);
+        if (!k) return "";
+        try { return localStorage.getItem(k) || ""; } catch (e) { return ""; }
+      }
+      guessInput.addEventListener("input", () => {
+        if (mode === "online" && activeServerState && activeServerState.roomCode === activeServerRoom) saveDraftFor(activeServerState, guessInput.value);
+      });
+      window.__draftKeyFor = draftKeyFor;
+
       function beginServerRoomSwitch(targetRoom) {
         serverRoomSwitchSeq++;
         try { serverRoomAbort.abort(); } catch (e) {}
@@ -7899,6 +7925,8 @@
           deferredServerApply = null;
           heldOnlineRow = null;
           revealPendingOnline = null;
+          // Save the outgoing match's draft before clearing the input so it never leaks into the next match
+          if (mode === "online" && activeServerState && activeServerState.roomCode === activeServerRoom) saveDraftFor(activeServerState, guessInput.value);
           guessInput.value = "";
           if (typeof window.__qdClose === "function") window.__qdClose();
           cleanupPeer();
@@ -8613,7 +8641,16 @@
           heldOnlineRow = null;
         }
         const prevRoom = activeServerRoom;
-        if (prevRoom !== g.roomCode || currentMatchId !== g.matchId || mode !== "online") guessInput.value = "";
+        const enteringMatch = prevRoom !== g.roomCode || currentMatchId !== g.matchId || mode !== "online";
+        if (enteringMatch) guessInput.value = "";
+        if (g.status === "finished") saveDraftFor(g, "");
+        else if (enteringMatch && g.status === "playing" && g.me && !g.me.solved && !g.me.gaveUp) {
+          // Restore this match's prepared guess once it is shown (never on background polls, so live typing is safe)
+          const room = g.roomCode, mid = g.matchId, draft = readDraftFor(g);
+          if (draft) setTimeout(() => {
+            if (activeServerRoom === room && currentMatchId === mid && mode === "online" && !guessInput.value) guessInput.value = draft;
+          }, 0);
+        }
         const prevMyGuessLen = (activeServerState && activeServerState.roomCode === g.roomCode && activeServerState.me)
           ? (activeServerState.me.guesses || []).length : -1;
 
@@ -9058,6 +9095,7 @@
             return false;
           }
           guessInput.value = "";
+          if (activeServerState && activeServerState.roomCode === activeServerRoom) saveDraftFor(activeServerState, "");
           sendSyncPing();
           const prevLen = (activeServerState && activeServerState.roomCode === activeServerRoom && activeServerState.me)
             ? (activeServerState.me.guesses || []).length : 0;
