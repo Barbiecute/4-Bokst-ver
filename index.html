@@ -4206,15 +4206,44 @@
       });
     }
 
+    // Normalize a guess into its letters exactly as the alphabet grid names them (NFC, Swedish uppercase).
+    function guessLetters(guess) {
+      return [...String(guess || "").normalize("NFC").toLocaleUpperCase("sv-SE")].filter((ch) => LETTERS.includes(ch));
+    }
+    function parseScore(scoreText) {
+      const m = String(scoreText == null ? "" : scoreText).match(/(\d+)\D+(\d+)/);
+      if (!m) { const t = parseInt(scoreText, 10); return { total: t, exact: NaN }; }
+      return { total: parseInt(m[1], 10), exact: parseInt(m[2], 10) };
+    }
+    // A 0-0 guess proves none of its letters are in the secret word: always force them red,
+    // whatever state they had (used on every load/sync path, not just right after a guess).
+    function enforceZeroZero(list) {
+      let changed = false;
+      (list || []).forEach((g) => {
+        if (!g || !g.word) return;
+        const sc = g.scoreText != null ? g.scoreText : (Number.isFinite(g.right) ? g.right + "-" + (g.rightPlace || 0) : (Number.isFinite(g.total) ? g.total + "-" + (g.exact || 0) : ""));
+        if (parseScore(sc).total !== 0) return;
+        guessLetters(g.word).forEach((ch) => {
+          const btn = letterGrid.querySelector('[data-letter="' + ch + '"]');
+          if (!eliminated.has(ch) || confirmed.has(ch) || (btn && !btn.classList.contains("eliminated"))) changed = true;
+          confirmed.delete(ch);
+          eliminated.add(ch);
+          if (btn) { btn.classList.remove("maybe", "confirmed"); btn.classList.add("eliminated"); }
+        });
+      });
+      return changed;
+    }
+    window.__enforceZeroZero = enforceZeroZero;
+
     function markLettersFromGuess(guess, scoreText) {
-      const parts = (scoreText || "").split("-");
-      const total = parseInt(parts[0], 10);
-      const exact = parseInt(parts[1], 10);
+      const sp = parseScore(scoreText);
+      const total = sp.total;
+      const exact = sp.exact;
       if (isNaN(total)) return;
 
       // 0-0: none of these letters exist → red
       if (total === 0) {
-        for (const ch of guess.toUpperCase()) {
+        for (const ch of guessLetters(guess)) {
           confirmed.delete(ch);
           eliminated.add(ch);
           const btn = letterGrid.querySelector(`[data-letter="${ch}"]`);
@@ -4229,7 +4258,7 @@
       // total > 0 (and not already won): at least some letters may be in the word → yellow
       // Do not override letters already marked eliminated or confirmed by the player
       if (total > 0 && !(total === 4 && exact === 4)) {
-        for (const ch of guess.toUpperCase()) {
+        for (const ch of guessLetters(guess)) {
           if (eliminated.has(ch) || confirmed.has(ch)) continue;
           const btn = letterGrid.querySelector(`[data-letter="${ch}"]`);
           if (btn && !btn.classList.contains("eliminated") && !btn.classList.contains("confirmed")) {
@@ -7795,6 +7824,10 @@
             if (g && g.word && g.scoreText) markLettersFromGuess(g.word, g.scoreText);
           });
         }
+        // Saved notes may predate a guess (other device/tab, reveal interrupted, older save): 0-0 letters are always red.
+        if (Array.isArray(fallbackGuesses) && enforceZeroZero(fallbackGuesses) && loaded && roomCode) {
+          try { saveGameNotes(roomCode); } catch (e) {}
+        }
       }
 
       function hookNoteAutoSave() {
@@ -8485,12 +8518,14 @@
 
         // Restore per-game notes only when switching into this room (don't clobber live edits during sync)
         if (!isBackgroundSync || prevRoom !== g.roomCode || loadedNotesKey !== gNotesKey) {
-          loadGameNotes(gNotesKey, myList);
+          loadGameNotes(gNotesKey, animateNewest ? myList.slice(0, -1) : myList);
         } else if (myList.length > prevMyGuessLen && myList.length > 0) {
           const newest = myList[myList.length - 1];
           if (newest && !animateNewest) markLettersFromGuess(newest.word, newest.scoreText);
           saveGameNotes(g.roomCode);
         }
+        // Every sync: re-assert red for all landed 0-0 guesses (the one still revealing is marked when it lands).
+        if (enforceZeroZero((animateNewest || revealingGuess) ? myList.slice(0, -1) : myList)) saveGameNotes(g.roomCode);
 
         updateGuessCounters();
         renderChat(g.roomCode, g.chat, g.me.slug);
@@ -8520,6 +8555,7 @@
             historyList.prepend(row);
             markLandedRow(perfect);
             if (typeof markLettersFromGuess === "function") markLettersFromGuess(newest.word, newest.scoreText);
+            saveGameNotes(room);
           }).then((completed) => {
             if (!completed) return;
             const showPopup = () => {
