@@ -7749,6 +7749,27 @@
       let notesSaveHooked = false;
       // Key of the match whose notes are currently shown in the alphabet/kladd (null = none/solo).
       let loadedNotesKey = null;
+      // Guesses whose auto-marking (red 0-0 / yellow "kanske") has already been applied in the loaded match.
+      // Persisted with the notes so a player's later manual edits are never re-overridden.
+      let appliedGuesses = [];
+      let notesSavePending = false;
+      function guessKey(g) { return String((g && g.word) || "").normalize("NFC").toLocaleUpperCase("sv-SE") + "|" + String((g && g.scoreText) || ""); }
+      function applyPendingGuesses(list, roomCode) {
+        let changed = false;
+        (list || []).forEach((g) => {
+          if (!g || !g.word || g.scoreText == null) return;
+          const k = guessKey(g);
+          if (appliedGuesses.includes(k)) return;
+          markLettersFromGuess(g.word, g.scoreText);
+          appliedGuesses.push(k);
+          changed = true;
+        });
+        if (enforceZeroZero(list)) changed = true;
+        // During a room switch the notes can't be saved yet (state not active): retry on the next sync.
+        if (changed) notesSavePending = true;
+        if (notesSavePending && roomCode) { try { if (saveGameNotes(roomCode)) notesSavePending = false; } catch (e) {} }
+        return changed;
+      }
       function notesKeyFor(g) {
         if (!g || !g.roomCode) return null;
         const mid = String(g.matchId || g.createdAt || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 80);
@@ -7780,14 +7801,19 @@
             maybe,
             scratch: scratchInputs.map((i) => i.value || ""),
             locks: scratchLocked.slice(),
+            appliedGuesses: appliedGuesses.slice(),
           };
           localStorage.setItem(NOTES_PREFIX + loadedNotesKey, JSON.stringify(data));
+          return true;
         } catch (e) {}
+        return false;
       }
 
       function loadGameNotes(roomCode, fallbackGuesses) {
         resetLetters();
         resetScratchpad();
+        appliedGuesses = [];
+        notesSavePending = false;
         loadedNotesKey = roomCode || null;
         let loaded = false;
         if (roomCode) {
@@ -7815,6 +7841,7 @@
                 if (Array.isArray(d.scratch)) {
                   d.scratch.forEach((v, i) => { if (scratchInputs[i]) scratchInputs[i].value = v || ""; });
                 }
+                if (Array.isArray(d.appliedGuesses)) appliedGuesses = d.appliedGuesses.map(String);
                 if (Array.isArray(d.locks)) {
                   d.locks.forEach((lk, i) => setScratchLock(i, !!lk));
                 }
@@ -7824,15 +7851,9 @@
             }
           } catch (e) {}
         }
-        if (!loaded && Array.isArray(fallbackGuesses)) {
-          fallbackGuesses.forEach((g) => {
-            if (g && g.word && g.scoreText) markLettersFromGuess(g.word, g.scoreText);
-          });
-        }
-        // Saved notes may predate a guess (other device/tab, reveal interrupted, older save): 0-0 letters are always red.
-        if (Array.isArray(fallbackGuesses) && enforceZeroZero(fallbackGuesses) && loaded && roomCode) {
-          try { saveGameNotes(roomCode); } catch (e) {}
-        }
+        // Replay every landed guess not yet auto-marked (other device/tab, interrupted reveal, legacy notes
+        // without appliedGuesses). markLettersFromGuess never overrides red/green; 0-0 letters are always red.
+        if (Array.isArray(fallbackGuesses)) applyPendingGuesses(fallbackGuesses, loadedNotesKey ? roomCode : null);
       }
 
       function hookNoteAutoSave() {
@@ -8712,13 +8733,10 @@
         // Restore per-game notes only when switching into this room (don't clobber live edits during sync)
         if (!isBackgroundSync || prevRoom !== g.roomCode || loadedNotesKey !== gNotesKey) {
           loadGameNotes(gNotesKey, animateNewest ? myList.slice(0, -1) : myList);
-        } else if (myList.length > prevMyGuessLen && myList.length > 0) {
-          const newest = myList[myList.length - 1];
-          if (newest && !animateNewest) markLettersFromGuess(newest.word, newest.scoreText);
-          saveGameNotes(g.roomCode);
         }
-        // Every sync: re-assert red for all landed 0-0 guesses (the one still revealing is marked when it lands).
-        if (enforceZeroZero((animateNewest || revealingGuess) ? myList.slice(0, -1) : myList)) saveGameNotes(g.roomCode);
+        // Every sync: auto-mark each landed guess exactly once (the one still revealing is marked when it lands)
+        // and keep 0-0 letters red. Does not depend on prevMyGuessLen, so a poll racing the POST can't skip it.
+        applyPendingGuesses((animateNewest || revealingGuess) ? myList.slice(0, -1) : myList, g.roomCode);
 
         updateGuessCounters();
         renderChat(g.roomCode, g.chat, g.me.slug);
@@ -8747,8 +8765,7 @@
             row.appendChild(w); row.appendChild(sc);
             historyList.prepend(row);
             markLandedRow(perfect);
-            if (typeof markLettersFromGuess === "function") markLettersFromGuess(newest.word, newest.scoreText);
-            saveGameNotes(room);
+            applyPendingGuesses([newest], room);
           }).then((completed) => {
             if (!completed) return;
             const showPopup = () => {
