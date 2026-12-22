@@ -4196,6 +4196,43 @@
       html[data-preset="young"] .container.in-game .history-item { gap: 0.25rem; }
       html[data-preset="young"] .container.in-game .score-plain { font-size: 0.7rem !important; }
     }
+
+    /* ===== Match cards: "Öppna"/"Visa" always on the right, never below the info ===== */
+    .ag-row-top,
+    .ag-row-bottom {
+      flex-wrap: nowrap !important;
+      align-items: center !important;
+      min-width: 0;
+      max-width: 100%;
+    }
+    .ag-row-top > .ag-opp {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .ag-row-top > .ag-arch-btn { flex-shrink: 0 !important; }
+    .ag-row .ag-timeout-note { overflow-wrap: anywhere; min-width: 0; }
+    .ag-row-bottom > .ag-meta {
+      flex: 1 1 auto;
+      min-width: 0;
+      max-width: 100%;
+      flex-wrap: wrap !important;
+    }
+    .ag-row-bottom > .ag-meta > * { max-width: 100% !important; }
+    .ag-row-bottom > .ag-meta > .ag-pill {
+      flex-shrink: 1 !important;
+      min-width: 0;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+    }
+    .ag-row-bottom > .ag-open-btn,
+    .ag-row-bottom > .ag-actions {
+      flex: 0 0 auto !important;
+      flex-shrink: 0 !important;
+      white-space: nowrap !important;
+      margin-left: auto;
+      align-self: center;
+    }
   </style>
 </head>
 <body>
