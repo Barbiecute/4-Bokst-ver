@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <script>(function(){var r=document.documentElement;try{if(localStorage.getItem("4bokstaver_theme_v2")==="light"){r.removeAttribute("data-theme");r.style.background="";}else{r.setAttribute("data-theme","dark");}}catch(e){r.setAttribute("data-theme","dark");}})();</script>
-  <script>(function(){var r=document.documentElement;try{var raw=localStorage.getItem("4bokstaver_settings_v1");if(!raw)return;var s=JSON.parse(raw);if(!s||typeof s!=="object")return;if(["xsmall","small","large","xlarge"].indexOf(s.textSize)>=0)r.setAttribute("data-text-size",s.textSize);if(s.highContrast)r.setAttribute("data-contrast","high");if(s.showOpponentGuesses===false)r.setAttribute("data-hide-opponent","1");if(s.plainScore)r.setAttribute("data-plain-score","1");if(s.largeMobileMenu)r.setAttribute("data-mobile-menu","large");if(s.sideBySideGuesses===true||(typeof s.sideBySideGuesses!=="boolean"&&s.preset==="young"))r.setAttribute("data-side-by-side","1");if(s.preset==="elder"||s.preset==="young"||s.preset==="custom")r.setAttribute("data-preset",s.preset);}catch(e){}})();</script>
+  <script>(function(){var r=document.documentElement;try{var raw=localStorage.getItem("4bokstaver_settings_v1");if(!raw)return;var s=JSON.parse(raw);if(!s||typeof s!=="object")return;if(["xsmall","small","large","xlarge"].indexOf(s.textSize)>=0)r.setAttribute("data-text-size",s.textSize);if(s.highContrast)r.setAttribute("data-contrast","high");if(s.showOpponentGuesses===false)r.setAttribute("data-hide-opponent","1");if(s.plainScore)r.setAttribute("data-plain-score","1");if(s.largeMobileMenu)r.setAttribute("data-mobile-menu","large");if(s.sideBySideGuesses===true||(typeof s.sideBySideGuesses!=="boolean"&&s.preset==="young"))r.setAttribute("data-side-by-side","1");if(s.preset==="elder"||s.preset==="young"||s.preset==="custom")r.setAttribute("data-preset",s.preset);var lm=(s.layoutMode==="compact"||s.layoutMode==="normal"||s.layoutMode==="large")?s.layoutMode:(s.preset==="elder"?"large":(s.preset==="young"?"compact":"normal"));if(lm==="compact"||lm==="large")r.setAttribute("data-layout",lm);}catch(e){}})();</script>
 
   <script>
     // ===== Player avatars: presets, global cache & renderer =====
@@ -2725,7 +2725,7 @@
     html[data-contrast="high"] .sb-list .sb-gap { color: var(--text); }
     .sb-show-all { display: block; width: 100%; margin-top: 0.6rem; padding: 0.55rem 0.9rem; min-height: 40px; border-radius: 10px; border: 1px solid var(--border, rgba(127,127,127,0.35)); background: transparent; color: var(--text); font: inherit; font-size: 0.92em; font-weight: 600; cursor: pointer; opacity: 0.85; }
     .sb-show-all:hover, .sb-show-all:focus-visible { opacity: 1; background: rgba(127,127,127,0.12); }
-    html[data-preset="elder"] .sb-show-all { min-height: 48px; font-size: 1.05em; }
+    html[data-layout="large"] .sb-show-all { min-height: 48px; font-size: 1.05em; }
     html[data-contrast="high"] .sb-show-all { border-width: 2px; border-color: var(--text); opacity: 1; }
     .sb-rank-medal.r1 { background: linear-gradient(135deg, #FDE047, #EAB308); color: #713F12; box-shadow: 0 2px 6px rgba(234, 179, 8, 0.35); }
     .sb-rank-medal.r2 { background: linear-gradient(135deg, #E2E8F0, #94A3B8); color: #1E293B; box-shadow: 0 2px 6px rgba(148, 163, 184, 0.32); }
@@ -3561,10 +3561,10 @@
     }
     .side-tab-check input { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); flex-shrink: 0; cursor: pointer; }
     .side-tab-check input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-    html[data-preset="elder"] .side-tab-check,
+    html[data-layout="large"] .side-tab-check,
     html[data-text-size="large"] .side-tab-check,
     html[data-text-size="xlarge"] .side-tab-check { min-height: 52px; font-size: 1.05rem; }
-    html[data-preset="elder"] .side-tab-check input,
+    html[data-layout="large"] .side-tab-check input,
     html[data-text-size="large"] .side-tab-check input,
     html[data-text-size="xlarge"] .side-tab-check input { width: 26px; height: 26px; }
     html[data-contrast="high"] .side-tab-sub { border-color: var(--text); }
@@ -4002,25 +4002,25 @@
     html[data-text-size="xlarge"] .top-settings-btn,
     html[data-text-size="xlarge"] .top-games-btn,
     html[data-text-size="xlarge"] .ag-tab,
-    html[data-preset="elder"] .btn-primary,
-    html[data-preset="elder"] .btn-secondary,
-    html[data-preset="elder"] .top-settings-btn,
-    html[data-preset="elder"] .top-games-btn,
-    html[data-preset="elder"] .top-score-btn,
-    html[data-preset="elder"] .top-notif-btn,
-    html[data-preset="elder"] .top-theme-btn,
-    html[data-preset="elder"] .ag-tab,
-    html[data-preset="elder"] .mode-sub-btn {
+    html[data-layout="large"] .btn-primary,
+    html[data-layout="large"] .btn-secondary,
+    html[data-layout="large"] .top-settings-btn,
+    html[data-layout="large"] .top-games-btn,
+    html[data-layout="large"] .top-score-btn,
+    html[data-layout="large"] .top-notif-btn,
+    html[data-layout="large"] .top-theme-btn,
+    html[data-layout="large"] .ag-tab,
+    html[data-layout="large"] .mode-sub-btn {
       min-height: 44px;
     }
-    html[data-preset="elder"] .top-score-btn,
-    html[data-preset="elder"] .top-notif-btn,
-    html[data-preset="elder"] .top-theme-btn {
+    html[data-layout="large"] .top-score-btn,
+    html[data-layout="large"] .top-notif-btn,
+    html[data-layout="large"] .top-theme-btn {
       min-width: 44px;
     }
     html[data-text-size="large"] .letter-btn,
     html[data-text-size="xlarge"] .letter-btn,
-    html[data-preset="elder"] .letter-btn {
+    html[data-layout="large"] .letter-btn {
       min-height: 44px;
       font-size: 1rem;
     }
@@ -4190,64 +4190,59 @@
       outline-offset: 2px;
     }
 
-    /* ===== "Jag är ung och frisk": kompakt matchvy (sidan scrollar som vanligt när den blir längre) ===== */
-    html[data-preset="young"] body:has(> .container.in-game) { padding: 0.35rem 0.5rem !important; }
-    html[data-preset="young"] .container.in-game { display: flex !important; flex-direction: column; }
-    html[data-preset="young"] .container.in-game header { margin: 0 0 0.2rem !important; padding: 0 !important; }
-    html[data-preset="young"] .container.in-game .brand-home-btn { padding: 0.1rem 0.4rem; }
-    html[data-preset="young"] .container.in-game header h1 { font-size: 1.35rem; }
-    html[data-preset="young"] .container.in-game .player-bar { margin-bottom: 0.3rem !important; }
-    html[data-preset="young"] .container.in-game .help-section { display: none !important; }
-    html[data-preset="young"] .container.in-game #game-screen { margin: 0 !important; }
-    html[data-preset="young"] .container.in-game .card { padding: 0.5rem 0.65rem !important; margin-bottom: 0.4rem !important; }
-    html[data-preset="young"] .container.in-game .card label { margin-bottom: 0.25rem !important; font-size: 0.8rem; }
-    html[data-preset="young"] .container.in-game .turn-bar { margin-bottom: 0.4rem !important; padding: 0.3rem 0.5rem !important; gap: 0.4rem !important; min-height: 0 !important; }
-    html[data-preset="young"] .container.in-game .turn-bar .status { padding: 0.3rem 0.55rem !important; font-size: 0.82rem; margin: 0 !important; }
-    html[data-preset="young"] .container.in-game .guess-count { font-size: 0.78rem; }
-    html[data-preset="young"] .container.in-game #history-card,
-    html[data-preset="young"] .container.in-game #opponent-history-card { max-height: none !important; overflow: visible !important; }
-    html[data-preset="young"] .container.in-game #opponent-history-card.hidden { display: none !important; }
-    html[data-preset="young"][data-hide-opponent="1"] .container.in-game #opponent-history-card { display: none !important; }
-    html[data-preset="young"] .container.in-game .history-item { padding: 0.3rem 0.3rem; }
-    html[data-preset="young"] .container.in-game .game-bottom-actions { margin: 0.2rem 0 0 !important; gap: 0.3rem !important; flex-wrap: nowrap !important; display: flex !important; }
-    html[data-preset="young"] .container.in-game .game-bottom-actions button { flex: 1 1 0; min-width: 0; min-height: 38px; padding: 0.35rem 0.3rem !important; font-size: 0.8rem; margin: 0 !important; white-space: nowrap; }
+    /* ===== Kompakt layoutstil: kompakt matchvy (sidan scrollar som vanligt när den blir längre) ===== */
+    html[data-layout="compact"] body:has(> .container.in-game) { padding: 0.35rem 0.5rem !important; }
+    html[data-layout="compact"] .container.in-game { display: flex !important; flex-direction: column; }
+    html[data-layout="compact"] .container.in-game header { margin: 0 0 0.2rem !important; padding: 0 !important; }
+    html[data-layout="compact"] .container.in-game .brand-home-btn { padding: 0.1rem 0.4rem; }
+    html[data-layout="compact"] .container.in-game header h1 { font-size: 1.35rem; }
+    html[data-layout="compact"] .container.in-game .player-bar { margin-bottom: 0.3rem !important; }
+    html[data-layout="compact"] .container.in-game .help-section { display: none !important; }
+    html[data-layout="compact"] .container.in-game #game-screen { margin: 0 !important; }
+    html[data-layout="compact"] .container.in-game .card { padding: 0.5rem 0.65rem !important; margin-bottom: 0.4rem !important; }
+    html[data-layout="compact"] .container.in-game .card label { margin-bottom: 0.25rem !important; font-size: 0.8rem; }
+    html[data-layout="compact"] .container.in-game .turn-bar { margin-bottom: 0.4rem !important; padding: 0.3rem 0.5rem !important; gap: 0.4rem !important; min-height: 0 !important; }
+    html[data-layout="compact"] .container.in-game .turn-bar .status { padding: 0.3rem 0.55rem !important; font-size: 0.82rem; margin: 0 !important; }
+    html[data-layout="compact"] .container.in-game .guess-count { font-size: 0.78rem; }
+    html[data-layout="compact"] .container.in-game #history-card,
+    html[data-layout="compact"] .container.in-game #opponent-history-card { max-height: none !important; overflow: visible !important; }
+    html[data-layout="compact"] .container.in-game #opponent-history-card.hidden { display: none !important; }
+    html[data-layout="compact"][data-hide-opponent="1"] .container.in-game #opponent-history-card { display: none !important; }
+    html[data-layout="compact"] .container.in-game .history-item { padding: 0.3rem 0.3rem; }
+    html[data-layout="compact"] .container.in-game .game-bottom-actions { margin: 0.2rem 0 0 !important; gap: 0.3rem !important; flex-wrap: nowrap !important; display: flex !important; }
+    html[data-layout="compact"] .container.in-game .game-bottom-actions button { flex: 1 1 0; min-width: 0; min-height: 38px; padding: 0.35rem 0.3rem !important; font-size: 0.8rem; margin: 0 !important; white-space: nowrap; }
     @media (min-width: 901px) {
-      html[data-preset="young"] .container.in-game #game-screen { display: grid !important; }
-      html[data-preset="young"] .container.in-game #game-screen > .turn-bar { grid-row: 1; grid-column: 1 / -1; }
-      html[data-preset="young"] .container.in-game #game-screen > #live-status { grid-row: 2; grid-column: 1 / -1; }
-      html[data-preset="young"] .container.in-game #game-screen > .game-bottom-actions { grid-row: 4; grid-column: 1 / -1; }
-      html[data-preset="young"] .container.in-game #game-screen > #game-status, html[data-preset="young"] .container.in-game #game-screen > #guess-count { grid-column: 1 / -1; }
-      html[data-preset="young"] .container.in-game .game-col-right { display: flex; flex-direction: column; gap: 0.4rem; }
-      html[data-preset="young"] .container.in-game .game-col-right > .card { margin-bottom: 0 !important; }
-      html[data-preset="young"] .container.in-game .game-col-right > #chat-card { flex: 0 1 auto; }
-      html[data-preset="young"] .container.in-game .history { max-height: none !important; }
+      html[data-layout="compact"] .container.in-game #game-screen { display: grid !important; }
+      html[data-layout="compact"] .container.in-game #game-screen > .turn-bar { grid-row: 1; grid-column: 1 / -1; }
+      html[data-layout="compact"] .container.in-game #game-screen > #live-status { grid-row: 2; grid-column: 1 / -1; }
+      html[data-layout="compact"] .container.in-game #game-screen > .game-bottom-actions { grid-row: 4; grid-column: 1 / -1; }
+      html[data-layout="compact"] .container.in-game #game-screen > #game-status, html[data-layout="compact"] .container.in-game #game-screen > #guess-count { grid-column: 1 / -1; }
+      html[data-layout="compact"] .container.in-game .game-col-right { display: flex; flex-direction: column; gap: 0.4rem; }
+      html[data-layout="compact"] .container.in-game .game-col-right > .card { margin-bottom: 0 !important; }
+      html[data-layout="compact"] .container.in-game .game-col-right > #chat-card { flex: 0 1 auto; }
+      html[data-layout="compact"] .container.in-game .history { max-height: none !important; }
     }
     @media (max-width: 900px) {
-      html[data-preset="young"] .container.in-game #game-screen { display: flex !important; flex-direction: column; }
-      html[data-preset="young"] .container.in-game .game-col-right { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.4rem; align-items: stretch; }
-      html[data-preset="young"] .container.in-game .game-col-right > .card { margin-bottom: 0 !important; min-width: 0; }
-      html[data-preset="young"] .container.in-game .game-col-right > #chat-card:not(.hidden) { grid-column: 1 / -1; }
-      html[data-preset="young"] .container.in-game .game-col-right > #history-card:only-child,
-      html[data-preset="young"] .container.in-game .game-col-right:not(:has(#opponent-history-card:not(.hidden))) > #history-card { grid-column: 1 / -1; }
-      html[data-preset="young"] .container.in-game .history-col-head,
-      html[data-preset="young"] .container.in-game .alpha-legend,
-      html[data-preset="young"] .container.in-game .scratch-pos,
-      html[data-preset="young"] .container.in-game label[for="guess-input"] { display: none !important; }
-      html[data-preset="young"] .container.in-game .guess-input-row input,
-      html[data-preset="young"] .container.in-game .guess-input-row button { height: 2.5rem !important; min-height: 0 !important; }
-      html[data-preset="young"] .container.in-game .scratch-input { height: 2.1rem !important; font-size: 1.05rem !important; }
-      html[data-preset="young"] .container.in-game .scratch-slots { margin-bottom: 0.3rem !important; gap: 0.3rem !important; }
-      html[data-preset="young"] .container.in-game .scratch-lock { height: 1.6rem !important; min-height: 0 !important; }
-      html[data-preset="young"] .container.in-game .scratch-actions { gap: 0.3rem !important; }
-      html[data-preset="young"] .container.in-game .scratch-actions button { min-height: 32px !important; padding: 0.25rem 0.35rem !important; font-size: 0.74rem !important; margin: 0 !important; }
-      html[data-preset="young"] .container.in-game .alpha-head { margin-bottom: 0.25rem !important; }
-      html[data-preset="young"] .container.in-game .letter-grid { gap: 3px !important; }
-      html[data-preset="young"] .container.in-game .letter-btn { height: 27px !important; min-height: 0 !important; padding: 0 !important; font-size: 0.78rem !important; }
-      html[data-preset="young"] .container.in-game .guess-tile { width: 22px !important; height: 25px !important; font-size: 0.8rem !important; border-radius: 6px; }
-      html[data-preset="young"] .container.in-game .guess-word-tiles { gap: 0.18rem !important; }
-      html[data-preset="young"] .container.in-game .score { padding: 0.15rem 0.4rem !important; min-width: 0 !important; font-size: 0.78rem !important; }
-      html[data-preset="young"] .container.in-game .history-item { gap: 0.25rem; }
-      html[data-preset="young"] .container.in-game .score-plain { font-size: 0.7rem !important; }
+      html[data-layout="compact"] .container.in-game #game-screen { display: flex !important; flex-direction: column; }
+      html[data-layout="compact"] .container.in-game .history-col-head,
+      html[data-layout="compact"] .container.in-game .alpha-legend,
+      html[data-layout="compact"] .container.in-game .scratch-pos,
+      html[data-layout="compact"] .container.in-game label[for="guess-input"] { display: none !important; }
+      html[data-layout="compact"] .container.in-game .guess-input-row input,
+      html[data-layout="compact"] .container.in-game .guess-input-row button { height: 2.5rem !important; min-height: 0 !important; }
+      html[data-layout="compact"] .container.in-game .scratch-input { height: 2.1rem !important; font-size: 1.05rem !important; }
+      html[data-layout="compact"] .container.in-game .scratch-slots { margin-bottom: 0.3rem !important; gap: 0.3rem !important; }
+      html[data-layout="compact"] .container.in-game .scratch-lock { height: 1.6rem !important; min-height: 0 !important; }
+      html[data-layout="compact"] .container.in-game .scratch-actions { gap: 0.3rem !important; }
+      html[data-layout="compact"] .container.in-game .scratch-actions button { min-height: 32px !important; padding: 0.25rem 0.35rem !important; font-size: 0.74rem !important; margin: 0 !important; }
+      html[data-layout="compact"] .container.in-game .alpha-head { margin-bottom: 0.25rem !important; }
+      html[data-layout="compact"] .container.in-game .letter-grid { gap: 3px !important; }
+      html[data-layout="compact"] .container.in-game .letter-btn { height: 27px !important; min-height: 0 !important; padding: 0 !important; font-size: 0.78rem !important; }
+      html[data-layout="compact"] .container.in-game .guess-tile { width: 22px !important; height: 25px !important; font-size: 0.8rem !important; border-radius: 6px; }
+      html[data-layout="compact"] .container.in-game .guess-word-tiles { gap: 0.18rem !important; }
+      html[data-layout="compact"] .container.in-game .score { padding: 0.15rem 0.4rem !important; min-width: 0 !important; font-size: 0.78rem !important; }
+      html[data-layout="compact"] .container.in-game .history-item { gap: 0.25rem; }
+      html[data-layout="compact"] .container.in-game .score-plain { font-size: 0.7rem !important; }
     }
 
     /* ===== Inställning: gissningar bredvid varandra på mobil ===== */
@@ -4272,28 +4267,28 @@
 
     /* ===== Elder preset: Vänner + Inställningar bredvid spelarikonen (mobil/surfplatta) ===== */
     @media (max-width: 900px) {
-      html[data-preset="elder"] .player-bar {
+      html[data-layout="large"] .player-bar {
         flex-wrap: wrap;
         justify-content: flex-start;
         align-items: center;
         column-gap: 0.4rem;
         row-gap: 0.45rem;
       }
-      html[data-preset="elder"] .top-bar-actions { display: contents; }
-      html[data-preset="elder"] .player-badge-wrap { order: 1; }
-      html[data-preset="elder"] #btn-friends-top { order: 2; }
-      html[data-preset="elder"] #btn-settings-top { order: 3; }
-      html[data-preset="elder"] .player-bar::after {
+      html[data-layout="large"] .top-bar-actions { display: contents; }
+      html[data-layout="large"] .player-badge-wrap { order: 1; }
+      html[data-layout="large"] #btn-friends-top { order: 2; }
+      html[data-layout="large"] #btn-settings-top { order: 3; }
+      html[data-layout="large"] .player-bar::after {
         content: "";
         order: 4;
         flex: 0 0 100%;
         height: 0;
         margin-top: -0.45rem;
       }
-      html[data-preset="elder"] #btn-games-top { order: 5; }
-      html[data-preset="elder"] #btn-scoreboard-top { order: 6; }
-      html[data-preset="elder"] #btn-notif-toggle { order: 7; }
-      html[data-preset="elder"] #btn-theme-toggle { order: 8; }
+      html[data-layout="large"] #btn-games-top { order: 5; }
+      html[data-layout="large"] #btn-scoreboard-top { order: 6; }
+      html[data-layout="large"] #btn-notif-toggle { order: 7; }
+      html[data-layout="large"] #btn-theme-toggle { order: 8; }
     }
 
     /* ===== Match cards: "Öppna"/"Visa" always on the right, never below the info ===== */
@@ -4351,14 +4346,14 @@
     .sb-row > .sb-wins { justify-self: end; white-space: nowrap; }
     .ag-row { max-width: 100%; min-width: 0; }
     .ag-row-top > .ag-opp { overflow: hidden; }
-    /* ===== Mobile top bar: all buttons on ONE row (default / young / custom; elder keeps its own PR #7 layout) ===== */
+    /* ===== Mobile top bar: all buttons on ONE row (unless Layoutstil Luftig, which keeps its own PR #7 layout) ===== */
     @media (max-width: 900px) {
-      html:not([data-preset="elder"]) .player-bar {
+      html:not([data-layout="large"]) .player-bar {
         flex-wrap: nowrap !important;
         align-items: center !important;
         gap: 0.35rem;
       }
-      html:not([data-preset="elder"]) .top-bar-actions {
+      html:not([data-layout="large"]) .top-bar-actions {
         display: flex;
         flex-wrap: nowrap !important;
         align-items: center !important;
@@ -4366,25 +4361,25 @@
         min-width: 0;
       }
       /* Avatar pill may shrink (name gets "…") so the buttons never wrap or overflow */
-      html:not([data-preset="elder"]) .player-badge-wrap {
+      html:not([data-layout="large"]) .player-badge-wrap {
         flex: 0 1 auto;
         min-width: 0;
         max-width: 100%;
       }
-      html:not([data-preset="elder"]) .player-badge-wrap .player-badge {
+      html:not([data-layout="large"]) .player-badge-wrap .player-badge {
         max-width: 100% !important;
         min-width: 0;
         overflow: hidden !important;
       }
-      html:not([data-preset="elder"]) .player-badge .player-name-line {
+      html:not([data-layout="large"]) .player-badge .player-name-line {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
       }
       /* Uniform, compact icon buttons (38px on phones, 40px on wider mobile) */
-      html:not([data-preset="elder"]) .player-bar .top-score-btn,
-      html:not([data-preset="elder"]) .player-bar .top-notif-btn,
-      html:not([data-preset="elder"]) .player-bar .top-settings-btn {
+      html:not([data-layout="large"]) .player-bar .top-score-btn,
+      html:not([data-layout="large"]) .player-bar .top-notif-btn,
+      html:not([data-layout="large"]) .player-bar .top-settings-btn {
         width: 40px !important;
         min-width: 40px !important;
         height: 40px;
@@ -4393,54 +4388,54 @@
         border-radius: 12px;
         flex-shrink: 0;
       }
-      html:not([data-preset="elder"]) .player-bar .top-score-btn .top-btn-label,
-      html:not([data-preset="elder"]) .player-bar .top-notif-btn .top-btn-label,
-      html:not([data-preset="elder"]) .player-bar .top-settings-label {
+      html:not([data-layout="large"]) .player-bar .top-score-btn .top-btn-label,
+      html:not([data-layout="large"]) .player-bar .top-notif-btn .top-btn-label,
+      html:not([data-layout="large"]) .player-bar .top-settings-label {
         display: none !important;
       }
-      html:not([data-preset="elder"]) .player-bar .top-games-btn {
+      html:not([data-layout="large"]) .player-bar .top-games-btn {
         height: 40px;
         border-radius: 12px;
         flex-shrink: 0;
       }
-      html:not([data-preset="elder"]) .player-bar .player-badge {
+      html:not([data-layout="large"]) .player-bar .player-badge {
         height: 40px;
       }
     }
     @media (max-width: 520px) {
-      html:not([data-preset="elder"]) .player-bar .top-score-btn,
-      html:not([data-preset="elder"]) .player-bar .top-notif-btn,
-      html:not([data-preset="elder"]) .player-bar .top-settings-btn {
+      html:not([data-layout="large"]) .player-bar .top-score-btn,
+      html:not([data-layout="large"]) .player-bar .top-notif-btn,
+      html:not([data-layout="large"]) .player-bar .top-settings-btn {
         width: 38px !important;
         min-width: 38px !important;
         height: 38px;
       }
-      html:not([data-preset="elder"]) .player-bar .top-games-btn {
+      html:not([data-layout="large"]) .player-bar .top-games-btn {
         height: 38px;
         padding: 0 0.55rem !important;
       }
-      html:not([data-preset="elder"]) .player-bar .player-badge {
+      html:not([data-layout="large"]) .player-bar .player-badge {
         height: 38px;
       }
     }
     /* Very narrow phones: hide the "Matcher" text, keep icon + count badge (aria-label/title keep the name) */
     @media (max-width: 389.98px) {
-      html:not([data-preset="elder"]) .player-bar .top-games-btn .top-btn-label {
+      html:not([data-layout="large"]) .player-bar .top-games-btn .top-btn-label {
         display: none !important;
       }
-      html:not([data-preset="elder"]) .player-bar .top-games-btn {
+      html:not([data-layout="large"]) .player-bar .top-games-btn {
         padding: 0 0.5rem !important;
         gap: 0.3rem !important;
       }
     }
     /* Large / extra large text on narrow phones: hide "Matcher" text too so the avatar pill is never squeezed */
     @media (max-width: 440px) {
-      html[data-text-size="large"]:not([data-preset="elder"]) .player-bar .top-games-btn .top-btn-label,
-      html[data-text-size="xlarge"]:not([data-preset="elder"]) .player-bar .top-games-btn .top-btn-label {
+      html[data-text-size="large"]:not([data-layout="large"]) .player-bar .top-games-btn .top-btn-label,
+      html[data-text-size="xlarge"]:not([data-layout="large"]) .player-bar .top-games-btn .top-btn-label {
         display: none !important;
       }
-      html[data-text-size="large"]:not([data-preset="elder"]) .player-bar .top-games-btn,
-      html[data-text-size="xlarge"]:not([data-preset="elder"]) .player-bar .top-games-btn {
+      html[data-text-size="large"]:not([data-layout="large"]) .player-bar .top-games-btn,
+      html[data-text-size="xlarge"]:not([data-layout="large"]) .player-bar .top-games-btn {
         padding: 0 0.5rem !important;
         gap: 0.3rem !important;
       }
@@ -4929,14 +4924,14 @@
       <div class="settings-presets" role="group" aria-label="Snabbval för utseende">
         <button type="button" class="settings-preset-btn" id="preset-elder" data-preset="elder" aria-pressed="false">
           <span class="settings-preset-head">
-            <span class="settings-preset-title">Jag är gammal och smart</span>
+            <span class="settings-preset-title">Jag ser dåligt</span>
             <span class="settings-preset-badge">Vald</span>
           </span>
           <span class="settings-preset-desc">Större text, högre kontrast, större knappar, klartext vid poäng och tydligare mobilmeny.</span>
         </button>
         <button type="button" class="settings-preset-btn" id="preset-young" data-preset="young" aria-pressed="false">
           <span class="settings-preset-head">
-            <span class="settings-preset-title">Jag är ung och frisk</span>
+            <span class="settings-preset-title">Jag ser bra</span>
             <span class="settings-preset-badge">Vald</span>
           </span>
           <span class="settings-preset-desc">Kompakt vy med mindre text där mina och motståndarens gissningar visas bredvid varandra.</span>
@@ -4967,6 +4962,18 @@
             <button type="button" class="settings-seg-btn" data-text-size="normal" aria-pressed="false">Normal</button>
             <button type="button" class="settings-seg-btn" data-text-size="large" aria-pressed="false">Stor</button>
             <button type="button" class="settings-seg-btn" data-text-size="xlarge" aria-pressed="false">Extra stor</button>
+          </div>
+        </div>
+
+        <div class="settings-row settings-row-stack">
+          <div class="settings-row-info">
+            <span class="settings-row-label" id="lbl-layout-mode">Layoutstil</span>
+            <span class="settings-row-desc">Kompakt sparar plats, Luftig ger stora knappar och Vänner + Inställningar bredvid spelarikonen på mobil. Fungerar med alla textstorlekar.</span>
+          </div>
+          <div class="settings-seg" role="group" aria-labelledby="lbl-layout-mode">
+            <button type="button" class="settings-seg-btn" data-layout-mode="compact" aria-pressed="false">Kompakt</button>
+            <button type="button" class="settings-seg-btn" data-layout-mode="normal" aria-pressed="false">Normal</button>
+            <button type="button" class="settings-seg-btn" data-layout-mode="large" aria-pressed="false">Luftig</button>
           </div>
         </div>
 
@@ -10446,6 +10453,7 @@
       const PRESETS = {
         elder: {
           preset: "elder",
+          layoutMode: "large",
           textSize: "large",
           highContrast: true,
           showOpponentGuesses: true,
@@ -10455,6 +10463,7 @@
         },
         young: {
           preset: "young",
+          layoutMode: "compact",
           textSize: "small",
           highContrast: false,
           showOpponentGuesses: true,
@@ -10464,7 +10473,7 @@
         }
       };
 
-      const DEFAULTS = { preset: "custom", textSize: "normal", highContrast: false, showOpponentGuesses: true, plainScore: false, largeMobileMenu: false, sideBySideGuesses: false };
+      const DEFAULTS = { preset: "custom", textSize: "normal", highContrast: false, showOpponentGuesses: true, plainScore: false, largeMobileMenu: false, sideBySideGuesses: false, layoutMode: "normal" };
 
       function loadSettings() {
         try {
@@ -10481,7 +10490,11 @@
             plainScore: !!parsed.plainScore,
             largeMobileMenu: !!parsed.largeMobileMenu,
             // Bakåtkompatibelt: sparad "young" utan eget val får spalter bredvid varandra
-            sideBySideGuesses: typeof parsed.sideBySideGuesses === "boolean" ? parsed.sideBySideGuesses : parsed.preset === "young"
+            sideBySideGuesses: typeof parsed.sideBySideGuesses === "boolean" ? parsed.sideBySideGuesses : parsed.preset === "young",
+            // Bakåtkompatibelt: sparad "elder"/"young" utan layoutMode får sin tidigare layoutstil
+            layoutMode: (parsed.layoutMode === "compact" || parsed.layoutMode === "normal" || parsed.layoutMode === "large")
+              ? parsed.layoutMode
+              : (parsed.preset === "elder" ? "large" : (parsed.preset === "young" ? "compact" : "normal"))
           };
         } catch (e) {
           return Object.assign({}, DEFAULTS);
@@ -10501,7 +10514,8 @@
             s.showOpponentGuesses === p.showOpponentGuesses &&
             s.plainScore === p.plainScore &&
             s.largeMobileMenu === p.largeMobileMenu &&
-            s.sideBySideGuesses === p.sideBySideGuesses
+            s.sideBySideGuesses === p.sideBySideGuesses &&
+            s.layoutMode === p.layoutMode
           ) {
             return name;
           }
@@ -10567,6 +10581,7 @@
       const doneBtn = document.getElementById("btn-settings-done");
       const presetBtns = overlay ? Array.from(overlay.querySelectorAll(".settings-preset-btn")) : [];
       const sizeBtns = overlay ? Array.from(overlay.querySelectorAll(".settings-seg-btn[data-text-size]")) : [];
+      const layoutBtns = overlay ? Array.from(overlay.querySelectorAll(".settings-seg-btn[data-layout-mode]")) : [];
       const optSideTab = document.getElementById("opt-show-side-tab");
       const sideTabSub = document.getElementById("side-tab-sub");
       const optQdMy = document.getElementById("opt-qd-my");
@@ -10617,6 +10632,14 @@
         else root.removeAttribute("data-side-by-side");
 
         root.setAttribute("data-preset", s.preset);
+
+        if (s.layoutMode === "compact" || s.layoutMode === "large") root.setAttribute("data-layout", s.layoutMode);
+        else root.removeAttribute("data-layout");
+        layoutBtns.forEach((b) => {
+          const active = b.dataset.layoutMode === s.layoutMode;
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-pressed", active ? "true" : "false");
+        });
 
         presetBtns.forEach((b) => {
           const active = b.dataset.preset === s.preset;
@@ -10676,6 +10699,13 @@
         b.addEventListener("click", () => {
           const p = PRESETS[b.dataset.preset];
           if (p) updateSettings(p, b.dataset.preset);
+        });
+      });
+
+      layoutBtns.forEach((b) => {
+        b.addEventListener("click", () => {
+          const lm = b.dataset.layoutMode;
+          if (["compact", "normal", "large"].indexOf(lm) >= 0) updateSettings({ layoutMode: lm });
         });
       });
 
