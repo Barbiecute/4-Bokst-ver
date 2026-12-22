@@ -4264,6 +4264,25 @@
       margin-left: auto;
       align-self: center;
     }
+
+    /* ===== Uniform list rows: action buttons always on the right, same row ===== */
+    .fr-row { flex-wrap: nowrap !important; max-width: 100%; }
+    .fr-row > .fr-av, .fr-row > .av-md { flex: 0 0 auto; }
+    .fr-row > .fr-mid { flex: 1 1 auto; min-width: 0; overflow: hidden; }
+    .fr-row > .fr-mid > .fr-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .fr-row > .fr-mid > .fr-meta { overflow-wrap: anywhere; }
+    .fr-row > button { flex: 0 0 auto !important; white-space: nowrap !important; width: auto !important; align-self: center; }
+    .fr-row > .fr-mid + button { margin-left: auto; }
+    .prof-match { grid-template-columns: auto minmax(0, 1fr) auto !important; max-width: 100%; }
+    .prof-match > .prof-match-mid { min-width: 0; overflow: hidden; }
+    .prof-match-meta { overflow-wrap: anywhere; }
+    .prof-match > .prof-match-pts { justify-self: end; white-space: nowrap; }
+    .sb-row { max-width: 100%; min-width: 0; grid-template-columns: 1.85rem 2.25rem minmax(0, 1fr) auto !important; }
+    .sb-row > div:not(.sb-avatar):not(.sb-wins) { min-width: 0; overflow: hidden; }
+    .sb-row > .sb-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sb-row > .sb-wins { justify-self: end; white-space: nowrap; }
+    .ag-row { max-width: 100%; min-width: 0; }
+    .ag-row-top > .ag-opp { overflow: hidden; }
   </style>
 </head>
 <body>
