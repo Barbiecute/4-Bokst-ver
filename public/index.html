@@ -3777,13 +3777,15 @@
       line-height: 1.35;
     }
     .settings-seg {
-      display: grid;
-      grid-template-columns: repeat(5, minmax(0, 1fr));
+      display: flex;
+      flex-wrap: wrap;
       gap: 0.35rem;
     }
     .settings-seg-btn {
+      flex: 1 1 auto;
+      white-space: nowrap;
       min-height: 42px;
-      padding: 0.45rem 0.5rem;
+      padding: 0.45rem 0.42rem;
       border-radius: 11px;
       border: 1.5px solid var(--border);
       background: var(--surface);
