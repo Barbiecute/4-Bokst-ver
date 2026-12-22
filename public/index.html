@@ -4235,6 +4235,43 @@
       html[data-preset="elder"] #btn-notif-toggle { order: 7; }
       html[data-preset="elder"] #btn-theme-toggle { order: 8; }
     }
+
+    /* ===== Match cards: "Öppna"/"Visa" always on the right, never below the info ===== */
+    .ag-row-top,
+    .ag-row-bottom {
+      flex-wrap: nowrap !important;
+      align-items: center !important;
+      min-width: 0;
+      max-width: 100%;
+    }
+    .ag-row-top > .ag-opp {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+    .ag-row-top > .ag-arch-btn { flex-shrink: 0 !important; }
+    .ag-row .ag-timeout-note { overflow-wrap: anywhere; min-width: 0; }
+    .ag-row-bottom > .ag-meta {
+      flex: 1 1 auto;
+      min-width: 0;
+      max-width: 100%;
+      flex-wrap: wrap !important;
+    }
+    .ag-row-bottom > .ag-meta > * { max-width: 100% !important; }
+    .ag-row-bottom > .ag-meta > .ag-pill {
+      flex-shrink: 1 !important;
+      min-width: 0;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
+    }
+    .ag-row-bottom > .ag-open-btn,
+    .ag-row-bottom > .ag-actions {
+      flex: 0 0 auto !important;
+      flex-shrink: 0 !important;
+      white-space: nowrap !important;
+      margin-left: auto;
+      align-self: center;
+    }
   </style>
 </head>
 <body>
