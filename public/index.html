@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <script>(function(){var r=document.documentElement;try{if(localStorage.getItem("4bokstaver_theme_v2")==="light"){r.removeAttribute("data-theme");r.style.background="";}else{r.setAttribute("data-theme","dark");}}catch(e){r.setAttribute("data-theme","dark");}})();</script>
-  <script>(function(){var r=document.documentElement;try{var raw=localStorage.getItem("4bokstaver_settings_v1");if(!raw)return;var s=JSON.parse(raw);if(!s||typeof s!=="object")return;if(s.textSize==="large"||s.textSize==="xlarge")r.setAttribute("data-text-size",s.textSize);if(s.highContrast)r.setAttribute("data-contrast","high");if(s.showOpponentGuesses===false)r.setAttribute("data-hide-opponent","1");if(s.plainScore)r.setAttribute("data-plain-score","1");if(s.largeMobileMenu)r.setAttribute("data-mobile-menu","large");if(s.preset==="elder"||s.preset==="young"||s.preset==="custom")r.setAttribute("data-preset",s.preset);}catch(e){}})();</script>
+  <script>(function(){var r=document.documentElement;try{var raw=localStorage.getItem("4bokstaver_settings_v1");if(!raw)return;var s=JSON.parse(raw);if(!s||typeof s!=="object")return;if(["xsmall","small","large","xlarge"].indexOf(s.textSize)>=0)r.setAttribute("data-text-size",s.textSize);if(s.highContrast)r.setAttribute("data-contrast","high");if(s.showOpponentGuesses===false)r.setAttribute("data-hide-opponent","1");if(s.plainScore)r.setAttribute("data-plain-score","1");if(s.largeMobileMenu)r.setAttribute("data-mobile-menu","large");if(s.preset==="elder"||s.preset==="young"||s.preset==="custom")r.setAttribute("data-preset",s.preset);}catch(e){}})();</script>
 
   <script>
     // ===== Player avatars: presets, global cache & renderer =====
@@ -3778,8 +3778,8 @@
     }
     .settings-seg {
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 0.4rem;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 0.35rem;
     }
     .settings-seg-btn {
       min-height: 42px;
@@ -3889,6 +3889,24 @@
     html[data-plain-score="1"][data-contrast="high"] .score-plain {
       color: var(--text);
     }
+
+    .settings-seg-btn { line-height: 1.15; overflow-wrap: anywhere; }
+    @media (max-width: 520px) {
+      .settings-seg { gap: 0.28rem; }
+      .settings-seg-btn { font-size: 0.74rem; padding: 0.35rem 0.2rem; min-height: 44px; }
+    }
+    /* ===== Smaller Text Sizes (Main View + Mobile Drawer) ===== */
+    html[data-text-size="small"] { font-size: 91%; }
+    html[data-text-size="xsmall"] { font-size: 84%; }
+    html[data-text-size="small"] .card { padding: 0.9rem 1rem; }
+    html[data-text-size="xsmall"] .card { padding: 0.75rem 0.85rem; }
+    html[data-text-size="small"] .guess-tile { width: 31px; height: 33px; font-size: 0.98rem; }
+    html[data-text-size="xsmall"] .guess-tile { width: 28px; height: 30px; font-size: 0.9rem; }
+    html[data-text-size="small"] .history-item, html[data-text-size="xsmall"] .history-item { padding-top: 0.48rem; padding-bottom: 0.48rem; }
+    html[data-text-size="small"] .qd-tab-lbl { font-size: 0.6rem; }
+    html[data-text-size="xsmall"] .qd-tab-lbl { font-size: 0.58rem; }
+    html[data-text-size="small"] .qd-tabs .ag-tab, html[data-text-size="xsmall"] .qd-tabs .ag-tab { min-height: 36px; }
+    html[data-text-size="xsmall"] .qd-body { padding: 0.6rem; }
 
     /* ===== Text Size Scaling (Main View + Mobile Drawer) ===== */
     html[data-text-size="large"] {
@@ -4598,7 +4616,7 @@
             <span class="settings-preset-title">Jag är ung och frisk</span>
             <span class="settings-preset-badge">Vald</span>
           </span>
-          <span class="settings-preset-desc">Kompakt vy med vanlig textstorlek, standardkontrast och klassisk mobilmeny.</span>
+          <span class="settings-preset-desc">Kompakt vy med mindre text, standardkontrast och klassisk mobilmeny.</span>
         </button>
       </div>
 
@@ -4610,6 +4628,8 @@
             <span class="settings-row-desc">Gäller både huvudvyn och sidolådan på mobil.</span>
           </div>
           <div class="settings-seg" role="group" aria-labelledby="lbl-text-size">
+            <button type="button" class="settings-seg-btn" data-text-size="xsmall" aria-pressed="false">Minst</button>
+            <button type="button" class="settings-seg-btn" data-text-size="small" aria-pressed="false">Mindre</button>
             <button type="button" class="settings-seg-btn" data-text-size="normal" aria-pressed="false">Normal</button>
             <button type="button" class="settings-seg-btn" data-text-size="large" aria-pressed="false">Stor</button>
             <button type="button" class="settings-seg-btn" data-text-size="xlarge" aria-pressed="false">Extra stor</button>
@@ -9962,7 +9982,7 @@
         },
         young: {
           preset: "young",
-          textSize: "normal",
+          textSize: "small",
           highContrast: false,
           showOpponentGuesses: true,
           plainScore: false,
@@ -9970,7 +9990,7 @@
         }
       };
 
-      const DEFAULTS = Object.assign({}, PRESETS.young);
+      const DEFAULTS = { preset: "custom", textSize: "normal", highContrast: false, showOpponentGuesses: true, plainScore: false, largeMobileMenu: false };
 
       function loadSettings() {
         try {
@@ -9978,7 +9998,7 @@
           if (!raw) return Object.assign({}, DEFAULTS);
           const parsed = JSON.parse(raw);
           if (!parsed || typeof parsed !== "object") return Object.assign({}, DEFAULTS);
-          const textSize = (parsed.textSize === "large" || parsed.textSize === "xlarge") ? parsed.textSize : "normal";
+          const textSize = ["xsmall", "small", "large", "xlarge"].indexOf(parsed.textSize) >= 0 ? parsed.textSize : "normal";
           return {
             preset: (parsed.preset === "elder" || parsed.preset === "young" || parsed.preset === "custom") ? parsed.preset : "custom",
             textSize,
@@ -10140,7 +10160,7 @@
       sizeBtns.forEach((b) => {
         b.addEventListener("click", () => {
           const sz = b.dataset.textSize;
-          if (sz === "normal" || sz === "large" || sz === "xlarge") {
+          if (["xsmall", "small", "normal", "large", "xlarge"].indexOf(sz) >= 0) {
             updateSettings({ textSize: sz });
           }
         });
