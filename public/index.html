@@ -4264,6 +4264,101 @@
       margin-left: auto;
       align-self: center;
     }
+
+    /* ===== Mobile top bar: all buttons on ONE row (default / young / custom; elder keeps its own PR #7 layout) ===== */
+    @media (max-width: 900px) {
+      html:not([data-preset="elder"]) .player-bar {
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        gap: 0.35rem;
+      }
+      html:not([data-preset="elder"]) .top-bar-actions {
+        display: flex;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        gap: 0.3rem;
+        min-width: 0;
+      }
+      /* Avatar pill may shrink (name gets "…") so the buttons never wrap or overflow */
+      html:not([data-preset="elder"]) .player-badge-wrap {
+        flex: 0 1 auto;
+        min-width: 0;
+        max-width: 100%;
+      }
+      html:not([data-preset="elder"]) .player-badge-wrap .player-badge {
+        max-width: 100% !important;
+        min-width: 0;
+        overflow: hidden !important;
+      }
+      html:not([data-preset="elder"]) .player-badge .player-name-line {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      /* Uniform, compact icon buttons (38px on phones, 40px on wider mobile) */
+      html:not([data-preset="elder"]) .player-bar .top-score-btn,
+      html:not([data-preset="elder"]) .player-bar .top-notif-btn,
+      html:not([data-preset="elder"]) .player-bar .top-settings-btn {
+        width: 40px !important;
+        min-width: 40px !important;
+        height: 40px;
+        padding: 0 !important;
+        gap: 0 !important;
+        border-radius: 12px;
+        flex-shrink: 0;
+      }
+      html:not([data-preset="elder"]) .player-bar .top-score-btn .top-btn-label,
+      html:not([data-preset="elder"]) .player-bar .top-notif-btn .top-btn-label,
+      html:not([data-preset="elder"]) .player-bar .top-settings-label {
+        display: none !important;
+      }
+      html:not([data-preset="elder"]) .player-bar .top-games-btn {
+        height: 40px;
+        border-radius: 12px;
+        flex-shrink: 0;
+      }
+      html:not([data-preset="elder"]) .player-bar .player-badge {
+        height: 40px;
+      }
+    }
+    @media (max-width: 520px) {
+      html:not([data-preset="elder"]) .player-bar .top-score-btn,
+      html:not([data-preset="elder"]) .player-bar .top-notif-btn,
+      html:not([data-preset="elder"]) .player-bar .top-settings-btn {
+        width: 38px !important;
+        min-width: 38px !important;
+        height: 38px;
+      }
+      html:not([data-preset="elder"]) .player-bar .top-games-btn {
+        height: 38px;
+        padding: 0 0.55rem !important;
+      }
+      html:not([data-preset="elder"]) .player-bar .player-badge {
+        height: 38px;
+      }
+    }
+    /* Very narrow phones: hide the "Matcher" text, keep icon + count badge (aria-label/title keep the name) */
+    @media (max-width: 389.98px) {
+      html:not([data-preset="elder"]) .player-bar .top-games-btn .top-btn-label {
+        display: none !important;
+      }
+      html:not([data-preset="elder"]) .player-bar .top-games-btn {
+        padding: 0 0.5rem !important;
+        gap: 0.3rem !important;
+      }
+    }
+    /* Large / extra large text on narrow phones: hide "Matcher" text too so the avatar pill is never squeezed */
+    @media (max-width: 440px) {
+      html[data-text-size="large"]:not([data-preset="elder"]) .player-bar .top-games-btn .top-btn-label,
+      html[data-text-size="xlarge"]:not([data-preset="elder"]) .player-bar .top-games-btn .top-btn-label {
+        display: none !important;
+      }
+      html[data-text-size="large"]:not([data-preset="elder"]) .player-bar .top-games-btn,
+      html[data-text-size="xlarge"]:not([data-preset="elder"]) .player-bar .top-games-btn {
+        padding: 0 0.5rem !important;
+        gap: 0.3rem !important;
+      }
+    }
   </style>
 </head>
 <body>
@@ -4285,7 +4380,7 @@
     <div class="player-bar" id="player-bar">
       <div class="player-badge-wrap"><div class="player-badge" id="player-badge"></div><div class="player-popover hidden" id="player-popover" role="menu"></div></div>
       <div class="top-bar-actions">
-        <button type="button" class="top-games-btn hidden" id="btn-games-top"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg><span class="top-btn-label">Matcher</span></button>
+        <button type="button" class="top-games-btn hidden" id="btn-games-top" aria-label="Matcher" title="Matcher"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg><span class="top-btn-label">Matcher</span></button>
         <button type="button" class="top-score-btn hidden" id="btn-friends-top" aria-label="Vänner" title="Vänner"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="top-btn-label">Vänner</span></button>
         <button type="button" class="top-score-btn" id="btn-scoreboard-top" aria-label="Topplista" title="Topplista"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg><span class="top-btn-label">Topplista</span></button>
         <button type="button" class="top-notif-btn hidden" id="btn-notif-toggle" aria-label="Notiser" title="Notiser"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="top-btn-label">Notiser</span></button>
