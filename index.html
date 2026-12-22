@@ -1206,6 +1206,34 @@
       gap: 0.4rem;
       padding: 0.25rem 0.1rem 0.45rem;
     }
+    .chat-divider {
+      align-self: stretch;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin: 0.2rem 0;
+      color: var(--text-muted);
+      font-size: 0.72em;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-align: center;
+    }
+    .chat-divider::before,
+    .chat-divider::after {
+      content: "";
+      flex: 1 1 auto;
+      height: 1px;
+      background: var(--border);
+    }
+    .chat-divider span {
+      flex: 0 1 auto;
+      padding: 0.1rem 0.6rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
     .chat-empty {
       text-align: center;
       color: var(--text-muted);
@@ -8942,12 +8970,82 @@
         } catch (e) { return ""; }
       }
 
-      function renderChat(roomCode, messages, mySlug) {
+      // Auto-scroll: follow new messages only while the reader is at (or near) the bottom.
+      // If the reader has scrolled up to read older history, polling must not yank them down.
+      let chatStickToBottom = true;
+      let chatScrollRoom = null;
+      if (chatMessagesEl) {
+        chatMessagesEl.addEventListener("scroll", () => {
+          const el = chatMessagesEl;
+          chatStickToBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+        }, { passive: true });
+      }
+
+      function formatChatStamp(iso, withDate) {
+        if (!iso) return "";
+        try {
+          const d = new Date(iso);
+          const time = d.toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" });
+          if (!withDate) return time;
+          return d.toLocaleDateString("sv-SE", { day: "numeric", month: "short" }) + " " + time;
+        } catch (e) { return ""; }
+      }
+
+      function makeChatDivider(label) {
+        const d = document.createElement("div");
+        d.className = "chat-divider";
+        d.setAttribute("role", "separator");
+        const span = document.createElement("span");
+        span.textContent = label;
+        d.appendChild(span);
+        return d;
+      }
+
+      function appendChatMessage(m, mySlug, withDate) {
+        const isMe = m.fromSlug === mySlug;
+        const wrap = document.createElement("div");
+        wrap.className = "chat-msg " + (isMe ? "me" : "opp");
+
+        const meta = document.createElement("div");
+        meta.className = "chat-msg-meta";
+        const who = document.createElement("span");
+        who.textContent = isMe ? "Du" : (m.fromName || "Motspelare");
+        const tm = document.createElement("span");
+        tm.textContent = withDate ? formatChatStamp(m.at, true) : formatChatTime(m.at);
+        meta.appendChild(who);
+        meta.appendChild(tm);
+
+        const body = document.createElement("div");
+        body.textContent = m.text || "";
+
+        wrap.appendChild(meta);
+        wrap.appendChild(body);
+        chatMessagesEl.appendChild(wrap);
+      }
+
+      // messages = current match's chat (g.chat). chatHistory = messages from earlier matches
+      // against the same opponent (optional, absent on older servers).
+      function renderChat(roomCode, messages, mySlug, chatHistory) {
         if (!chatCard || !chatMessagesEl) return;
         chatCard.classList.remove("hidden");
         const list = Array.isArray(messages) ? messages : [];
-        const sig = roomCode + ":" + list.length + ":" + (list.length ? list[list.length - 1].id : "");
+        const currentIds = new Set(list.map((m) => m && m.id).filter(Boolean));
+        const seenHistory = new Set();
+        const earlier = (Array.isArray(chatHistory) ? chatHistory : []).filter((m) => {
+          if (!m || typeof m !== "object") return false;
+          if (m.roomCode && m.roomCode === roomCode) return false;
+          if (m.id) {
+            if (currentIds.has(m.id) || seenHistory.has(m.id)) return false;
+            seenHistory.add(m.id);
+          }
+          return true;
+        }).sort((a, b) => String(a.at || "").localeCompare(String(b.at || "")));
+        const lastEarlier = earlier.length ? earlier[earlier.length - 1] : null;
+        const sig = roomCode + ":" + list.length + ":" + (list.length ? list[list.length - 1].id : "")
+          + ":h" + earlier.length + ":" + (lastEarlier ? (lastEarlier.id || lastEarlier.at || "") : "");
 
+        // Unread badge counts ONLY the current match's messages, so history from earlier
+        // matches never shows up as "new" in a fresh match.
         if (chatCollapsed) {
           const seen = lastSeenChatCountByRoom[roomCode] || 0;
           const diff = Math.max(0, list.length - seen);
@@ -8966,9 +9064,13 @@
 
         if (sig === lastRenderedChatSig) return;
         lastRenderedChatSig = sig;
+        const roomChanged = chatScrollRoom !== roomCode;
+        const prevTop = chatMessagesEl.scrollTop;
+        const follow = roomChanged || chatStickToBottom;
+        chatScrollRoom = roomCode;
         chatMessagesEl.textContent = "";
 
-        if (!list.length) {
+        if (!list.length && !earlier.length) {
           const p = document.createElement("p");
           p.className = "chat-empty";
           p.textContent = "Inga meddelanden än – säg hej!";
@@ -8976,30 +9078,26 @@
           return;
         }
 
-        list.forEach((m) => {
-          const isMe = m.fromSlug === mySlug;
-          const wrap = document.createElement("div");
-          wrap.className = "chat-msg " + (isMe ? "me" : "opp");
-
-          const meta = document.createElement("div");
-          meta.className = "chat-msg-meta";
-          const who = document.createElement("span");
-          who.textContent = isMe ? "Du" : (m.fromName || "Motspelare");
-          const tm = document.createElement("span");
-          tm.textContent = formatChatTime(m.at);
-          meta.appendChild(who);
-          meta.appendChild(tm);
-
-          const body = document.createElement("div");
-          body.textContent = m.text || "";
-
-          wrap.appendChild(meta);
-          wrap.appendChild(body);
-          chatMessagesEl.appendChild(wrap);
-        });
+        if (earlier.length) {
+          chatMessagesEl.appendChild(makeChatDivider("Tidigare matcher"));
+          earlier.forEach((m) => appendChatMessage(m, mySlug, true));
+          chatMessagesEl.appendChild(makeChatDivider("Denna match"));
+          if (!list.length) {
+            const p = document.createElement("p");
+            p.className = "chat-empty";
+            p.textContent = "Inga meddelanden i denna match än – säg hej!";
+            chatMessagesEl.appendChild(p);
+          }
+        }
+        list.forEach((m) => appendChatMessage(m, mySlug, false));
 
         requestAnimationFrame(() => {
-          chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+          if (follow) {
+            chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+            chatStickToBottom = true;
+          } else {
+            chatMessagesEl.scrollTop = prevTop;
+          }
         });
       }
 
@@ -9032,6 +9130,7 @@
         if (chatBody) chatBody.classList.toggle("hidden", chatCollapsed);
         if (chatToggleLbl) chatToggleLbl.textContent = chatCollapsed ? "▾" : "▴";
         if (!chatCollapsed && activeServerState) {
+          chatStickToBottom = true;
           lastSeenChatCountByRoom[activeServerState.roomCode] = (activeServerState.chat || []).length;
           if (chatUnread) chatUnread.classList.add("hidden");
           requestAnimationFrame(() => { if (chatMessagesEl) chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight; });
@@ -10075,7 +10174,7 @@
         applyPendingGuesses((animateNewest || revealingGuess) ? myList.slice(0, -1) : myList, g.roomCode);
 
         updateGuessCounters();
-        renderChat(g.roomCode, g.chat, g.me.slug);
+        renderChat(g.roomCode, g.chat, g.me.slug, g.chatHistory);
 
         if (animateNewest) {
           const newest = myList[myList.length - 1];
