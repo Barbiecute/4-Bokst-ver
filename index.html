@@ -2723,6 +2723,10 @@
       user-select: none;
     }
     html[data-contrast="high"] .sb-list .sb-gap { color: var(--text); }
+    .sb-show-all { display: block; width: 100%; margin-top: 0.6rem; padding: 0.55rem 0.9rem; min-height: 40px; border-radius: 10px; border: 1px solid var(--border, rgba(127,127,127,0.35)); background: transparent; color: var(--text); font: inherit; font-size: 0.92em; font-weight: 600; cursor: pointer; opacity: 0.85; }
+    .sb-show-all:hover, .sb-show-all:focus-visible { opacity: 1; background: rgba(127,127,127,0.12); }
+    html[data-preset="elder"] .sb-show-all { min-height: 48px; font-size: 1.05em; }
+    html[data-contrast="high"] .sb-show-all { border-width: 2px; border-color: var(--text); opacity: 1; }
     .sb-rank-medal.r1 { background: linear-gradient(135deg, #FDE047, #EAB308); color: #713F12; box-shadow: 0 2px 6px rgba(234, 179, 8, 0.35); }
     .sb-rank-medal.r2 { background: linear-gradient(135deg, #E2E8F0, #94A3B8); color: #1E293B; box-shadow: 0 2px 6px rgba(148, 163, 184, 0.32); }
     .sb-rank-medal.r3 { background: linear-gradient(135deg, #FDBA74, #C2410C); color: #FFFFFF; box-shadow: 0 2px 6px rgba(194, 65, 12, 0.28); }
@@ -7369,7 +7373,7 @@
       }
 
       // ----- Scoreboard list (clickable rows) -----
-      function buildList(state) {
+      function buildList(state, body) {
         const frag = document.createDocumentFragment();
         if (state === "loading") {
           const p = document.createElement("p"); p.className = "sb-empty"; p.textContent = "Laddar scoreboard…"; frag.appendChild(p); return frag;
@@ -7456,10 +7460,11 @@
           });
           ul.appendChild(li);
         }
-        players.slice(0, TOP_N).forEach((p, i) => appendRow(p, i));
+        const showAll = !!(body && body.dataset.sbShowAll === "1" && players.length > TOP_N);
+        players.slice(0, showAll ? players.length : TOP_N).forEach((p, i) => appendRow(p, i));
         // Egen placering under topp 15 om man ligger utanför den.
         const myIdx = mySlug ? players.findIndex((p) => p && p.slug === mySlug) : -1;
-        if (players.length > TOP_N && myIdx >= TOP_N) {
+        if (!showAll && players.length > TOP_N && myIdx >= TOP_N) {
           const gap = document.createElement("li");
           gap.className = "sb-gap";
           gap.setAttribute("aria-hidden", "true");
@@ -7470,6 +7475,22 @@
           if (last) last.classList.add("sb-own-rank");
         }
         frag.appendChild(ul);
+        if (players.length > TOP_N && body) {
+          const more = document.createElement("button");
+          more.type = "button";
+          more.className = "sb-show-all";
+          more.setAttribute("aria-expanded", showAll ? "true" : "false");
+          more.textContent = showAll ? "Visa topp 15" : "Visa alla (" + players.length + ")";
+          more.addEventListener("click", (e) => {
+            e.stopPropagation();
+            body.dataset.sbShowAll = showAll ? "0" : "1";
+            body.textContent = "";
+            body.appendChild(buildList(lastState, body));
+            const nb = body.querySelector(".sb-show-all");
+            if (nb) nb.focus({ preventScroll: true });
+          });
+          frag.appendChild(more);
+        }
         return frag;
       }
 
@@ -7956,7 +7977,7 @@
       let lastState = "loading";
       function renderBoard(state) {
         if (state) lastState = state;
-        bodies.forEach((b) => { b.textContent = ""; b.appendChild(buildList(lastState)); });
+        bodies.forEach((b) => { b.textContent = ""; b.appendChild(buildList(lastState, b)); });
       }
 
       window.__sbReload = () => loadBoard();
