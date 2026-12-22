@@ -3530,6 +3530,50 @@
     html.qd-lock, html.qd-lock body { overflow: hidden; }
     @media (min-width: 901px) { .qd-tab, .qd-drawer, .qd-backdrop { display: none !important; } }
 
+    /* ===== Inställning: sidoflik (snabbmeny) på högerkanten – av som standard ===== */
+    html:not([data-side-tab="1"]) .qd-tab { display: none !important; }
+    html:not([data-side-tab="1"]) #settings-row-large-mobile-menu { display: none; }
+    .side-tab-sub {
+      margin: -0.2rem 0 0 0.9rem;
+      padding: 0.65rem 0.8rem 0.7rem;
+      border-left: 3px solid var(--accent);
+      border-radius: 0 14px 14px 0;
+      background: var(--surface2);
+      border-top: 1px solid var(--border);
+      border-right: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 0.3rem;
+    }
+    .side-tab-sub.hidden { display: none !important; }
+    .side-tab-sub-title { font-size: 0.86rem; font-weight: 800; color: var(--text); margin-bottom: 0.1rem; }
+    .side-tab-check {
+      display: flex;
+      align-items: center;
+      gap: 0.65rem;
+      min-height: 44px;
+      padding: 0.2rem 0.1rem;
+      cursor: pointer;
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .side-tab-check input { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); flex-shrink: 0; cursor: pointer; }
+    .side-tab-check input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    html[data-preset="elder"] .side-tab-check,
+    html[data-text-size="large"] .side-tab-check,
+    html[data-text-size="xlarge"] .side-tab-check { min-height: 52px; font-size: 1.05rem; }
+    html[data-preset="elder"] .side-tab-check input,
+    html[data-text-size="large"] .side-tab-check input,
+    html[data-text-size="xlarge"] .side-tab-check input { width: 26px; height: 26px; }
+    html[data-contrast="high"] .side-tab-sub { border-color: var(--text); }
+    /* Vilka delar som visas i sidolådan (påverkar bara innehållet i lådan, inte spelplanen) */
+    html[data-qd-hide-my="1"] #qd-drawer #history-card { display: none !important; }
+    html[data-qd-hide-opp="1"] #qd-drawer #opponent-history-card { display: none !important; }
+    html[data-qd-hide-alpha="1"] #qd-drawer #letter-card { display: none !important; }
+    .qd-empty-note { text-align: center; color: var(--text-muted); padding: 2rem 1rem; font-weight: 600; }
+
     /* ===== Matchlogg ===== */
     .ag-row.ag-clickable { cursor: pointer; transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease; }
     .ag-row.ag-clickable:hover { border-color: var(--accent); background: var(--accent-soft); }
@@ -4308,6 +4352,7 @@
     .ag-row { max-width: 100%; min-width: 0; }
     .ag-row-top > .ag-opp { overflow: hidden; }
   </style>
+  <script>(function(){var r=document.documentElement;try{var raw=localStorage.getItem("4bokstaver_settings_v1");if(!raw)return;var s=JSON.parse(raw);if(!s||typeof s!=="object"||s.showSideTab!==true)return;r.setAttribute("data-side-tab","1");var q=s.sideTabSections;if(q&&typeof q==="object"){if(q.myGuesses===false)r.setAttribute("data-qd-hide-my","1");if(q.opponentGuesses===false)r.setAttribute("data-qd-hide-opp","1");if(q.alphabet===false)r.setAttribute("data-qd-hide-alpha","1");}}catch(e){}})();</script>
 </head>
 <body>
   <div class="container">
@@ -4773,6 +4818,7 @@
     <div class="qd-body">
       <div class="qd-pane" id="qd-pane-guesses"></div>
       <div class="qd-pane hidden" id="qd-pane-alpha"></div>
+      <p class="qd-empty-note hidden" id="qd-empty-note">Välj vad som ska visas i Inställningar</p>
     </div>
   </aside>
 
@@ -4875,6 +4921,24 @@
         </div>
 
         <div class="settings-row">
+          <div class="settings-row-info">
+            <label class="settings-row-label" for="opt-show-side-tab">Visa sidoflik (snabbmeny)</label>
+            <span class="settings-row-desc">Visar fliken på högerkanten i matcher för snabb åtkomst.</span>
+          </div>
+          <label class="settings-switch">
+            <input type="checkbox" id="opt-show-side-tab">
+            <span class="settings-switch-track" aria-hidden="true"></span>
+          </label>
+        </div>
+
+        <div class="side-tab-sub hidden" id="side-tab-sub" role="group" aria-labelledby="side-tab-sub-title">
+          <span class="side-tab-sub-title" id="side-tab-sub-title">Visa i sidofliken:</span>
+          <label class="side-tab-check" for="opt-qd-my"><input type="checkbox" id="opt-qd-my" checked> <span>Dina gissningar</span></label>
+          <label class="side-tab-check" for="opt-qd-opp"><input type="checkbox" id="opt-qd-opp" checked> <span>Motspelarens gissningar</span></label>
+          <label class="side-tab-check" for="opt-qd-alpha"><input type="checkbox" id="opt-qd-alpha" checked> <span>Bokstäver (A–Ö)</span></label>
+        </div>
+
+        <div class="settings-row" id="settings-row-large-mobile-menu">
           <div class="settings-row-info">
             <label class="settings-row-label" for="opt-large-mobile-menu">Tydligare mobilmeny</label>
             <span class="settings-row-desc">Större flik och rymligare sidolåda för Gissningar &amp; Alfabet på mobil.</span>
@@ -10183,8 +10247,40 @@
       const moved = [];
       let open = false;
       function inMatch() { return !gameScreen.classList.contains("hidden"); }
+      const emptyNote = document.getElementById("qd-empty-note");
+      const tabGuesses = document.getElementById("qd-tab-guesses");
+      const tabAlpha = document.getElementById("qd-tab-alpha");
+      const tabLbl = tab.querySelector(".qd-tab-lbl");
+      // Vilka delar användaren vill se i sidolådan (styrs av Inställningar via data-attribut på <html>)
+      function sections() {
+        const r = document.documentElement;
+        const my = r.getAttribute("data-qd-hide-my") !== "1";
+        const opp = r.getAttribute("data-qd-hide-opp") !== "1";
+        const alpha = r.getAttribute("data-qd-hide-alpha") !== "1";
+        return { my, opp, alpha, guesses: my || opp };
+      }
+      function applySections() {
+        const sec = sections();
+        if (tabGuesses) tabGuesses.classList.toggle("hidden", !sec.guesses);
+        if (tabAlpha) tabAlpha.classList.toggle("hidden", !sec.alpha);
+        const none = !sec.guesses && !sec.alpha;
+        if (emptyNote) emptyNote.classList.toggle("hidden", !none);
+        if (none) { paneG.classList.add("hidden"); paneA.classList.add("hidden"); }
+        else {
+          const activeAlpha = tabAlpha && tabAlpha.classList.contains("active");
+          if (!sec.guesses) selectPane("alpha");
+          else if (!sec.alpha || !activeAlpha) selectPane("guesses");
+        }
+        if (tabLbl) {
+          if (sec.guesses && sec.alpha) tabLbl.innerHTML = "Gissn.<br>A–Ö";
+          else if (sec.guesses) tabLbl.textContent = "Gissn.";
+          else if (sec.alpha) tabLbl.textContent = "A–Ö";
+          else tabLbl.textContent = "Meny";
+        }
+        tab.setAttribute("aria-label", sec.guesses && sec.alpha ? "Visa gissningar och alfabet" : sec.alpha ? "Visa alfabet" : "Visa gissningar");
+      }
       function syncTab() {
-        const show = mq.matches && inMatch();
+        const show = mq.matches && inMatch() && document.documentElement.getAttribute("data-side-tab") === "1";
         tab.classList.toggle("hidden", !show);
         if (!show && open) closeDrawer();
         badge.textContent = String(histList.querySelectorAll(".history-item").length);
@@ -10202,9 +10298,11 @@
       function openDrawer(which) {
         if (open) return;
         const y = window.scrollY;
-        park("history-card", paneG);
-        park("opponent-history-card", paneG);
-        park("letter-card", paneA);
+        const sec = sections();
+        if (sec.my) park("history-card", paneG);
+        if (sec.opp) park("opponent-history-card", paneG);
+        if (sec.alpha) park("letter-card", paneA);
+        applySections();
         open = true;
         backdrop.classList.remove("hidden");
         drawer.classList.add("open");
@@ -10241,6 +10339,8 @@
       if (mq.addEventListener) mq.addEventListener("change", syncTab); else mq.addListener(syncTab);
       window.__qdOpen = openDrawer;
       window.__qdClose = closeDrawer;
+      window.__qdSync = function () { applySections(); syncTab(); };
+      applySections();
       syncTab();
     })();
   </script>
@@ -10348,7 +10448,23 @@
         decorateHistoryContainer(document.getElementById("opponent-history-list"));
       }
 
-      let settings = loadSettings();
+      // Sidoflik (snabbmeny): av som standard. Egna nycklar i 4bokstaver_settings_v1.
+      function loadSideTabPrefs() {
+        const out = { showSideTab: false, sideTabSections: { myGuesses: true, opponentGuesses: true, alphabet: true } };
+        try {
+          const parsed = JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null");
+          if (parsed && typeof parsed === "object") {
+            out.showSideTab = parsed.showSideTab === true;
+            const q = parsed.sideTabSections;
+            if (q && typeof q === "object") {
+              out.sideTabSections = { myGuesses: q.myGuesses !== false, opponentGuesses: q.opponentGuesses !== false, alphabet: q.alphabet !== false };
+            }
+          }
+        } catch (e) {}
+        return out;
+      }
+
+      let settings = Object.assign(loadSettings(), loadSideTabPrefs());
       settings.preset = detectPreset(settings);
 
       const overlay = document.getElementById("settings-overlay");
@@ -10357,6 +10473,29 @@
       const doneBtn = document.getElementById("btn-settings-done");
       const presetBtns = overlay ? Array.from(overlay.querySelectorAll(".settings-preset-btn")) : [];
       const sizeBtns = overlay ? Array.from(overlay.querySelectorAll(".settings-seg-btn[data-text-size]")) : [];
+      const optSideTab = document.getElementById("opt-show-side-tab");
+      const sideTabSub = document.getElementById("side-tab-sub");
+      const optQdMy = document.getElementById("opt-qd-my");
+      const optQdOpp = document.getElementById("opt-qd-opp");
+      const optQdAlpha = document.getElementById("opt-qd-alpha");
+
+      function applySideTabToDOM(s) {
+        const root = document.documentElement;
+        const sec = s.sideTabSections || { myGuesses: true, opponentGuesses: true, alphabet: true };
+        if (s.showSideTab === true) root.setAttribute("data-side-tab", "1");
+        else root.removeAttribute("data-side-tab");
+        if (sec.myGuesses === false) root.setAttribute("data-qd-hide-my", "1"); else root.removeAttribute("data-qd-hide-my");
+        if (sec.opponentGuesses === false) root.setAttribute("data-qd-hide-opp", "1"); else root.removeAttribute("data-qd-hide-opp");
+        if (sec.alphabet === false) root.setAttribute("data-qd-hide-alpha", "1"); else root.removeAttribute("data-qd-hide-alpha");
+        if (optSideTab) optSideTab.checked = s.showSideTab === true;
+        if (sideTabSub) sideTabSub.classList.toggle("hidden", s.showSideTab !== true);
+        if (optQdMy) optQdMy.checked = sec.myGuesses !== false;
+        if (optQdOpp) optQdOpp.checked = sec.opponentGuesses !== false;
+        if (optQdAlpha) optQdAlpha.checked = sec.alphabet !== false;
+        if (s.showSideTab !== true && typeof window.__qdClose === "function") window.__qdClose();
+        if (typeof window.__qdSync === "function") window.__qdSync();
+      }
+
       const optContrast = document.getElementById("opt-high-contrast");
       const optOpponent = document.getElementById("opt-show-opponent");
       const optPlain = document.getElementById("opt-plain-score");
@@ -10402,6 +10541,7 @@
         if (optSideBySide) optSideBySide.checked = !!s.sideBySideGuesses;
 
         decorateAllHistory();
+        applySideTabToDOM(s);
       }
 
       function updateSettings(patch, explicitPreset) {
@@ -10453,6 +10593,16 @@
           }
         });
       });
+
+      if (optSideTab) optSideTab.addEventListener("change", () => updateSettings({ showSideTab: optSideTab.checked }));
+      function onSectionChange() {
+        updateSettings({ sideTabSections: {
+          myGuesses: optQdMy ? optQdMy.checked : true,
+          opponentGuesses: optQdOpp ? optQdOpp.checked : true,
+          alphabet: optQdAlpha ? optQdAlpha.checked : true
+        } });
+      }
+      [optQdMy, optQdOpp, optQdAlpha].forEach((el) => { if (el) el.addEventListener("change", onSectionChange); });
 
       if (optContrast) optContrast.addEventListener("change", () => updateSettings({ highContrast: optContrast.checked }));
       if (optOpponent) optOpponent.addEventListener("change", () => updateSettings({ showOpponentGuesses: optOpponent.checked }));
