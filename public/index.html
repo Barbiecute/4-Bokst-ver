@@ -2710,6 +2710,19 @@
       font-size: 0.78rem;
       margin: 0 auto;
     }
+    /* Topplistan: egen placering under topp 15 */
+    .sb-list .sb-gap {
+      list-style: none;
+      text-align: center;
+      line-height: 1;
+      padding: 0.05rem 0 0.1rem;
+      font-weight: 700;
+      font-size: 1.1rem;
+      letter-spacing: 0.15em;
+      color: var(--text-muted);
+      user-select: none;
+    }
+    html[data-contrast="high"] .sb-list .sb-gap { color: var(--text); }
     .sb-rank-medal.r1 { background: linear-gradient(135deg, #FDE047, #EAB308); color: #713F12; box-shadow: 0 2px 6px rgba(234, 179, 8, 0.35); }
     .sb-rank-medal.r2 { background: linear-gradient(135deg, #E2E8F0, #94A3B8); color: #1E293B; box-shadow: 0 2px 6px rgba(148, 163, 184, 0.32); }
     .sb-rank-medal.r3 { background: linear-gradient(135deg, #FDBA74, #C2410C); color: #FFFFFF; box-shadow: 0 2px 6px rgba(194, 65, 12, 0.28); }
@@ -7307,9 +7320,10 @@
         ul.className = "sb-list";
         const mySlug = playerName ? slugOf(playerName) : null;
         const nowMs = Date.now();
-        players.forEach((p, i) => {
+        const TOP_N = 15;
+        function appendRow(p, i) {
           const li = document.createElement("li");
-          const me = mySlug && p.slug === mySlug;
+          const me = !!(mySlug && p.slug === mySlug);
           li.className = "sb-row" + (me ? " me" : "");
           li.setAttribute("role", "button");
           li.setAttribute("tabindex", "0");
@@ -7376,7 +7390,20 @@
             if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openIt(); }
           });
           ul.appendChild(li);
-        });
+        }
+        players.slice(0, TOP_N).forEach((p, i) => appendRow(p, i));
+        // Egen placering under topp 15 om man ligger utanför den.
+        const myIdx = mySlug ? players.findIndex((p) => p && p.slug === mySlug) : -1;
+        if (players.length > TOP_N && myIdx >= TOP_N) {
+          const gap = document.createElement("li");
+          gap.className = "sb-gap";
+          gap.setAttribute("aria-hidden", "true");
+          gap.textContent = "···";
+          ul.appendChild(gap);
+          appendRow(players[myIdx], myIdx);
+          const last = ul.lastElementChild;
+          if (last) last.classList.add("sb-own-rank");
+        }
         frag.appendChild(ul);
         return frag;
       }
