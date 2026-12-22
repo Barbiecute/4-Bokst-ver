@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <script>(function(){var r=document.documentElement;try{if(localStorage.getItem("4bokstaver_theme_v2")==="light"){r.removeAttribute("data-theme");r.style.background="";}else{r.setAttribute("data-theme","dark");}}catch(e){r.setAttribute("data-theme","dark");}})();</script>
-  <script>(function(){var r=document.documentElement;try{var raw=localStorage.getItem("4bokstaver_settings_v1");if(!raw)return;var s=JSON.parse(raw);if(!s||typeof s!=="object")return;if(["xsmall","small","large","xlarge"].indexOf(s.textSize)>=0)r.setAttribute("data-text-size",s.textSize);if(s.highContrast)r.setAttribute("data-contrast","high");if(s.showOpponentGuesses===false)r.setAttribute("data-hide-opponent","1");if(s.plainScore)r.setAttribute("data-plain-score","1");if(s.largeMobileMenu)r.setAttribute("data-mobile-menu","large");if(s.preset==="elder"||s.preset==="young"||s.preset==="custom")r.setAttribute("data-preset",s.preset);}catch(e){}})();</script>
+  <script>(function(){var r=document.documentElement;try{var raw=localStorage.getItem("4bokstaver_settings_v1");if(!raw)return;var s=JSON.parse(raw);if(!s||typeof s!=="object")return;if(["xsmall","small","large","xlarge"].indexOf(s.textSize)>=0)r.setAttribute("data-text-size",s.textSize);if(s.highContrast)r.setAttribute("data-contrast","high");if(s.showOpponentGuesses===false)r.setAttribute("data-hide-opponent","1");if(s.plainScore)r.setAttribute("data-plain-score","1");if(s.largeMobileMenu)r.setAttribute("data-mobile-menu","large");if(s.sideBySideGuesses===true||(typeof s.sideBySideGuesses!=="boolean"&&s.preset==="young"))r.setAttribute("data-side-by-side","1");if(s.preset==="elder"||s.preset==="young"||s.preset==="custom")r.setAttribute("data-preset",s.preset);}catch(e){}})();</script>
 
   <script>
     // ===== Player avatars: presets, global cache & renderer =====
@@ -4206,6 +4206,26 @@
       html[data-preset="young"] .container.in-game .score-plain { font-size: 0.7rem !important; }
     }
 
+    /* ===== Inställning: gissningar bredvid varandra på mobil ===== */
+    @media (max-width: 900px) {
+      html[data-side-by-side="1"] .container.in-game .game-col-right { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.4rem; align-items: stretch; }
+      html[data-side-by-side="1"] .container.in-game .game-col-right > .card { margin-bottom: 0 !important; min-width: 0; padding: 0.5rem 0.5rem; }
+      html[data-side-by-side="1"] .container.in-game .game-col-right > #chat-card:not(.hidden) { grid-column: 1 / -1; }
+      html[data-side-by-side="1"] .container.in-game .game-col-right > #history-card:only-child,
+      html[data-side-by-side="1"] .container.in-game .game-col-right:not(:has(#opponent-history-card:not(.hidden))) > #history-card,
+      html[data-side-by-side="1"][data-hide-opponent="1"] .container.in-game .game-col-right > #history-card { grid-column: 1 / -1; }
+      html[data-side-by-side="1"] .container.in-game .game-col-right .history-col-head { font-size: 0.62rem; letter-spacing: 0.04em; padding-left: 0.15rem; padding-right: 0.15rem; gap: 0.2rem; }
+      html[data-side-by-side="1"] .container.in-game .game-col-right .card > label { font-size: 0.8rem; line-height: 1.25; overflow-wrap: anywhere; }
+      html[data-side-by-side="1"] .container.in-game .game-col-right .history-item { padding: 0.35rem 0.15rem; gap: 0.2rem; min-width: 0; }
+      html[data-side-by-side="1"] .container.in-game .game-col-right .history-item.opponent-guess { padding-left: 0.2rem; }
+      html[data-side-by-side="1"] .container.in-game .game-col-right .guess-word-tiles { gap: 0.14rem !important; min-width: 0; }
+      html[data-side-by-side="1"] .container.in-game .game-col-right .guess-tile { width: 22px !important; height: 25px !important; font-size: 0.8rem !important; border-radius: 6px; flex: 0 0 auto; }
+      html[data-side-by-side="1"] .container.in-game .game-col-right .score { padding: 0.15rem 0.32rem !important; min-width: 0 !important; font-size: 0.74rem !important; flex: 0 0 auto; white-space: nowrap; }
+      html[data-side-by-side="1"] .container.in-game .game-col-right .score-plain { font-size: 0.68rem !important; overflow-wrap: anywhere; }
+      html[data-side-by-side="1"] .container.in-game .game-col-right #empty-history,
+      html[data-side-by-side="1"] .container.in-game .game-col-right #empty-opponent-history { font-size: 0.78rem; padding: 0.6rem 0 !important; }
+    }
+
     /* ===== Elder preset: Vänner + Inställningar bredvid spelarikonen (mobil/surfplatta) ===== */
     @media (max-width: 900px) {
       html[data-preset="elder"] .player-bar {
@@ -4828,6 +4848,17 @@
           </div>
           <label class="settings-switch">
             <input type="checkbox" id="opt-show-opponent" checked>
+            <span class="settings-switch-track" aria-hidden="true"></span>
+          </label>
+        </div>
+
+        <div class="settings-row">
+          <div class="settings-row-info">
+            <label class="settings-row-label" for="opt-side-by-side">Gissningar bredvid varandra</label>
+            <span class="settings-row-desc">Visar dina och motståndarens gissningar i två spalter på mobil.</span>
+          </div>
+          <label class="settings-switch">
+            <input type="checkbox" id="opt-side-by-side">
             <span class="settings-switch-track" aria-hidden="true"></span>
           </label>
         </div>
@@ -10225,7 +10256,8 @@
           highContrast: true,
           showOpponentGuesses: true,
           plainScore: true,
-          largeMobileMenu: true
+          largeMobileMenu: true,
+          sideBySideGuesses: false
         },
         young: {
           preset: "young",
@@ -10233,11 +10265,12 @@
           highContrast: false,
           showOpponentGuesses: true,
           plainScore: false,
-          largeMobileMenu: false
+          largeMobileMenu: false,
+          sideBySideGuesses: true
         }
       };
 
-      const DEFAULTS = { preset: "custom", textSize: "normal", highContrast: false, showOpponentGuesses: true, plainScore: false, largeMobileMenu: false };
+      const DEFAULTS = { preset: "custom", textSize: "normal", highContrast: false, showOpponentGuesses: true, plainScore: false, largeMobileMenu: false, sideBySideGuesses: false };
 
       function loadSettings() {
         try {
@@ -10252,7 +10285,9 @@
             highContrast: !!parsed.highContrast,
             showOpponentGuesses: parsed.showOpponentGuesses !== false,
             plainScore: !!parsed.plainScore,
-            largeMobileMenu: !!parsed.largeMobileMenu
+            largeMobileMenu: !!parsed.largeMobileMenu,
+            // Bakåtkompatibelt: sparad "young" utan eget val får spalter bredvid varandra
+            sideBySideGuesses: typeof parsed.sideBySideGuesses === "boolean" ? parsed.sideBySideGuesses : parsed.preset === "young"
           };
         } catch (e) {
           return Object.assign({}, DEFAULTS);
@@ -10271,7 +10306,8 @@
             s.highContrast === p.highContrast &&
             s.showOpponentGuesses === p.showOpponentGuesses &&
             s.plainScore === p.plainScore &&
-            s.largeMobileMenu === p.largeMobileMenu
+            s.largeMobileMenu === p.largeMobileMenu &&
+            s.sideBySideGuesses === p.sideBySideGuesses
           ) {
             return name;
           }
@@ -10325,6 +10361,7 @@
       const optOpponent = document.getElementById("opt-show-opponent");
       const optPlain = document.getElementById("opt-plain-score");
       const optMobileMenu = document.getElementById("opt-large-mobile-menu");
+      const optSideBySide = document.getElementById("opt-side-by-side");
 
       function applySettingsToDOM(s) {
         const root = document.documentElement;
@@ -10343,6 +10380,9 @@
         if (s.largeMobileMenu) root.setAttribute("data-mobile-menu", "large");
         else root.removeAttribute("data-mobile-menu");
 
+        if (s.sideBySideGuesses === true) root.setAttribute("data-side-by-side", "1");
+        else root.removeAttribute("data-side-by-side");
+
         root.setAttribute("data-preset", s.preset);
 
         presetBtns.forEach((b) => {
@@ -10359,6 +10399,7 @@
         if (optOpponent) optOpponent.checked = !!s.showOpponentGuesses;
         if (optPlain) optPlain.checked = !!s.plainScore;
         if (optMobileMenu) optMobileMenu.checked = !!s.largeMobileMenu;
+        if (optSideBySide) optSideBySide.checked = !!s.sideBySideGuesses;
 
         decorateAllHistory();
       }
@@ -10417,6 +10458,7 @@
       if (optOpponent) optOpponent.addEventListener("change", () => updateSettings({ showOpponentGuesses: optOpponent.checked }));
       if (optPlain) optPlain.addEventListener("change", () => updateSettings({ plainScore: optPlain.checked }));
       if (optMobileMenu) optMobileMenu.addEventListener("change", () => updateSettings({ largeMobileMenu: optMobileMenu.checked }));
+      if (optSideBySide) optSideBySide.addEventListener("change", () => updateSettings({ sideBySideGuesses: optSideBySide.checked }));
 
       // Keep plain-text explanations in sync whenever guess rows are added in any game mode
       const histObserver = new MutationObserver(() => decorateAllHistory());
