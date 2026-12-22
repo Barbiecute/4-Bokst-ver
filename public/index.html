@@ -4346,6 +4346,226 @@
     .sb-row > .sb-wins { justify-self: end; white-space: nowrap; }
     .ag-row { max-width: 100%; min-width: 0; }
     .ag-row-top > .ag-opp { overflow: hidden; }
+    /* =====================================================================
+       Kvadratiska Kladd-rutor + snyggare svarsruta (gissningsfält + Gissa)
+       Fristående sektion: ändrar bara utseendet på Kladd och gissningsraden.
+       ===================================================================== */
+
+    /* --- 1. Kladd: fyra kvadratiska brickor, centrerade --- */
+    #scratchpad-card .scratch-slots {
+      max-width: 19rem;
+      width: 100%;
+      margin-left: auto !important;
+      margin-right: auto !important;
+      gap: 0.6rem !important;
+    }
+    #scratchpad-card .scratch-col { min-width: 0; width: 100%; }
+    #scratchpad-card input.scratch-input {
+      width: 100% !important;
+      height: auto !important;
+      aspect-ratio: 1 / 0.94;
+      min-height: 0 !important;
+      border-radius: 12px !important;
+      border: 2px solid var(--tile-border) !important;
+      background: linear-gradient(180deg, var(--tile-bg) 0%, var(--surface2) 100%) !important;
+      color: var(--text) !important;
+      font-weight: 800 !important;
+      font-size: 1.7rem !important;
+      letter-spacing: 0 !important;
+      text-align: center !important;
+      box-shadow: inset 0 2px 3px rgba(15, 23, 42, 0.07), 0 3px 0 var(--tile-border), 0 5px 10px rgba(15, 23, 42, 0.06) !important;
+      transition: border-color 0.15s, box-shadow 0.15s, background 0.15s, transform 0.12s;
+      caret-color: var(--accent);
+    }
+    #scratchpad-card input.scratch-input:not(:placeholder-shown) {
+      border-color: var(--accent-border) !important;
+      background: var(--surface) !important;
+    }
+    #scratchpad-card input.scratch-input:focus {
+      background: var(--surface) !important;
+      border-color: var(--accent) !important;
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.05), 0 0 0 4px var(--accent-soft), 0 2px 0 var(--accent) !important;
+      transform: translateY(-1px);
+    }
+    #scratchpad-card input.scratch-input.locked {
+      background: var(--success-soft) !important;
+      border-color: var(--success) !important;
+      color: var(--success-text) !important;
+      box-shadow: inset 0 2px 3px rgba(4, 120, 87, 0.10), 0 3px 0 var(--success-border, var(--success)) !important;
+      transform: none;
+    }
+    /* Lås-knapparna: samma bredd som brickan ovanför, kompakt och tydlig */
+    #scratchpad-card .scratch-lock {
+      width: 100%;
+      margin-top: 0.4rem;
+      border-radius: 9px;
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 0.3rem 0.2rem;
+      min-height: 28px;
+    }
+    #scratchpad-card .scratch-lock.locked {
+      background: var(--success-soft);
+      border-color: var(--success);
+      color: var(--success-text);
+    }
+    [data-theme="dark"] #scratchpad-card input.scratch-input {
+      background: linear-gradient(180deg, #1B3763 0%, #142B50 100%) !important;
+      border-color: #2D4F82 !important;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.28), 0 3px 0 #071122, 0 6px 12px rgba(0, 0, 0, 0.22) !important;
+    }
+    [data-theme="dark"] #scratchpad-card input.scratch-input:not(:placeholder-shown) {
+      border-color: #4C7CC0 !important;
+      background: linear-gradient(180deg, #21427A 0%, #18335F 100%) !important;
+    }
+    [data-theme="dark"] #scratchpad-card input.scratch-input:focus {
+      border-color: #60A5FA !important;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.25), 0 0 0 4px rgba(96, 165, 250, 0.28), 0 2px 0 #1D4ED8 !important;
+    }
+    [data-theme="dark"] #scratchpad-card input.scratch-input.locked {
+      background: rgba(16, 185, 129, 0.18) !important;
+      border-color: #10B981 !important;
+      color: #6EE7B7 !important;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.22), 0 3px 0 #065F46 !important;
+    }
+
+    /* Layoutstil Kompakt (mobil): kompakt men ändå kvadratisk – ca 46 px höga brickor */
+    @media (max-width: 900px) {
+      html[data-layout="compact"] .container.in-game #scratchpad-card .scratch-slots {
+        max-width: 14.6rem;
+        gap: 0.42rem !important;
+      }
+      html[data-layout="compact"] .container.in-game #scratchpad-card input.scratch-input {
+        height: auto !important;
+        aspect-ratio: 1 / 0.96;
+        font-size: 1.25rem !important;
+        border-radius: 10px !important;
+      }
+      html[data-layout="compact"] .container.in-game #scratchpad-card .scratch-lock {
+        margin-top: 0.28rem;
+        font-size: 0.68rem;
+      }
+    }
+    /* Dator: lite större brickor i den bredare vänsterspalten */
+    @media (min-width: 960px) {
+      .container.in-game #scratchpad-card .scratch-slots { max-width: 20.5rem; gap: 0.7rem !important; }
+      .container.in-game #scratchpad-card input.scratch-input { height: auto !important; font-size: 1.8rem !important; }
+    }
+    /* Layoutstil Luftig: stora tryckytor (minst 54 px) */
+    html[data-layout="large"] #scratchpad-card .scratch-slots { max-width: 21rem; }
+    html[data-layout="large"] #scratchpad-card input.scratch-input {
+      min-height: 54px !important;
+      font-size: 1.9rem !important;
+    }
+    html[data-layout="large"] #scratchpad-card .scratch-lock { min-height: 40px; font-size: 0.85rem; }
+
+    /* Hög kontrast: tydliga kanter */
+    html[data-contrast="high"] #scratchpad-card input.scratch-input { border-width: 3px !important; }
+
+    /* --- 2. Svarsrutan: gissningsfält + Gissa-knapp --- */
+    .guess-input-row { gap: 0.55rem; align-items: stretch; }
+    .guess-input-row #guess-input {
+      border-radius: 14px;
+      border: 2px solid var(--accent-border) !important;
+      background: var(--surface) !important;
+      box-shadow: inset 0 2px 5px rgba(15, 23, 42, 0.07), 0 1px 0 rgba(255, 255, 255, 0.6) !important;
+      letter-spacing: 0.34em;
+      font-weight: 800;
+      transition: border-color 0.15s, box-shadow 0.15s, background 0.15s;
+    }
+    .guess-input-row #guess-input::placeholder {
+      color: #475569 !important;
+      opacity: 0.85 !important;
+      letter-spacing: 0.1em;
+      font-weight: 600;
+    }
+    .guess-input-row #guess-input:focus {
+      border-color: var(--accent) !important;
+      box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.05), 0 0 0 4px var(--accent-soft), 0 4px 14px rgba(79, 70, 229, 0.14) !important;
+    }
+    /* Väntar på motståndaren: man får förbereda sin gissning – lugnare, streckad men mjuk ram */
+    .guess-input-row #guess-input.pretype-waiting {
+      border-style: dashed !important;
+      border-color: var(--border-strong, var(--border)) !important;
+      background: var(--surface2) !important;
+      box-shadow: inset 0 2px 4px rgba(15, 23, 42, 0.05) !important;
+    }
+    .guess-input-row #guess-input.pretype-waiting:focus {
+      border-style: solid !important;
+      border-color: var(--accent) !important;
+      background: var(--surface) !important;
+    }
+    .guess-input-row #guess-input:disabled { opacity: 0.6; }
+    .guess-input-row #btn-guess {
+      align-self: stretch;
+      border-radius: 14px;
+      border: 1px solid transparent;
+      font-weight: 800;
+      letter-spacing: 0.01em;
+      background: linear-gradient(180deg, var(--accent-hover) 0%, var(--accent) 100%) !important;
+      color: #FFFFFF !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 3px 0 rgba(30, 41, 99, 0.35), 0 6px 14px rgba(79, 70, 229, 0.28) !important;
+      transition: transform 0.1s, box-shadow 0.15s, filter 0.15s;
+    }
+    .guess-input-row #btn-guess:hover:not(:disabled) { filter: brightness(1.06); }
+    .guess-input-row #btn-guess:active:not(:disabled) {
+      transform: translateY(2px);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 1px 0 rgba(30, 41, 99, 0.35) !important;
+    }
+    .guess-input-row #btn-guess:disabled {
+      opacity: 1 !important;
+      background: var(--surface2) !important;
+      color: var(--text-muted) !important;
+      border-color: var(--border) !important;
+      box-shadow: none !important;
+      cursor: not-allowed;
+    }
+    [data-theme="dark"] .guess-input-row #guess-input {
+      background: #0B1B36 !important;
+      border-color: #3B6299 !important;
+      box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.38), 0 1px 0 rgba(255, 255, 255, 0.04) !important;
+    }
+    [data-theme="dark"] .guess-input-row #guess-input::placeholder { color: #A9BEE0 !important; opacity: 0.9 !important; }
+    [data-theme="dark"] .guess-input-row #guess-input:focus {
+      border-color: #60A5FA !important;
+      background: #0D2040 !important;
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.3), 0 0 0 4px rgba(96, 165, 250, 0.26), 0 4px 16px rgba(59, 130, 246, 0.22) !important;
+    }
+    [data-theme="dark"] .guess-input-row #guess-input.pretype-waiting {
+      background: #0A1830 !important;
+      border-color: #2B4A78 !important;
+      box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.3) !important;
+    }
+    [data-theme="dark"] .guess-input-row #guess-input.pretype-waiting:focus {
+      border-color: #60A5FA !important;
+      background: #0D2040 !important;
+    }
+    [data-theme="dark"] .guess-input-row #btn-guess {
+      background: linear-gradient(180deg, #4F93FA 0%, #2F6FE0 100%) !important;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 3px 0 #143C86, 0 6px 16px rgba(37, 99, 235, 0.35) !important;
+    }
+    [data-theme="dark"] .guess-input-row #btn-guess:disabled {
+      background: #12284A !important;
+      color: #8FA8CC !important;
+      border-color: #24406E !important;
+      box-shadow: none !important;
+    }
+    /* Layoutstil Luftig: stora tryckytor */
+    html[data-layout="large"] .guess-input-row #guess-input,
+    html[data-layout="large"] .guess-input-row #btn-guess { min-height: 52px; }
+    /* Smal mobil / stor text: platshållaren "4 BOKSTÄVER" / "Förbered din gissning…" ska få plats */
+    @media (max-width: 480px) {
+      .guess-input-row #guess-input::placeholder { letter-spacing: 0.04em; font-size: 0.95rem; }
+      html[data-layout="large"] .guess-input-row #guess-input::placeholder { letter-spacing: 0; font-size: 0.66rem; }
+      html[data-layout="large"] .guess-input-row #guess-input { padding-left: 0.4rem; padding-right: 0.4rem; }
+    }
+    /* Hög kontrast */
+    html[data-contrast="high"] .guess-input-row #guess-input { border-width: 3px !important; border-color: var(--border-strong) !important; }
+    html[data-contrast="high"] .guess-input-row #btn-guess { border: 2px solid var(--text) !important; }
+    @media (prefers-reduced-motion: reduce) {
+      #scratchpad-card input.scratch-input, .guess-input-row #btn-guess { transition: none; transform: none !important; }
+    }
+    /* ===== Mobile top bar: all buttons on ONE row (default / young / custom; elder keeps its own PR #7 layout) ===== */
     /* ===== Mobile top bar: all buttons on ONE row (unless Layoutstil Luftig, which keeps its own PR #7 layout) ===== */
     @media (max-width: 900px) {
       html:not([data-layout="large"]) .player-bar {
@@ -4646,22 +4866,22 @@
         <div class="scratch-slots" id="scratch-slots">
           <div class="scratch-col">
             <span class="scratch-pos">1</span>
-            <input type="text" class="scratch-input" data-slot="0" maxlength="2" autocomplete="off" spellcheck="false" aria-label="Plats 1">
+            <input type="text" class="scratch-input" placeholder="" data-slot="0" maxlength="2" autocomplete="off" spellcheck="false" aria-label="Plats 1">
             <button type="button" class="scratch-lock" data-lock="0" title="Lås plats 1"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg><span>Lås</span></button>
           </div>
           <div class="scratch-col">
             <span class="scratch-pos">2</span>
-            <input type="text" class="scratch-input" data-slot="1" maxlength="2" autocomplete="off" spellcheck="false" aria-label="Plats 2">
+            <input type="text" class="scratch-input" placeholder="" data-slot="1" maxlength="2" autocomplete="off" spellcheck="false" aria-label="Plats 2">
             <button type="button" class="scratch-lock" data-lock="1" title="Lås plats 2"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg><span>Lås</span></button>
           </div>
           <div class="scratch-col">
             <span class="scratch-pos">3</span>
-            <input type="text" class="scratch-input" data-slot="2" maxlength="2" autocomplete="off" spellcheck="false" aria-label="Plats 3">
+            <input type="text" class="scratch-input" placeholder="" data-slot="2" maxlength="2" autocomplete="off" spellcheck="false" aria-label="Plats 3">
             <button type="button" class="scratch-lock" data-lock="2" title="Lås plats 3"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg><span>Lås</span></button>
           </div>
           <div class="scratch-col">
             <span class="scratch-pos">4</span>
-            <input type="text" class="scratch-input" data-slot="3" maxlength="2" autocomplete="off" spellcheck="false" aria-label="Plats 4">
+            <input type="text" class="scratch-input" placeholder="" data-slot="3" maxlength="2" autocomplete="off" spellcheck="false" aria-label="Plats 4">
             <button type="button" class="scratch-lock" data-lock="3" title="Lås plats 4"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg><span>Lås</span></button>
           </div>
         </div>
