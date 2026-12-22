@@ -3510,7 +3510,6 @@
     /* Hjälptext längst ner i spelvyn (det som tidigare stod i turstatusen överst) */
     .game-bottom-hint { margin: 0.9rem 0 0; padding: 0 0.5rem; text-align: center; font-size: 0.85rem; line-height: 1.4; color: var(--text-muted, #94a3b8); }
     .game-bottom-hint.hidden { display: none !important; }
-    html[data-preset="young"] .container.in-game .game-bottom-hint { display: none !important; }
     /* ===== Mobile quick drawer ===== */
     .qd-tab { position: fixed; right: 0; top: 46%; transform: translateY(-50%); z-index: 150; display: flex; flex-direction: column; align-items: center; gap: 0.2rem; padding: 0.6rem 0.4rem 0.55rem 0.5rem; border: 1px solid var(--border-strong); border-right: 0; border-radius: 14px 0 0 14px; background: var(--surface); color: var(--text); box-shadow: -6px 8px 24px rgba(2, 8, 23, 0.28); cursor: pointer; font: inherit; }
     .qd-tab-lbl { font-size: 0.62rem; font-weight: 700; line-height: 1.15; text-align: center; color: var(--text-muted); letter-spacing: 0.02em; }
@@ -4143,48 +4142,41 @@
       outline-offset: 2px;
     }
 
-    /* ===== "Jag är ung och frisk": hela matchen på en skärm utan sidscroll ===== */
-    html[data-preset="young"]:has(.container.in-game),
-    html[data-preset="young"] body:has(> .container.in-game) { height: 100dvh; max-height: 100dvh; overflow: hidden; }
+    /* ===== "Jag är ung och frisk": kompakt matchvy (sidan scrollar som vanligt när den blir längre) ===== */
     html[data-preset="young"] body:has(> .container.in-game) { padding: 0.35rem 0.5rem !important; }
-    html[data-preset="young"] .container.in-game { height: calc(100dvh - 0.7rem); max-height: calc(100dvh - 0.7rem); display: flex !important; flex-direction: column; min-height: 0; overflow: hidden; }
-    html[data-preset="young"] .container.in-game > * { flex-shrink: 0; }
+    html[data-preset="young"] .container.in-game { display: flex !important; flex-direction: column; }
     html[data-preset="young"] .container.in-game header { margin: 0 0 0.2rem !important; padding: 0 !important; }
     html[data-preset="young"] .container.in-game .brand-home-btn { padding: 0.1rem 0.4rem; }
     html[data-preset="young"] .container.in-game header h1 { font-size: 1.35rem; }
     html[data-preset="young"] .container.in-game .player-bar { margin-bottom: 0.3rem !important; }
     html[data-preset="young"] .container.in-game .help-section { display: none !important; }
-    html[data-preset="young"] .container.in-game #game-screen { flex: 1 1 auto !important; min-height: 0; overflow: hidden; margin: 0 !important; }
+    html[data-preset="young"] .container.in-game #game-screen { margin: 0 !important; }
     html[data-preset="young"] .container.in-game .card { padding: 0.5rem 0.65rem !important; margin-bottom: 0.4rem !important; }
     html[data-preset="young"] .container.in-game .card label { margin-bottom: 0.25rem !important; font-size: 0.8rem; }
     html[data-preset="young"] .container.in-game .turn-bar { margin-bottom: 0.4rem !important; padding: 0.3rem 0.5rem !important; gap: 0.4rem !important; min-height: 0 !important; }
     html[data-preset="young"] .container.in-game .turn-bar .status { padding: 0.3rem 0.55rem !important; font-size: 0.82rem; margin: 0 !important; }
     html[data-preset="young"] .container.in-game .guess-count { font-size: 0.78rem; }
     html[data-preset="young"] .container.in-game #history-card,
-    html[data-preset="young"] .container.in-game #opponent-history-card { display: flex; flex-direction: column; min-height: 0; max-height: none !important; overflow: hidden; }
+    html[data-preset="young"] .container.in-game #opponent-history-card { max-height: none !important; overflow: visible !important; }
     html[data-preset="young"] .container.in-game #opponent-history-card.hidden { display: none !important; }
     html[data-preset="young"][data-hide-opponent="1"] .container.in-game #opponent-history-card { display: none !important; }
-    html[data-preset="young"] .container.in-game #history-list,
-    html[data-preset="young"] .container.in-game #opponent-history-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
     html[data-preset="young"] .container.in-game .history-item { padding: 0.3rem 0.3rem; }
     html[data-preset="young"] .container.in-game .game-bottom-actions { margin: 0.2rem 0 0 !important; gap: 0.3rem !important; flex-wrap: nowrap !important; display: flex !important; }
     html[data-preset="young"] .container.in-game .game-bottom-actions button { flex: 1 1 0; min-width: 0; min-height: 38px; padding: 0.35rem 0.3rem !important; font-size: 0.8rem; margin: 0 !important; white-space: nowrap; }
     @media (min-width: 901px) {
-      html[data-preset="young"] .container.in-game #game-screen { display: grid !important; grid-template-rows: auto auto minmax(0, 1fr) auto; align-content: stretch; align-items: stretch !important; }
+      html[data-preset="young"] .container.in-game #game-screen { display: grid !important; }
       html[data-preset="young"] .container.in-game #game-screen > .turn-bar { grid-row: 1; grid-column: 1 / -1; }
       html[data-preset="young"] .container.in-game #game-screen > #live-status { grid-row: 2; grid-column: 1 / -1; }
       html[data-preset="young"] .container.in-game #game-screen > .game-bottom-actions { grid-row: 4; grid-column: 1 / -1; }
       html[data-preset="young"] .container.in-game #game-screen > #game-status, html[data-preset="young"] .container.in-game #game-screen > #guess-count { grid-column: 1 / -1; }
-      html[data-preset="young"] .container.in-game .game-col-left { grid-row: 3; min-height: 0; overflow-y: auto; }
-      html[data-preset="young"] .container.in-game .game-col-right { grid-row: 3; min-height: 0; display: flex; flex-direction: column; gap: 0.4rem; overflow: hidden; }
-      html[data-preset="young"] .container.in-game .game-col-right > .card { flex: 1 1 0; margin-bottom: 0 !important; }
+      html[data-preset="young"] .container.in-game .game-col-right { display: flex; flex-direction: column; gap: 0.4rem; }
+      html[data-preset="young"] .container.in-game .game-col-right > .card { margin-bottom: 0 !important; }
       html[data-preset="young"] .container.in-game .game-col-right > #chat-card { flex: 0 1 auto; }
       html[data-preset="young"] .container.in-game .history { max-height: none !important; }
     }
     @media (max-width: 900px) {
       html[data-preset="young"] .container.in-game #game-screen { display: flex !important; flex-direction: column; }
-      html[data-preset="young"] .container.in-game .game-col-left { flex: 0 0 auto; }
-      html[data-preset="young"] .container.in-game .game-col-right { flex: 1 1 0; min-height: 0; display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-auto-rows: minmax(0, 1fr); gap: 0.4rem; overflow: hidden; }
+      html[data-preset="young"] .container.in-game .game-col-right { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.4rem; align-items: stretch; }
       html[data-preset="young"] .container.in-game .game-col-right > .card { margin-bottom: 0 !important; min-width: 0; }
       html[data-preset="young"] .container.in-game .game-col-right > #chat-card:not(.hidden) { grid-column: 1 / -1; }
       html[data-preset="young"] .container.in-game .game-col-right > #history-card:only-child,
@@ -4764,7 +4756,7 @@
             <span class="settings-preset-title">Jag är ung och frisk</span>
             <span class="settings-preset-badge">Vald</span>
           </span>
-          <span class="settings-preset-desc">Kompakt vy med mindre text där allt får plats på en skärm utan scroll.</span>
+          <span class="settings-preset-desc">Kompakt vy med mindre text där mina och motståndarens gissningar visas bredvid varandra.</span>
         </button>
       </div>
 
