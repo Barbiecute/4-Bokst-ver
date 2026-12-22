@@ -4222,7 +4222,6 @@
         <button type="button" class="top-score-btn" id="btn-scoreboard-top" aria-label="Topplista" title="Topplista"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg><span class="top-btn-label">Topplista</span></button>
         <button type="button" class="top-notif-btn hidden" id="btn-notif-toggle" aria-label="Notiser" title="Notiser"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="top-btn-label">Notiser</span></button>
         <button type="button" class="top-settings-btn" id="btn-settings-top" aria-label="Inställningar" title="Inställningar" aria-haspopup="dialog" aria-controls="settings-overlay"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span class="top-settings-label">Inställningar</span></button>
-        <button type="button" class="top-theme-btn" id="btn-theme-toggle" aria-label="Byt tema" title="Byt ljust/mörkt tema"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
       </div>
     </div>
 
@@ -4695,6 +4694,17 @@
 
       <div class="settings-section-title">Anpassa detaljer</div>
       <div class="settings-group">
+        <div class="settings-row settings-row-stack">
+          <div class="settings-row-info">
+            <span class="settings-row-label" id="lbl-theme">Tema</span>
+            <span class="settings-row-desc">Välj mörkt eller ljust läge.</span>
+          </div>
+          <div class="settings-seg" role="group" aria-labelledby="lbl-theme">
+            <button type="button" class="settings-seg-btn settings-theme-btn" data-theme-choice="dark" aria-pressed="false">Mörkt</button>
+            <button type="button" class="settings-seg-btn settings-theme-btn" data-theme-choice="light" aria-pressed="false">Ljust</button>
+          </div>
+        </div>
+
         <div class="settings-row settings-row-stack">
           <div class="settings-row-info">
             <span class="settings-row-label" id="lbl-text-size">Textstorlek</span>
@@ -9951,33 +9961,36 @@
 
     // ===== Theme toggle (Light default / Dark mode) & Desktop game layout sync =====
     (function initThemeAndLayout() {
-      const btn = document.getElementById("btn-theme-toggle");
       const root = document.documentElement;
-      function syncIcon() {
-        if (!btn) return;
+      const themeBtns = Array.from(document.querySelectorAll(".settings-theme-btn"));
+      function syncThemeButtons() {
         const dark = root.getAttribute("data-theme") === "dark";
-        btn.innerHTML = dark
-          ? '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>'
-          : '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>';
-        btn.setAttribute("aria-label", dark ? "Växla till ljust läge" : "Växla till mörkblått läge");
-        btn.setAttribute("title", dark ? "Växla till ljust läge" : "Växla till mörkblått läge");
-      }
-      syncIcon();
-      if (btn) {
-        btn.addEventListener("click", () => {
-          const isDark = root.getAttribute("data-theme") === "dark";
-          if (isDark) {
-            root.removeAttribute("data-theme");
-            root.style.background = "";
-            try { localStorage.setItem("4bokstaver_theme_v2", "light"); } catch (e) {}
-          } else {
-            root.setAttribute("data-theme", "dark");
-            root.style.background = "#081428";
-            try { localStorage.setItem("4bokstaver_theme_v2", "dark"); } catch (e) {}
-          }
-          syncIcon();
+        themeBtns.forEach((b) => {
+          const active = (b.dataset.themeChoice === "dark") === dark;
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-pressed", active ? "true" : "false");
         });
       }
+      function setTheme(mode) {
+        if (mode === "light") {
+          root.removeAttribute("data-theme");
+          root.style.background = "";
+          try { localStorage.setItem("4bokstaver_theme_v2", "light"); } catch (e) {}
+        } else {
+          root.setAttribute("data-theme", "dark");
+          root.style.background = "#081428";
+          try { localStorage.setItem("4bokstaver_theme_v2", "dark"); } catch (e) {}
+        }
+        syncThemeButtons();
+      }
+      themeBtns.forEach((b) => {
+        b.addEventListener("click", () => setTheme(b.dataset.themeChoice === "light" ? "light" : "dark"));
+      });
+      // If the theme changes elsewhere (e.g. another tab), keep the buttons in sync
+      if (typeof MutationObserver !== "undefined") {
+        new MutationObserver(syncThemeButtons).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
+      }
+      syncThemeButtons();
       const container = document.querySelector(".container");
       const gs = document.getElementById("game-screen");
       if (container && gs && typeof MutationObserver !== "undefined") {
@@ -10185,7 +10198,7 @@
       const closeBtn = document.getElementById("btn-settings-close");
       const doneBtn = document.getElementById("btn-settings-done");
       const presetBtns = overlay ? Array.from(overlay.querySelectorAll(".settings-preset-btn")) : [];
-      const sizeBtns = overlay ? Array.from(overlay.querySelectorAll(".settings-seg-btn")) : [];
+      const sizeBtns = overlay ? Array.from(overlay.querySelectorAll(".settings-seg-btn[data-text-size]")) : [];
       const optContrast = document.getElementById("opt-high-contrast");
       const optOpponent = document.getElementById("opt-show-opponent");
       const optPlain = document.getElementById("opt-plain-score");
