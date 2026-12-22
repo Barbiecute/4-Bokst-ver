@@ -3494,6 +3494,10 @@
     .mm-sub { color: var(--text-muted); font-size: 0.85rem; min-height: 1.2em; margin: 0 0 1rem; }
     .mm-toast { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 400; background: var(--accent); color: #fff; padding: 0.7rem 1.1rem; border-radius: 999px; font-weight: 700; box-shadow: 0 10px 30px rgba(2, 8, 23, 0.35); max-width: 92vw; text-align: center; }
 
+    /* Hjälptext längst ner i spelvyn (det som tidigare stod i turstatusen överst) */
+    .game-bottom-hint { margin: 0.9rem 0 0; padding: 0 0.5rem; text-align: center; font-size: 0.85rem; line-height: 1.4; color: var(--text-muted, #94a3b8); }
+    .game-bottom-hint.hidden { display: none !important; }
+    html[data-preset="young"] .container.in-game .game-bottom-hint { display: none !important; }
     /* ===== Mobile quick drawer ===== */
     .qd-tab { position: fixed; right: 0; top: 46%; transform: translateY(-50%); z-index: 150; display: flex; flex-direction: column; align-items: center; gap: 0.2rem; padding: 0.6rem 0.4rem 0.55rem 0.5rem; border: 1px solid var(--border-strong); border-right: 0; border-radius: 14px 0 0 14px; background: var(--surface); color: var(--text); box-shadow: -6px 8px 24px rgba(2, 8, 23, 0.28); cursor: pointer; font: inherit; }
     .qd-tab-lbl { font-size: 0.62rem; font-weight: 700; line-height: 1.15; text-align: center; color: var(--text-muted); letter-spacing: 0.02em; }
@@ -4483,6 +4487,7 @@
         <button class="btn-secondary" id="btn-reveal">Visa ord</button>
         <button class="btn-secondary btn-subtle-danger" id="btn-give-up">Ge upp</button>
       </div>
+      <p class="game-bottom-hint hidden" id="game-bottom-hint" aria-live="polite"></p>
     </div>
 
     <!-- Help -->
@@ -6324,7 +6329,7 @@
         guessInput.focus();
       } else {
         gameStatus.className = "status info";
-        gameStatus.textContent = svPossessive(opponentName) + " tur – uppdateras i realtid...";
+        gameStatus.textContent = svPossessive(opponentName) + " tur att gissa";
         setLiveStatus(svPossessive(opponentName) + " tur", "online-wait");
         setGuessWaiting();
       }
@@ -6629,7 +6634,7 @@
     }
     function botTakeTurn(after) {
       gameStatus.className = "status info";
-      gameStatus.textContent = "Datorn tänker… (du kan förbereda din nästa gissning)";
+      gameStatus.textContent = "Datorn tänker…";
       setGuessWaiting();
       bot.timer = setTimeout(() => {
         bot.timer = null;
@@ -6741,9 +6746,48 @@
     });
 
     document.getElementById("btn-switch-mode").addEventListener("click", switchToModeMenu);
+    // Turstatus överst visar bara vems tur det är; extratexten visas längst ner i spelvyn.
+    (() => {
+      const gst = document.getElementById("game-status");
+      const hint = document.getElementById("game-bottom-hint");
+      const gs = document.getElementById("game-screen");
+      if (!gst || !hint || !gs) return;
+      const HINT_ONLINE = "Du kan trycka på Matcher för att spela mot någon annan under tiden!";
+      const HINT_BOT = "Du kan förbereda din nästa gissning medan du väntar.";
+      const sync = () => {
+        const t = (gst.textContent || "").trim();
+        const inGame = !gs.classList.contains("hidden");
+        let text = "";
+        if (inGame && !gameOver && / tur att gissa$/.test(t) && !/^Din /.test(t)) text = HINT_ONLINE;
+        else if (inGame && !gameOver && mode === "bot-duel" && t === "Datorn tänker…") text = HINT_BOT;
+        if (hint.textContent !== text) hint.textContent = text;
+        hint.classList.toggle("hidden", !text);
+      };
+      if (typeof MutationObserver !== "undefined") {
+        new MutationObserver(sync).observe(gst, { childList: true, characterData: true, subtree: true });
+        new MutationObserver(sync).observe(gs, { attributes: true, attributeFilter: ["class"] });
+      }
+      sync();
+    })();
+    // Fråga innan 4BOK lämnar en pågående match (Ron Burgundy, #1).
+    function brandHomeNeedsConfirm() {
+      if (!gameScreen || gameScreen.classList.contains("hidden")) return false;
+      if (gameOver) return false;
+      if (mode === "bot-duel" && typeof bot !== "undefined" && bot.ended) return false;
+      if (mode === "online" && (matchFinalized || iGaveUp)) return false;
+      return true;
+    }
+    function brandHomeConfirmText() {
+      const base = "Du har en pågående match. Vill du gå tillbaka till startsidan?";
+      if (mode === "online" && typeof window.__mgIsActive === "function" && window.__mgIsActive()) {
+        return "Du har en pågående onlinematch. Den sparas på servern och du kan fortsätta den senare under Pågående matcher.\n\n" + base;
+      }
+      return base;
+    }
     const brandHomeBtn = document.getElementById("btn-brand-home");
     if (brandHomeBtn) {
       brandHomeBtn.addEventListener("click", () => {
+        if (brandHomeNeedsConfirm() && !window.confirm(brandHomeConfirmText())) return;
         if (typeof window.__qdClose === "function") window.__qdClose();
         if (botSetupScreen) botSetupScreen.classList.add("hidden");
         switchToModeMenu();
@@ -9320,7 +9364,7 @@
         } else {
           setGuessControlsLocked(true);
           gameStatus.className = "status info";
-          gameStatus.textContent = svPossessive(opp) + " tur att gissa – du kan trycka på Matcher för att spela mot någon annan under tiden!";
+          gameStatus.textContent = svPossessive(opp) + " tur att gissa";
           setLiveStatus("Väntar på " + opp + "…", "online-wait");
         }
       }
@@ -9601,7 +9645,7 @@
         } else {
           setGuessWaiting();
           gameStatus.className = "status info";
-          gameStatus.textContent = svPossessive(opponentName) + " tur att gissa – du kan trycka på Matcher för att spela mot någon annan under tiden!";
+          gameStatus.textContent = svPossessive(opponentName) + " tur att gissa";
           setLiveStatus("Väntar på " + opponentName + "…", "online-wait");
         }
 
