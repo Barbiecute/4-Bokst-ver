@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <script>(function(){var r=document.documentElement;try{if(localStorage.getItem("4bokstaver_theme_v2")==="light"){r.removeAttribute("data-theme");r.style.background="";}else{r.setAttribute("data-theme","dark");}}catch(e){r.setAttribute("data-theme","dark");}})();</script>
+  <script>(function(){var r=document.documentElement;try{var raw=localStorage.getItem("4bokstaver_settings_v1");if(!raw)return;var s=JSON.parse(raw);if(!s||typeof s!=="object")return;if(s.textSize==="large"||s.textSize==="xlarge")r.setAttribute("data-text-size",s.textSize);if(s.highContrast)r.setAttribute("data-contrast","high");if(s.showOpponentGuesses===false)r.setAttribute("data-hide-opponent","1");if(s.plainScore)r.setAttribute("data-plain-score","1");if(s.largeMobileMenu)r.setAttribute("data-mobile-menu","large");if(s.preset==="elder"||s.preset==="young"||s.preset==="custom")r.setAttribute("data-preset",s.preset);}catch(e){}})();</script>
 
   <script>
     // ===== Player avatars: presets, global cache & renderer =====
@@ -3581,21 +3582,545 @@
     #guess-input.pretype-waiting { border-style: dashed; }
     .avatar-status.success { color: var(--success-text); font-weight: 700; }
 
+    /* ===== Clickable 4BOK Brand Home Button ===== */
+    .brand-home-btn {
+      background: transparent;
+      border: 0;
+      padding: 0.25rem 0.55rem;
+      margin: 0 0 0.35rem;
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      border-radius: 14px;
+      transition: transform 0.14s ease, background-color 0.15s ease;
+    }
+    .brand-home-btn:hover {
+      background: var(--accent-soft);
+      transform: translateY(-1px);
+    }
+    .brand-home-btn:active {
+      transform: translateY(0);
+    }
+    .brand-home-btn:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 3px;
+    }
+    .container.in-game .brand-home-btn {
+      margin-bottom: 0;
+    }
+
+    /* ===== Settings Button in Top Bar ===== */
+    .top-settings-btn {
+      background: var(--surface);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      height: 40px;
+      padding: 0 0.72rem;
+      font-size: 0.82rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+      white-space: nowrap;
+      flex-shrink: 0;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, transform 0.1s;
+    }
+    .top-settings-btn:hover {
+      background: var(--surface2);
+      border-color: var(--accent-border);
+    }
+    .top-settings-btn:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
+    @media (max-width: 520px) {
+      .player-bar {
+        flex-wrap: wrap;
+        row-gap: 0.45rem;
+      }
+      .player-badge {
+        max-width: 100%;
+      }
+      .top-settings-btn {
+        height: 38px;
+        padding: 0 0.65rem;
+        font-size: 0.8rem;
+      }
+    }
+
+    /* ===== Settings Modal ===== */
+    .settings-modal {
+      max-width: 520px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .settings-section-title {
+      font-family: var(--font-display);
+      font-size: 0.84rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin: 0.9rem 0 0.55rem;
+    }
+    .settings-section-title:first-child {
+      margin-top: 0.25rem;
+    }
+    .settings-presets {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.6rem;
+    }
+    .settings-preset-btn {
+      width: 100%;
+      text-align: left;
+      background: var(--surface2);
+      color: var(--text);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 0.85rem 0.95rem;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      gap: 0.28rem;
+      transition: border-color 0.15s ease, background 0.15s ease, transform 0.1s ease;
+    }
+    .settings-preset-btn:hover {
+      border-color: var(--accent-border);
+      background: var(--surface-hover);
+    }
+    .settings-preset-btn:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .settings-preset-btn.active {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+    .settings-preset-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      width: 100%;
+    }
+    .settings-preset-title {
+      font-family: var(--font-display);
+      font-size: 1.02rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .settings-preset-badge {
+      display: none;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 0.16rem 0.55rem;
+      border-radius: 999px;
+      background: var(--accent);
+      color: #FFFFFF;
+      flex-shrink: 0;
+    }
+    .settings-preset-btn.active .settings-preset-badge {
+      display: inline-flex;
+      align-items: center;
+    }
+    .settings-preset-desc {
+      font-size: 0.84rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      line-height: 1.38;
+    }
+    .settings-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+    }
+    .settings-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.8rem;
+      padding: 0.7rem 0.85rem;
+      border-radius: 14px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      min-height: 52px;
+    }
+    .settings-row.settings-row-stack {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.55rem;
+    }
+    .settings-row-info {
+      display: flex;
+      flex-direction: column;
+      gap: 0.15rem;
+      min-width: 0;
+      flex: 1;
+    }
+    .settings-row-label {
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1.25;
+      margin: 0;
+      cursor: pointer;
+    }
+    .settings-row-desc {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      line-height: 1.35;
+    }
+    .settings-seg {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.4rem;
+    }
+    .settings-seg-btn {
+      min-height: 42px;
+      padding: 0.45rem 0.5rem;
+      border-radius: 11px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s, color 0.15s;
+    }
+    .settings-seg-btn:hover {
+      border-color: var(--accent-border);
+    }
+    .settings-seg-btn.active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+    }
+    .settings-switch {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+      cursor: pointer;
+      margin: 0;
+    }
+    .settings-switch input {
+      position: absolute;
+      opacity: 0;
+      width: 1px;
+      height: 1px;
+    }
+    .settings-switch-track {
+      width: 50px;
+      height: 30px;
+      border-radius: 999px;
+      background: var(--border-strong);
+      border: 1.5px solid var(--border-strong);
+      position: relative;
+      transition: background 0.18s ease, border-color 0.18s ease;
+    }
+    .settings-switch-track::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 23px;
+      height: 23px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.3);
+      transition: transform 0.18s ease;
+    }
+    .settings-switch input:checked + .settings-switch-track {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+    .settings-switch input:checked + .settings-switch-track::after {
+      transform: translateX(20px);
+    }
+    .settings-switch input:focus-visible + .settings-switch-track {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
+    .settings-footer {
+      margin-top: 1rem;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+    .settings-saved-note {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+    .settings-done-btn {
+      min-height: 44px;
+      padding: 0.6rem 1.25rem;
+      margin-left: auto;
+    }
+
+    /* ===== Hide Opponent Guesses Setting ===== */
+    html[data-hide-opponent="1"] #opponent-history-card {
+      display: none !important;
+    }
+
+    /* ===== Plain-Text Score Explanation ===== */
+    .score-plain {
+      display: none;
+    }
+    html[data-plain-score="1"] .history-item {
+      flex-wrap: wrap;
+      row-gap: 0.35rem;
+    }
+    html[data-plain-score="1"] .score-plain {
+      display: block;
+      flex: 1 0 100%;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      line-height: 1.32;
+    }
+    html[data-plain-score="1"][data-contrast="high"] .score-plain {
+      color: var(--text);
+    }
+
+    /* ===== Text Size Scaling (Main View + Mobile Drawer) ===== */
+    html[data-text-size="large"] {
+      font-size: 114%;
+    }
+    html[data-text-size="xlarge"] {
+      font-size: 124%;
+    }
+    html[data-text-size="large"] .guess-tile,
+    html[data-text-size="xlarge"] .guess-tile {
+      width: 38px;
+      height: 40px;
+      font-size: 1.15rem;
+    }
+    html[data-text-size="large"] .score,
+    html[data-text-size="xlarge"] .score {
+      font-size: 1.02rem;
+      padding: 0.34rem 0.9rem;
+    }
+    html[data-text-size="large"] .btn-primary,
+    html[data-text-size="large"] .btn-secondary,
+    html[data-text-size="large"] .top-settings-btn,
+    html[data-text-size="large"] .top-games-btn,
+    html[data-text-size="large"] .ag-tab,
+    html[data-text-size="xlarge"] .btn-primary,
+    html[data-text-size="xlarge"] .btn-secondary,
+    html[data-text-size="xlarge"] .top-settings-btn,
+    html[data-text-size="xlarge"] .top-games-btn,
+    html[data-text-size="xlarge"] .ag-tab,
+    html[data-preset="elder"] .btn-primary,
+    html[data-preset="elder"] .btn-secondary,
+    html[data-preset="elder"] .top-settings-btn,
+    html[data-preset="elder"] .top-games-btn,
+    html[data-preset="elder"] .top-score-btn,
+    html[data-preset="elder"] .top-notif-btn,
+    html[data-preset="elder"] .top-theme-btn,
+    html[data-preset="elder"] .ag-tab,
+    html[data-preset="elder"] .mode-sub-btn {
+      min-height: 44px;
+    }
+    html[data-preset="elder"] .top-score-btn,
+    html[data-preset="elder"] .top-notif-btn,
+    html[data-preset="elder"] .top-theme-btn {
+      min-width: 44px;
+    }
+    html[data-text-size="large"] .letter-btn,
+    html[data-text-size="xlarge"] .letter-btn,
+    html[data-preset="elder"] .letter-btn {
+      min-height: 44px;
+      font-size: 1rem;
+    }
+    @media (max-width: 420px) {
+      html[data-text-size="large"] .guess-tile,
+      html[data-text-size="xlarge"] .guess-tile {
+        width: 34px;
+        height: 36px;
+        font-size: 1.05rem;
+      }
+      html[data-text-size="xlarge"] .container {
+        padding-left: 0;
+        padding-right: 0;
+      }
+    }
+
+    /* ===== Mobile Side Drawer Accessibility (.qd-tab & .qd-drawer) ===== */
+    html[data-mobile-menu="large"] .qd-tab,
+    html[data-text-size="large"] .qd-tab,
+    html[data-text-size="xlarge"] .qd-tab {
+      min-width: 56px;
+      min-height: 88px;
+      padding: 0.78rem 0.55rem 0.72rem 0.65rem;
+      gap: 0.3rem;
+      border-width: 2px;
+      border-right: 0;
+    }
+    html[data-mobile-menu="large"] .qd-tab-lbl,
+    html[data-text-size="large"] .qd-tab-lbl,
+    html[data-text-size="xlarge"] .qd-tab-lbl {
+      font-size: 0.78rem;
+      color: var(--text);
+      line-height: 1.2;
+    }
+    html[data-mobile-menu="large"] .qd-badge,
+    html[data-text-size="large"] .qd-badge,
+    html[data-text-size="xlarge"] .qd-badge {
+      min-width: 26px;
+      height: 26px;
+      font-size: 0.82rem;
+    }
+    html[data-mobile-menu="large"] .qd-drawer,
+    html[data-text-size="large"] .qd-drawer,
+    html[data-text-size="xlarge"] .qd-drawer {
+      width: min(94vw, 440px);
+    }
+    html[data-mobile-menu="large"] .qd-head,
+    html[data-text-size="large"] .qd-head,
+    html[data-text-size="xlarge"] .qd-head {
+      padding: 0.8rem 0.8rem 0.65rem;
+      gap: 0.55rem;
+    }
+    html[data-mobile-menu="large"] .qd-tabs .ag-tab,
+    html[data-text-size="large"] .qd-tabs .ag-tab,
+    html[data-text-size="xlarge"] .qd-tabs .ag-tab {
+      min-height: 46px;
+      font-size: 0.96rem;
+      padding: 0.45rem 0.55rem;
+    }
+    html[data-mobile-menu="large"] .qd-close,
+    html[data-text-size="large"] .qd-close,
+    html[data-text-size="xlarge"] .qd-close {
+      width: 46px;
+      height: 46px;
+      font-size: 1.7rem;
+    }
+    html[data-mobile-menu="large"] .qd-body,
+    html[data-text-size="large"] .qd-body,
+    html[data-text-size="xlarge"] .qd-body {
+      padding: 0.85rem;
+    }
+
+    /* ===== High Contrast Mode (Light + Dark, Main View + Mobile Drawer) ===== */
+    html[data-contrast="high"]:not([data-theme="dark"]) {
+      --bg: #FFFFFF;
+      --bg-glow: none;
+      --surface: #FFFFFF;
+      --surface2: #F1F5F9;
+      --surface-hover: #E2E8F0;
+      --border: #475569;
+      --border-strong: #0F172A;
+      --text: #020617;
+      --text-muted: #1E293B;
+      --accent: #1D4ED8;
+      --accent-hover: #1E40AF;
+      --accent-soft: rgba(29, 78, 216, 0.14);
+      --accent-border: #1D4ED8;
+      --accent-text: #1E3A8A;
+      --success: #047857;
+      --success-soft: rgba(4, 120, 87, 0.15);
+      --success-border: #047857;
+      --success-text: #064E3B;
+      --warning: #B45309;
+      --warning-soft: rgba(180, 83, 9, 0.16);
+      --warning-border: #B45309;
+      --warning-text: #78350F;
+      --danger: #B91C1C;
+      --danger-soft: rgba(185, 28, 28, 0.15);
+      --danger-border: #B91C1C;
+      --danger-text: #7F1D1D;
+      --tile-bg: #FFFFFF;
+      --tile-border: #1E293B;
+      --key-bg: #FFFFFF;
+      --key-shadow: #475569;
+    }
+    html[data-contrast="high"][data-theme="dark"] {
+      --bg: #020617;
+      --bg-glow: none;
+      --surface: #0B162C;
+      --surface2: #132342;
+      --surface-hover: #1D3563;
+      --border: #60A5FA;
+      --border-strong: #93C5FD;
+      --text: #FFFFFF;
+      --text-muted: #E2E8F0;
+      --accent: #3B82F6;
+      --accent-hover: #60A5FA;
+      --accent-soft: rgba(59, 130, 246, 0.28);
+      --accent-border: #93C5FD;
+      --accent-text: #BFDBFE;
+      --success: #10B981;
+      --success-soft: rgba(16, 185, 129, 0.26);
+      --success-border: #6EE7B7;
+      --success-text: #A7F3D0;
+      --warning: #F59E0B;
+      --warning-soft: rgba(245, 158, 11, 0.26);
+      --warning-border: #FDE68A;
+      --warning-text: #FEF08A;
+      --danger: #F87171;
+      --danger-soft: rgba(248, 113, 113, 0.26);
+      --danger-border: #FCA5A5;
+      --danger-text: #FECACA;
+      --tile-bg: #0F2347;
+      --tile-border: #93C5FD;
+      --key-bg: #0F2347;
+      --key-shadow: #60A5FA;
+    }
+    html[data-contrast="high"] .card,
+    html[data-contrast="high"] .sb-modal,
+    html[data-contrast="high"] .qd-drawer,
+    html[data-contrast="high"] .qd-tab,
+    html[data-contrast="high"] .qd-close,
+    html[data-contrast="high"] .top-settings-btn,
+    html[data-contrast="high"] .top-score-btn,
+    html[data-contrast="high"] .top-games-btn,
+    html[data-contrast="high"] .top-notif-btn,
+    html[data-contrast="high"] .top-theme-btn,
+    html[data-contrast="high"] .guess-tile,
+    html[data-contrast="high"] .score,
+    html[data-contrast="high"] .letter-btn,
+    html[data-contrast="high"] .settings-row,
+    html[data-contrast="high"] .settings-seg-btn {
+      border-width: 2px;
+    }
+    html[data-contrast="high"] .qd-tab {
+      border-right-width: 0;
+    }
+    html[data-contrast="high"] .qd-drawer {
+      border-left-width: 2px;
+    }
+    html[data-contrast="high"] .qd-tab-lbl {
+      color: var(--text);
+    }
+    html[data-contrast="high"] button:focus-visible,
+    html[data-contrast="high"] input:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
+
   </style>
 </head>
 <body>
   <div class="container">
     <header>
-      <div class="brand-lockup">
-        <div class="brand-tiles" aria-hidden="true">
+      <button type="button" class="brand-lockup brand-home-btn" id="btn-brand-home" aria-label="4 Bokstäver – gå till startsidan" title="Gå till startsidan">
+        <span class="brand-tiles" aria-hidden="true">
           <span class="brand-tile t1">4</span>
           <span class="brand-tile t2">B</span>
           <span class="brand-tile t3">O</span>
           <span class="brand-tile t4">K</span>
-        </div>
+        </span>
         <h1>4 Bokstäver</h1>
-      </div>
-      <p class="subtitle">Knäck det hemliga 4-bokstavsordet</p>
+      </button>
+      <p class="subtitle">Slå någon i 4-bokstäver!</p>
     </header>
 
     <!-- Player identity bar -->
@@ -3606,6 +4131,7 @@
         <button type="button" class="top-score-btn hidden" id="btn-friends-top" aria-label="Vänner" title="Vänner"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="top-btn-label">Vänner</span></button>
         <button type="button" class="top-score-btn" id="btn-scoreboard-top" aria-label="Topplista" title="Topplista"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg><span class="top-btn-label">Topplista</span></button>
         <button type="button" class="top-notif-btn hidden" id="btn-notif-toggle" aria-label="Notiser" title="Notiser"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="top-btn-label">Notiser</span></button>
+        <button type="button" class="top-settings-btn" id="btn-settings-top" aria-label="Inställningar" title="Inställningar" aria-haspopup="dialog" aria-controls="settings-overlay"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span class="top-settings-label">Inställningar</span></button>
         <button type="button" class="top-theme-btn" id="btn-theme-toggle" aria-label="Byt tema" title="Byt ljust/mörkt tema"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg></button>
       </div>
     </div>
@@ -4049,6 +4575,98 @@
     </div>
   </aside>
 
+
+  <!-- Inställningar -->
+  <div class="sb-overlay hidden" id="settings-overlay" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+    <div class="sb-modal settings-modal">
+      <div class="sb-head">
+        <div class="sb-title" id="settings-title"><span class="sb-title-ico"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span> Inställningar</div>
+        <button type="button" class="sb-refresh" id="btn-settings-close">Stäng</button>
+      </div>
+
+      <div class="settings-section-title">Snabbval</div>
+      <div class="settings-presets" role="group" aria-label="Snabbval för utseende">
+        <button type="button" class="settings-preset-btn" id="preset-elder" data-preset="elder" aria-pressed="false">
+          <span class="settings-preset-head">
+            <span class="settings-preset-title">Jag är gammal och smart</span>
+            <span class="settings-preset-badge">Vald</span>
+          </span>
+          <span class="settings-preset-desc">Större text, högre kontrast, större knappar, klartext vid poäng och tydligare mobilmeny.</span>
+        </button>
+        <button type="button" class="settings-preset-btn" id="preset-young" data-preset="young" aria-pressed="false">
+          <span class="settings-preset-head">
+            <span class="settings-preset-title">Jag är ung och frisk</span>
+            <span class="settings-preset-badge">Vald</span>
+          </span>
+          <span class="settings-preset-desc">Kompakt vy med vanlig textstorlek, standardkontrast och klassisk mobilmeny.</span>
+        </button>
+      </div>
+
+      <div class="settings-section-title">Anpassa detaljer</div>
+      <div class="settings-group">
+        <div class="settings-row settings-row-stack">
+          <div class="settings-row-info">
+            <span class="settings-row-label" id="lbl-text-size">Textstorlek</span>
+            <span class="settings-row-desc">Gäller både huvudvyn och sidolådan på mobil.</span>
+          </div>
+          <div class="settings-seg" role="group" aria-labelledby="lbl-text-size">
+            <button type="button" class="settings-seg-btn" data-text-size="normal" aria-pressed="false">Normal</button>
+            <button type="button" class="settings-seg-btn" data-text-size="large" aria-pressed="false">Stor</button>
+            <button type="button" class="settings-seg-btn" data-text-size="xlarge" aria-pressed="false">Extra stor</button>
+          </div>
+        </div>
+
+        <div class="settings-row">
+          <div class="settings-row-info">
+            <label class="settings-row-label" for="opt-high-contrast">Hög kontrast</label>
+            <span class="settings-row-desc">Skarpare text, tydligare ramar och starkare färger.</span>
+          </div>
+          <label class="settings-switch">
+            <input type="checkbox" id="opt-high-contrast">
+            <span class="settings-switch-track" aria-hidden="true"></span>
+          </label>
+        </div>
+
+        <div class="settings-row">
+          <div class="settings-row-info">
+            <label class="settings-row-label" for="opt-show-opponent">Visa motståndarens försök</label>
+            <span class="settings-row-desc">Visa eller dölj rutan med motståndarens gissningar på ditt ord.</span>
+          </div>
+          <label class="settings-switch">
+            <input type="checkbox" id="opt-show-opponent" checked>
+            <span class="settings-switch-track" aria-hidden="true"></span>
+          </label>
+        </div>
+
+        <div class="settings-row">
+          <div class="settings-row-info">
+            <label class="settings-row-label" for="opt-plain-score">Tydligare poängtext</label>
+            <span class="settings-row-desc">Visa förklaring vid varje gissning, t.ex. ”2 rätt bokstäver · 1 på rätt plats”.</span>
+          </div>
+          <label class="settings-switch">
+            <input type="checkbox" id="opt-plain-score">
+            <span class="settings-switch-track" aria-hidden="true"></span>
+          </label>
+        </div>
+
+        <div class="settings-row">
+          <div class="settings-row-info">
+            <label class="settings-row-label" for="opt-large-mobile-menu">Tydligare mobilmeny</label>
+            <span class="settings-row-desc">Större flik och rymligare sidolåda för Gissningar &amp; Alfabet på mobil.</span>
+          </div>
+          <label class="settings-switch">
+            <input type="checkbox" id="opt-large-mobile-menu">
+            <span class="settings-switch-track" aria-hidden="true"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="settings-footer">
+        <span class="settings-saved-note">Sparas automatiskt på den här enheten.</span>
+        <button type="button" class="btn-primary settings-done-btn" id="btn-settings-done">Klar</button>
+      </div>
+    </div>
+  </div>
 
   <!-- Matchlogg -->
   <div class="sb-overlay hidden" id="mlog-overlay" role="dialog" aria-modal="true" aria-labelledby="mlog-title">
@@ -6035,6 +6653,15 @@
     });
 
     document.getElementById("btn-switch-mode").addEventListener("click", switchToModeMenu);
+    const brandHomeBtn = document.getElementById("btn-brand-home");
+    if (brandHomeBtn) {
+      brandHomeBtn.addEventListener("click", () => {
+        if (typeof window.__qdClose === "function") window.__qdClose();
+        if (botSetupScreen) botSetupScreen.classList.add("hidden");
+        switchToModeMenu();
+        try { window.scrollTo({ top: 0, behavior: "auto" }); } catch (e) {}
+      });
+    }
     document.getElementById("btn-cancel-lobby").addEventListener("click", () => {
       cleanupPeer();
       document.getElementById("lobby-info").classList.add("hidden");
@@ -9317,6 +9944,221 @@
       window.__qdOpen = openDrawer;
       window.__qdClose = closeDrawer;
       syncTab();
+    })();
+  </script>
+
+  <script>
+    // ===== Settings & Accessibility Presets (stored under 4bokstaver_settings_v1) =====
+    (function () {
+      const SETTINGS_KEY = "4bokstaver_settings_v1";
+      const PRESETS = {
+        elder: {
+          preset: "elder",
+          textSize: "large",
+          highContrast: true,
+          showOpponentGuesses: true,
+          plainScore: true,
+          largeMobileMenu: true
+        },
+        young: {
+          preset: "young",
+          textSize: "normal",
+          highContrast: false,
+          showOpponentGuesses: true,
+          plainScore: false,
+          largeMobileMenu: false
+        }
+      };
+
+      const DEFAULTS = Object.assign({}, PRESETS.young);
+
+      function loadSettings() {
+        try {
+          const raw = localStorage.getItem(SETTINGS_KEY);
+          if (!raw) return Object.assign({}, DEFAULTS);
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== "object") return Object.assign({}, DEFAULTS);
+          const textSize = (parsed.textSize === "large" || parsed.textSize === "xlarge") ? parsed.textSize : "normal";
+          return {
+            preset: (parsed.preset === "elder" || parsed.preset === "young" || parsed.preset === "custom") ? parsed.preset : "custom",
+            textSize,
+            highContrast: !!parsed.highContrast,
+            showOpponentGuesses: parsed.showOpponentGuesses !== false,
+            plainScore: !!parsed.plainScore,
+            largeMobileMenu: !!parsed.largeMobileMenu
+          };
+        } catch (e) {
+          return Object.assign({}, DEFAULTS);
+        }
+      }
+
+      function saveSettings(s) {
+        try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch (e) {}
+      }
+
+      function detectPreset(s) {
+        for (const name of ["elder", "young"]) {
+          const p = PRESETS[name];
+          if (
+            s.textSize === p.textSize &&
+            s.highContrast === p.highContrast &&
+            s.showOpponentGuesses === p.showOpponentGuesses &&
+            s.plainScore === p.plainScore &&
+            s.largeMobileMenu === p.largeMobileMenu
+          ) {
+            return name;
+          }
+        }
+        return "custom";
+      }
+
+      function formatPlainScore(scoreText) {
+        const m = String(scoreText || "").trim().match(/^(\d+)\s*[-–]\s*(\d+)$/);
+        if (!m) return "";
+        const total = parseInt(m[1], 10);
+        const exact = parseInt(m[2], 10);
+        if (total === 4 && exact === 4) return "4 rätt, alla på rätt plats!";
+        if (total === 0 && exact === 0) return "Inga rätt bokstäver";
+        const word = total === 1 ? "bokstav" : "bokstäver";
+        return total + " rätt " + word + " · " + exact + " på rätt plats";
+      }
+
+      function decorateHistoryContainer(container) {
+        if (!container) return;
+        container.querySelectorAll(".history-item").forEach((item) => {
+          const scoreEl = item.querySelector(".score");
+          if (!scoreEl) return;
+          const plain = formatPlainScore(scoreEl.textContent);
+          if (!plain) return;
+          let plainEl = item.querySelector(".score-plain");
+          if (!plainEl) {
+            plainEl = document.createElement("span");
+            plainEl.className = "score-plain";
+            item.appendChild(plainEl);
+          }
+          if (plainEl.textContent !== plain) plainEl.textContent = plain;
+        });
+      }
+
+      function decorateAllHistory() {
+        decorateHistoryContainer(document.getElementById("history-list"));
+        decorateHistoryContainer(document.getElementById("opponent-history-list"));
+      }
+
+      let settings = loadSettings();
+      settings.preset = detectPreset(settings);
+
+      const overlay = document.getElementById("settings-overlay");
+      const openBtn = document.getElementById("btn-settings-top");
+      const closeBtn = document.getElementById("btn-settings-close");
+      const doneBtn = document.getElementById("btn-settings-done");
+      const presetBtns = overlay ? Array.from(overlay.querySelectorAll(".settings-preset-btn")) : [];
+      const sizeBtns = overlay ? Array.from(overlay.querySelectorAll(".settings-seg-btn")) : [];
+      const optContrast = document.getElementById("opt-high-contrast");
+      const optOpponent = document.getElementById("opt-show-opponent");
+      const optPlain = document.getElementById("opt-plain-score");
+      const optMobileMenu = document.getElementById("opt-large-mobile-menu");
+
+      function applySettingsToDOM(s) {
+        const root = document.documentElement;
+        if (s.textSize === "normal") root.removeAttribute("data-text-size");
+        else root.setAttribute("data-text-size", s.textSize);
+
+        if (s.highContrast) root.setAttribute("data-contrast", "high");
+        else root.removeAttribute("data-contrast");
+
+        if (s.showOpponentGuesses) root.removeAttribute("data-hide-opponent");
+        else root.setAttribute("data-hide-opponent", "1");
+
+        if (s.plainScore) root.setAttribute("data-plain-score", "1");
+        else root.removeAttribute("data-plain-score");
+
+        if (s.largeMobileMenu) root.setAttribute("data-mobile-menu", "large");
+        else root.removeAttribute("data-mobile-menu");
+
+        root.setAttribute("data-preset", s.preset);
+
+        presetBtns.forEach((b) => {
+          const active = b.dataset.preset === s.preset;
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-pressed", active ? "true" : "false");
+        });
+        sizeBtns.forEach((b) => {
+          const active = b.dataset.textSize === s.textSize;
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-pressed", active ? "true" : "false");
+        });
+        if (optContrast) optContrast.checked = !!s.highContrast;
+        if (optOpponent) optOpponent.checked = !!s.showOpponentGuesses;
+        if (optPlain) optPlain.checked = !!s.plainScore;
+        if (optMobileMenu) optMobileMenu.checked = !!s.largeMobileMenu;
+
+        decorateAllHistory();
+      }
+
+      function updateSettings(patch, explicitPreset) {
+        settings = Object.assign({}, settings, patch);
+        settings.preset = explicitPreset || detectPreset(settings);
+        saveSettings(settings);
+        applySettingsToDOM(settings);
+      }
+
+      function openSettings() {
+        if (!overlay) return;
+        applySettingsToDOM(settings);
+        overlay.classList.remove("hidden");
+        if (closeBtn) closeBtn.focus();
+      }
+
+      function closeSettings() {
+        if (!overlay) return;
+        overlay.classList.add("hidden");
+        if (openBtn) openBtn.focus();
+      }
+
+      if (openBtn) openBtn.addEventListener("click", openSettings);
+      if (closeBtn) closeBtn.addEventListener("click", closeSettings);
+      if (doneBtn) doneBtn.addEventListener("click", closeSettings);
+      if (overlay) {
+        overlay.addEventListener("click", (e) => {
+          if (e.target === overlay) closeSettings();
+        });
+      }
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && overlay && !overlay.classList.contains("hidden")) {
+          closeSettings();
+        }
+      });
+
+      presetBtns.forEach((b) => {
+        b.addEventListener("click", () => {
+          const p = PRESETS[b.dataset.preset];
+          if (p) updateSettings(p, b.dataset.preset);
+        });
+      });
+
+      sizeBtns.forEach((b) => {
+        b.addEventListener("click", () => {
+          const sz = b.dataset.textSize;
+          if (sz === "normal" || sz === "large" || sz === "xlarge") {
+            updateSettings({ textSize: sz });
+          }
+        });
+      });
+
+      if (optContrast) optContrast.addEventListener("change", () => updateSettings({ highContrast: optContrast.checked }));
+      if (optOpponent) optOpponent.addEventListener("change", () => updateSettings({ showOpponentGuesses: optOpponent.checked }));
+      if (optPlain) optPlain.addEventListener("change", () => updateSettings({ plainScore: optPlain.checked }));
+      if (optMobileMenu) optMobileMenu.addEventListener("change", () => updateSettings({ largeMobileMenu: optMobileMenu.checked }));
+
+      // Keep plain-text explanations in sync whenever guess rows are added in any game mode
+      const histObserver = new MutationObserver(() => decorateAllHistory());
+      const hl = document.getElementById("history-list");
+      const ohl = document.getElementById("opponent-history-list");
+      if (hl) histObserver.observe(hl, { childList: true });
+      if (ohl) histObserver.observe(ohl, { childList: true });
+
+      applySettingsToDOM(settings);
     })();
   </script>
 </body>
