@@ -1,5 +1,6 @@
 <!DOCTYPE html>
-<html lang="sv" data-theme="dark" style="background:#081428">
+<!-- TEMPORARY LOGO SWITCH: change data-brand-logo="dice" to "tiles" on <html> to restore the classic 4BOK tile logo -->
+<html lang="sv" data-theme="dark" data-brand-logo="dice" style="background:#081428">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <script>(function(){var r=document.documentElement;try{if(localStorage.getItem("4bokstaver_theme_v2")==="light"){r.removeAttribute("data-theme");r.style.background="";}else{r.setAttribute("data-theme","dark");}}catch(e){r.setAttribute("data-theme","dark");}})();</script>
+  <script>(function(){var r=document.documentElement;try{if(sessionStorage.getItem("4b_intro_seen_v1")==="1")return;}catch(e){}r.classList.add("intro-pending");setTimeout(function(){r.classList.remove("intro-pending");var el=document.getElementById("dice-intro");if(el)el.remove();},2600);})();</script>
   <script>(function(){var r=document.documentElement;try{var raw=localStorage.getItem("4bokstaver_settings_v1");if(!raw)return;var s=JSON.parse(raw);if(!s||typeof s!=="object")return;if(["xsmall","small","large","xlarge"].indexOf(s.textSize)>=0)r.setAttribute("data-text-size",s.textSize);if(s.highContrast)r.setAttribute("data-contrast","high");if(s.showOpponentGuesses===false)r.setAttribute("data-hide-opponent","1");if(s.plainScore)r.setAttribute("data-plain-score","1");if(s.largeMobileMenu)r.setAttribute("data-mobile-menu","large");if(s.sideBySideGuesses===true||(typeof s.sideBySideGuesses!=="boolean"&&s.preset==="young"))r.setAttribute("data-side-by-side","1");if(s.preset==="elder"||s.preset==="young"||s.preset==="custom")r.setAttribute("data-preset",s.preset);var lm=(s.layoutMode==="compact"||s.layoutMode==="normal"||s.layoutMode==="large")?s.layoutMode:(s.preset==="elder"?"large":(s.preset==="young"?"compact":"normal"));if(lm==="compact"||lm==="large")r.setAttribute("data-layout",lm);}catch(e){}})();</script>
 
   <script>
@@ -5207,13 +5209,219 @@
     .ch-notice-actions button { padding: 0.45rem 0.75rem; font-size: 0.8rem; border-radius: 9px; white-space: nowrap; }
     .fr-challenge.is-open-match { background: var(--success) !important; color: #fff !important; }
     .fr-challenge.is-waiting { opacity: 0.75; }
+
+    /* ===== Temporary Dice Logo (switch via <html data-brand-logo="dice"|"tiles">) ===== */
+    .brand-dice-logo {
+      display: none;
+      height: 54px;
+      width: auto;
+      flex-shrink: 0;
+      object-fit: contain;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+    html[data-brand-logo="dice"] .brand-tiles { display: none; }
+    html[data-brand-logo="dice"] .brand-dice-logo { display: inline-block; }
+    :root:not([data-theme="dark"]) .brand-dice-logo {
+      filter: drop-shadow(0 2px 5px rgba(15, 23, 42, 0.22));
+    }
+    .container.in-game .brand-dice-logo {
+      height: 36px;
+    }
+    @media (max-width: 390px) {
+      .brand-dice-logo { height: 46px; }
+      .container.in-game .brand-dice-logo { height: 32px; }
+    }
+
+    /* ===== First-visit Loading Intro Splash (~1.5s, once per session) ===== */
+    .dice-intro {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      align-items: center;
+      justify-content: center;
+      flex-direction: column;
+      gap: 0.9rem;
+      background-color: var(--bg);
+      background-image: var(--bg-glow);
+      cursor: pointer;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      opacity: 1;
+      transition: opacity 0.36s ease, transform 0.36s ease;
+    }
+    html.intro-pending .dice-intro {
+      display: flex;
+    }
+    .dice-intro.is-leaving {
+      opacity: 0;
+      transform: scale(1.03);
+      pointer-events: none;
+    }
+    .dice-intro-stage {
+      position: relative;
+      width: min(300px, 78vw);
+      aspect-ratio: 520 / 256;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: visible;
+    }
+    .dice-intro-glow {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      width: 62%;
+      height: 110%;
+      transform: translate(-50%, -50%) scale(0.3);
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(255, 212, 38, 0.42) 0%, rgba(251, 113, 6, 0.16) 45%, transparent 72%);
+      opacity: 0;
+      pointer-events: none;
+      animation: diceIntroGlow 0.85s ease-out 0.37s forwards;
+    }
+    .dice-intro-piece {
+      position: absolute;
+      top: 0;
+      height: 100%;
+      width: auto;
+      pointer-events: none;
+      will-change: transform, opacity;
+    }
+    :root:not([data-theme="dark"]) .dice-intro-piece {
+      filter: drop-shadow(0 4px 10px rgba(15, 23, 42, 0.22));
+    }
+    .dice-intro-4 {
+      left: 0;
+      transform: translate3d(-120px, 10px, 0) rotate(-26deg) scale(0.84);
+      opacity: 0;
+      animation: diceIntroLeft 0.56s cubic-bezier(0.22, 1.28, 0.36, 1) 0.06s forwards;
+    }
+    .dice-intro-b {
+      right: 0;
+      transform: translate3d(120px, -10px, 0) rotate(26deg) scale(0.84);
+      opacity: 0;
+      animation: diceIntroRight 0.56s cubic-bezier(0.22, 1.28, 0.36, 1) 0.06s forwards;
+    }
+    .dice-intro-star {
+      left: 50%;
+      top: 0;
+      transform: translateX(-50%) scale(0.1) rotate(-28deg);
+      opacity: 0;
+      animation: diceIntroBurst 0.46s cubic-bezier(0.2, 1.55, 0.38, 1) 0.38s forwards;
+    }
+    .dice-intro-wordmark {
+      font-family: var(--font-display);
+      font-size: clamp(1.45rem, 5.5vw, 1.95rem);
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      color: var(--text);
+      opacity: 0;
+      transform: translateY(10px);
+      animation: diceIntroWord 0.38s ease-out 0.48s forwards;
+    }
+    @keyframes diceIntroLeft {
+      0%   { transform: translate3d(-120px, 10px, 0) rotate(-26deg) scale(0.84); opacity: 0; }
+      22%  { opacity: 1; }
+      72%  { transform: translate3d(10px, 0, 0) rotate(4deg) scale(1.03); opacity: 1; }
+      100% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); opacity: 1; }
+    }
+    @keyframes diceIntroRight {
+      0%   { transform: translate3d(120px, -10px, 0) rotate(26deg) scale(0.84); opacity: 0; }
+      22%  { opacity: 1; }
+      72%  { transform: translate3d(-10px, 0, 0) rotate(-4deg) scale(1.03); opacity: 1; }
+      100% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); opacity: 1; }
+    }
+    @keyframes diceIntroBurst {
+      0%   { transform: translateX(-50%) scale(0.1) rotate(-28deg); opacity: 0; }
+      55%  { transform: translateX(-50%) scale(1.18) rotate(8deg); opacity: 1; }
+      100% { transform: translateX(-50%) scale(1) rotate(0deg); opacity: 1; }
+    }
+    @keyframes diceIntroGlow {
+      0%   { transform: translate(-50%, -50%) scale(0.3); opacity: 0; }
+      35%  { transform: translate(-50%, -50%) scale(1.15); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1.35); opacity: 0; }
+    }
+    @keyframes diceIntroWord {
+      from { opacity: 0; transform: translateY(10px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .dice-intro-4, .dice-intro-b, .dice-intro-star, .dice-intro-wordmark {
+        animation: none !important;
+        opacity: 1 !important;
+        transform: none !important;
+      }
+      .dice-intro-star {
+        transform: translateX(-50%) !important;
+      }
+      .dice-intro-glow { display: none !important; }
+      .dice-intro { transition: opacity 0.22s ease; }
+      .dice-intro.is-leaving { transform: none; }
+    }
   </style>
   <script>(function(){var r=document.documentElement;try{var raw=localStorage.getItem("4bokstaver_settings_v1");if(!raw)return;var s=JSON.parse(raw);if(!s||typeof s!=="object"||s.showSideTab!==true)return;r.setAttribute("data-side-tab","1");var q=s.sideTabSections;if(q&&typeof q==="object"){if(q.myGuesses===false)r.setAttribute("data-qd-hide-my","1");if(q.opponentGuesses===false)r.setAttribute("data-qd-hide-opp","1");if(q.alphabet===false)r.setAttribute("data-qd-hide-alpha","1");}}catch(e){}})();</script>
 </head>
 <body>
+  <div class="dice-intro" id="dice-intro" role="presentation" aria-hidden="true">
+    <div class="dice-intro-stage">
+      <div class="dice-intro-glow"></div>
+      <img class="dice-intro-piece dice-intro-4" src="/assets/die-4.svg" alt="" decoding="async" onerror="this.style.display='none'">
+      <img class="dice-intro-piece dice-intro-b" src="/assets/die-b.svg" alt="" decoding="async" onerror="this.style.display='none'">
+      <img class="dice-intro-piece dice-intro-star" src="/assets/starburst.svg" alt="" decoding="async" onerror="this.style.display='none'">
+    </div>
+    <div class="dice-intro-wordmark">4 Bokstäver</div>
+  </div>
+  <script>
+    (function () {
+      var r = document.documentElement;
+      var el = document.getElementById("dice-intro");
+      if (!r.classList.contains("intro-pending")) {
+        if (el) el.remove();
+        return;
+      }
+      try { sessionStorage.setItem("4b_intro_seen_v1", "1"); } catch (e) {}
+      var reduced = false;
+      try { reduced = !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) {}
+      var done = false;
+      var leaveTimer = null;
+      var removeTimer = null;
+      function cleanup() {
+        document.removeEventListener("keydown", onSkip, true);
+        if (el) {
+          el.removeEventListener("pointerdown", onSkip, true);
+          el.removeEventListener("click", onSkip, true);
+        }
+      }
+      function finish(immediate) {
+        if (done) return;
+        done = true;
+        clearTimeout(leaveTimer);
+        clearTimeout(removeTimer);
+        cleanup();
+        if (!el) { r.classList.remove("intro-pending"); return; }
+        el.classList.add("is-leaving");
+        var wait = immediate ? 180 : (reduced ? 220 : 380);
+        removeTimer = setTimeout(function () {
+          r.classList.remove("intro-pending");
+          if (el && el.parentNode) el.parentNode.removeChild(el);
+        }, wait);
+      }
+      function onSkip() { finish(true); }
+      document.addEventListener("keydown", onSkip, true);
+      if (el) {
+        el.addEventListener("pointerdown", onSkip, true);
+        el.addEventListener("click", onSkip, true);
+      }
+      // Hard timer: never waits for images, never blocks the game
+      leaveTimer = setTimeout(function () { finish(false); }, reduced ? 240 : 1160);
+    })();
+  </script>
   <div class="container">
     <header>
       <button type="button" class="brand-lockup brand-home-btn" id="btn-brand-home" aria-label="4 Bokstäver – gå till startsidan" title="Gå till startsidan">
+        <img class="brand-dice-logo" src="/assets/logo-dice.svg" alt="4 Bokstäver" width="110" height="54" decoding="async" onerror="document.documentElement.setAttribute('data-brand-logo','tiles')">
         <span class="brand-tiles" aria-hidden="true">
           <span class="brand-tile t1">4</span>
           <span class="brand-tile t2">B</span>
