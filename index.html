@@ -129,6 +129,11 @@
         // Same avatar already shown here: leave it alone.
         if (el.__avKey === key0 && (el.getAttribute("data-name") || "") === (name || "") && avShown(el)) return el;
         el.__avKey = key0;
+        // Keep what is shown now, in case a new picture cannot be loaded.
+        var avPrev = null;
+        if (el.isConnected && avShown(el) && (el.classList.contains("av-img") || el.classList.contains("av-preset"))) {
+          avPrev = { nodes: Array.prototype.slice.call(el.childNodes), cls: el.className, bg: el.style.background };
+        }
         el.textContent = "";
         el.classList.remove("av-preset", "av-img", "av-initials");
         el.style.background = "";
@@ -165,8 +170,16 @@
               img.src = avImgCache[avatar];
               return;
             }
-            initials();
-            // Showed initials because the picture failed to load: allow a retry on the next render.
+            if (avPrev && img.parentNode === el) {
+              // Keep the avatar that was shown before instead of blinking to initials.
+              el.textContent = "";
+              el.className = avPrev.cls;
+              el.style.background = avPrev.bg;
+              avPrev.nodes.forEach(function (n) { el.appendChild(n); });
+            } else {
+              initials();
+            }
+            // The picture failed to load: allow a retry on the next render.
             el.__avKey = null;
           };
           el.appendChild(img);
