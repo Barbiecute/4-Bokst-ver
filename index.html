@@ -4688,6 +4688,20 @@
         gap: 0.3rem !important;
       }
     }
+    /* Bottom bar: only "Ge upp" (+ "Visa ord" in solo), centered */
+    .game-bottom-actions,
+    .container.in-game #game-screen > .game-bottom-actions,
+    html[data-preset] .container.in-game .game-bottom-actions {
+      display: flex !important; flex-wrap: wrap !important;
+      justify-content: center !important; align-items: center !important;
+      grid-template-columns: none !important; gap: 0.5rem !important;
+    }
+    .game-bottom-actions button,
+    html[data-preset] .container.in-game .game-bottom-actions button {
+      flex: 0 1 auto !important; width: min(100%, 220px) !important;
+      min-width: 0 !important; max-width: 280px !important; margin: 0 !important;
+    }
+    .game-bottom-actions button.hidden { display: none !important; }
   </style>
   <script>(function(){var r=document.documentElement;try{var raw=localStorage.getItem("4bokstaver_settings_v1");if(!raw)return;var s=JSON.parse(raw);if(!s||typeof s!=="object"||s.showSideTab!==true)return;r.setAttribute("data-side-tab","1");var q=s.sideTabSections;if(q&&typeof q==="object"){if(q.myGuesses===false)r.setAttribute("data-qd-hide-my","1");if(q.opponentGuesses===false)r.setAttribute("data-qd-hide-opp","1");if(q.alphabet===false)r.setAttribute("data-qd-hide-alpha","1");}}catch(e){}})();</script>
 </head>
@@ -4974,8 +4988,6 @@
 
       </div>
       <div class="btn-row game-bottom-actions">
-        <button class="btn-secondary" id="btn-new-game">Nytt spel</button>
-        <button class="btn-secondary" id="btn-switch-mode">Byt läge</button>
         <button class="btn-secondary" id="btn-reveal">Visa ord</button>
         <button class="btn-secondary btn-subtle-danger" id="btn-give-up">Ge upp</button>
       </div>
@@ -6997,7 +7009,7 @@
       gameStatus.className = "status warning";
       gameStatus.textContent = (mode === "twoplayer" ? "Hemligt ord: " : "Hemligt ord (datorn): ") + secret.toUpperCase();
     });
-    document.getElementById("btn-new-game").addEventListener("click", newGame);
+    document.getElementById("btn-new-game")?.addEventListener("click", newGame);
     // ===== Mot datorn: Övningsmatch (datorn gissar också ditt ord) – påverkar aldrig topplistan =====
     const botSetupScreen = document.getElementById("bot-setup-screen");
     const botSecretInput = document.getElementById("bot-secret-input");
@@ -7290,7 +7302,7 @@
       else startBotDuel();
     });
 
-    document.getElementById("btn-switch-mode").addEventListener("click", switchToModeMenu);
+    document.getElementById("btn-switch-mode")?.addEventListener("click", switchToModeMenu);
     // Turstatus överst visar bara vems tur det är; extratexten visas längst ner i spelvyn.
     (() => {
       const gst = document.getElementById("game-status");
