@@ -105,12 +105,21 @@
   </script>
 
   <script>
-    // ===== 48h turn timer helpers =====
+    // ===== Turn timer helpers (48h normal & 10 min Snabbmatch) =====
     (function () {
       function leftMs(deadlineIso) { const t = Date.parse(deadlineIso || ""); return isFinite(t) ? t - Date.now() : NaN; }
-      window.fmtTurnLeft = function (deadlineIso) {
+      window.isTimeoutReason = function (reason) {
+        return reason === "timeout_48h" || reason === "timeout_10m";
+      };
+      window.fmtTurnLeft = function (deadlineIso, timeControl) {
         const ms = leftMs(deadlineIso);
         if (!isFinite(ms)) return "";
+        if (timeControl === "blitz10") {
+          const clamped = Math.max(0, Math.ceil(ms / 1000));
+          const m = Math.floor(clamped / 60);
+          const s = clamped % 60;
+          return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+        }
         if (ms < 60000) return "< 1m kvar";
         const totalMin = Math.floor(ms / 60000);
         const h = Math.floor(totalMin / 60), m = totalMin % 60;
@@ -118,13 +127,20 @@
         if (h >= 1) return h + "h " + m + "m kvar";
         return m + "m kvar";
       };
-      window.turnUrgency = function (deadlineIso) {
+      window.turnUrgency = function (deadlineIso, timeControl) {
         const ms = leftMs(deadlineIso);
         if (!isFinite(ms)) return "";
+        if (timeControl === "blitz10") {
+          return ms < 60 * 1000 ? "urgent" : (ms < 2 * 60 * 1000 ? "warn" : "normal");
+        }
         return ms < 3 * 3600e3 ? "urgent" : (ms < 12 * 3600e3 ? "warn" : "normal");
       };
       // perspective: forfeitBy is "me" | "opponent"
-      window.timeoutText = function (forfeitBy, oppName) {
+      window.timeoutText = function (forfeitBy, oppName, _pts, finishedReason) {
+        if (finishedReason === "timeout_10m") {
+          if (forfeitBy === "me") return "Tiden gick ut (10 min)! " + (oppName || "Motspelaren") + " vann på tid (räknas i Glicko-2-ratingen).";
+          return "Tiden gick ut (10 min)! Du vann på tid mot " + (oppName || "Motspelaren") + " (räknas i Glicko-2-ratingen).";
+        }
         if (forfeitBy === "me") return "Du gissade inte inom 48 timmar – walkover, räknas som förlust i Glicko-2-ratingen.";
         return (oppName || "Motspelaren") + " gissade inte inom 48 timmar – du vann på walkover (vinst på topplistan).";
       };
@@ -171,24 +187,37 @@
           setTimeout(() => window.__sbReload(), 1200);
         }
       };
-      // Paint one countdown element: data-turn-deadline + optional data-prefix
+      // Paint one countdown element: data-turn-deadline + optional data-prefix + optional data-time-control
+      let lastExpiredSyncDeadline = "";
       window.paintTurnTimer = function (el) {
         const d = el.getAttribute("data-turn-deadline");
-        const txt = window.fmtTurnLeft(d);
+        const tc = el.getAttribute("data-time-control") || "normal";
+        const txt = window.fmtTurnLeft(d, tc);
         if (!txt) { el.classList.add("hidden"); return; }
-        el.classList.remove("hidden", "tt-normal", "tt-warn", "tt-urgent");
-        el.classList.add("tt-" + window.turnUrgency(d));
+        el.classList.remove("hidden", "tt-normal", "tt-warn", "tt-urgent", "tt-blitz");
+        el.classList.add("tt-" + window.turnUrgency(d, tc));
+        if (tc === "blitz10") el.classList.add("tt-blitz");
         const pre = el.getAttribute("data-prefix") || "";
-        el.textContent = (pre ? pre + " · " : "⏱ ") + txt;
+        const ico = tc === "blitz10" ? "⚡ " : "⏱ ";
+        el.textContent = (pre ? (tc === "blitz10" ? "⚡ " : "") + pre + " · " : ico) + txt;
       };
       setInterval(function () {
         document.querySelectorAll("[data-turn-deadline]").forEach(window.paintTurnTimer);
         const tb = document.getElementById("turn-timer");
         if (tb && !tb.classList.contains("hidden")) {
           const gs = document.getElementById("game-screen");
-          if ((typeof mode !== "undefined" && mode !== "online") || (gs && gs.classList.contains("hidden"))) tb.classList.add("hidden");
+          if ((typeof mode !== "undefined" && mode !== "online") || (gs && gs.classList.contains("hidden"))) {
+            tb.classList.add("hidden");
+          } else {
+            const d = tb.getAttribute("data-turn-deadline");
+            const ms = leftMs(d);
+            if (isFinite(ms) && ms <= 0 && d && d !== lastExpiredSyncDeadline) {
+              lastExpiredSyncDeadline = d;
+              if (typeof window.__mgSyncNow === "function") window.__mgSyncNow();
+            }
+          }
         }
-      }, 15000);
+      }, 1000);
     })();
   </script>
   <style>
@@ -3676,6 +3705,33 @@
     @keyframes ttPulse { 50% { box-shadow: 0 0 0 4px rgba(244, 63, 94, 0.18); } }
     @media (prefers-reduced-motion: reduce) { .turn-timer.tt-urgent.tt-mine { animation: none; } }
     .turn-timer { margin-left: auto; font-size: 0.78rem; }
+    .turn-timer.tt-blitz { font-size: 0.84rem; padding: 0.2rem 0.62rem; letter-spacing: 0.02em; }
+    .ag-timer.tt-blitz.tt-normal, .turn-timer.tt-blitz.tt-normal { background: rgba(245, 158, 11, 0.12); border-color: rgba(245, 158, 11, 0.45); color: #B45309; }
+    [data-theme="dark"] .ag-timer.tt-blitz.tt-normal, [data-theme="dark"] .turn-timer.tt-blitz.tt-normal { color: #FCD34D; }
+    .blitz-badge { display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.74rem; font-weight: 700; padding: 0.14rem 0.52rem; border-radius: 999px; background: rgba(245, 158, 11, 0.15); border: 1px solid rgba(245, 158, 11, 0.45); color: #B45309; white-space: nowrap; }
+    [data-theme="dark"] .blitz-badge { color: #FBBF24; }
+    .tc-toggle-wrap { margin-bottom: 0.85rem; }
+    .tc-toggle-lbl { font-size: 0.78rem; font-weight: 600; color: var(--text-muted); margin-bottom: 0.35rem; text-transform: uppercase; letter-spacing: 0.04em; }
+    .tc-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 0.45rem; }
+    .tc-opt { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.12rem; padding: 0.55rem 0.6rem; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface2); color: var(--text); font: inherit; cursor: pointer; transition: border-color 0.15s, background 0.15s, box-shadow 0.15s; text-align: center; }
+    .tc-opt strong { font-size: 0.88rem; font-weight: 700; }
+    .tc-opt span { font-size: 0.74rem; color: var(--text-muted); }
+    .tc-opt:hover { border-color: var(--accent); }
+    .tc-opt.active { border-color: var(--accent); background: var(--accent-soft, rgba(59, 130, 246, 0.14)); box-shadow: 0 0 0 2px rgba(59, 130, 246, 0.18); }
+    .tc-opt.active[data-tc="blitz10"] { border-color: #F59E0B; background: rgba(245, 158, 11, 0.15); box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.2); }
+    .tc-toggle-compact .tc-opt { flex-direction: row; gap: 0.3rem; padding: 0.42rem 0.55rem; }
+    .tc-toggle-compact .tc-opt strong { font-size: 0.82rem; }
+    .mm-choice-grid { display: flex; flex-direction: column; gap: 0.6rem; margin: 1rem 0 0.85rem; width: 100%; }
+    .mm-choice-btn { display: flex; align-items: center; gap: 0.75rem; width: 100%; padding: 0.85rem 1rem; border-radius: 14px; border: 1.5px solid var(--border); background: var(--surface2); color: var(--text); font: inherit; text-align: left; cursor: pointer; transition: transform 0.12s, border-color 0.15s, background 0.15s; }
+    .mm-choice-btn:hover { border-color: var(--accent); transform: translateY(-1px); }
+    .mm-choice-btn.mm-blitz { border-color: rgba(245, 158, 11, 0.55); background: linear-gradient(135deg, rgba(245, 158, 11, 0.14), rgba(236, 72, 153, 0.08)); }
+    .mm-choice-btn.mm-blitz:hover { border-color: #F59E0B; }
+    .mm-choice-ico { font-size: 1.45rem; line-height: 1; flex-shrink: 0; }
+    .mm-choice-txt { display: flex; flex-direction: column; gap: 0.12rem; min-width: 0; }
+    .mm-choice-txt strong { font-size: 0.98rem; font-weight: 700; }
+    .mm-choice-txt span { font-size: 0.8rem; color: var(--text-muted); }
+    .btn-challenge-blitz { background: linear-gradient(135deg, #F59E0B, #EA580C); color: #fff; border: none; border-radius: 12px; padding: 0.62rem 0.9rem; font: inherit; font-size: 0.88rem; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .btn-challenge-blitz:hover { filter: brightness(1.06); }
     .ag-timeout-note { margin-top: 0.45rem; font-size: 0.78rem; color: var(--text-muted); line-height: 1.35; }
     #guess-input.pretype-waiting { border-style: dashed; }
     .avatar-status.success { color: var(--success-text); font-weight: 700; }
@@ -4768,7 +4824,7 @@
               <button class="mode-sub-btn mode-random-btn" id="btn-random-match">
                 <span class="mode-sub-icon" aria-hidden="true"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg></span>
                 <span class="mode-sub-title">Slumpad utmaning</span>
-                <span class="mode-sub-desc">Möt någon som också letar match</span>
+                <span class="mode-sub-desc">Vanlig match eller Snabbmatch (10 min)</span>
               </button>
               <button class="mode-sub-btn" id="btn-friends-start">
                 <span class="mode-sub-icon" aria-hidden="true"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>
@@ -4807,6 +4863,19 @@
     <div id="online-screen" class="card hidden">
       <div class="status info" id="online-status">Skapa en lobby eller gå med i en kompis lobby.</div>
       <div id="online-actions">
+      <div class="tc-toggle-wrap">
+        <div class="tc-toggle-lbl">Matchtyp</div>
+        <div class="tc-toggle" id="online-tc-toggle" role="radiogroup" aria-label="Välj matchtyp">
+          <button type="button" class="tc-opt active" data-tc="normal" role="radio" aria-checked="true">
+            <strong>Vanlig match</strong>
+            <span>48 h per drag · Rankad</span>
+          </button>
+          <button type="button" class="tc-opt" data-tc="blitz10" role="radio" aria-checked="false">
+            <strong>⚡ Snabbmatch (10 min)</strong>
+            <span>10 min per drag · Rankad</span>
+          </button>
+        </div>
+      </div>
       <div class="btn-row" style="margin-bottom:1rem">
         <button class="btn-primary" id="btn-create-lobby">Skapa lobby</button>
       </div>
@@ -4818,6 +4887,7 @@
       </div>
       </div>
       <div id="lobby-info" class="hidden" style="margin-top:1rem; text-align:center">
+        <div style="margin-bottom:0.5rem"><span id="lobby-tc-badge" class="blitz-badge hidden">⚡ Snabbmatch · 10 min/drag</span></div>
         <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:0.5rem">Dela denna kod eller länk med din vän:</p>
         <div id="room-code-display" style="font-size:2rem; font-weight:700; letter-spacing:0.25em; color:#93c5fd"></div>
         <div class="btn-row" style="margin-top:0.75rem; justify-content:center; flex-wrap:wrap; gap:0.5rem">
@@ -5117,6 +5187,12 @@
       </div>
       <div class="fr-suggest" id="friends-suggest"></div>
       <div class="avatar-status" id="friends-status" role="status" aria-live="polite"></div>
+      <div class="tc-toggle-wrap" style="margin:0.35rem 0 0.6rem">
+        <div class="tc-toggle tc-toggle-compact" id="friends-tc-toggle" role="radiogroup" aria-label="Matchtyp vid utmaning">
+          <button type="button" class="tc-opt active" data-tc="normal" role="radio" aria-checked="true"><strong>Vanlig match</strong></button>
+          <button type="button" class="tc-opt" data-tc="blitz10" role="radio" aria-checked="false"><strong>⚡ Snabbmatch (10 min)</strong></button>
+        </div>
+      </div>
       <div class="prof-sec-title">Dina vänner</div>
       <div class="fr-list" id="friends-list"></div>
     </div>
@@ -5143,14 +5219,37 @@
     </div>
   </div>
 
-  <!-- Slumpad utmaning: väntar -->
+  <!-- Slumpad utmaning: välj matchtyp & väntar -->
   <div class="sb-overlay hidden" id="mm-overlay" role="dialog" aria-modal="true" aria-labelledby="mm-title">
     <div class="sb-modal social-modal mm-modal">
-      <div class="mm-pulse" aria-hidden="true"><span></span><span></span><span class="mm-core"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg></span></div>
-      <div class="mm-title" id="mm-title">Slumpad utmaning</div>
-      <p class="mm-text" id="mm-text">Letar efter en motståndare som också tryckt på Slumpad utmaning…</p>
-      <p class="mm-sub" id="mm-sub"></p>
-      <button type="button" class="btn-secondary" id="btn-mm-cancel">Avbryt</button>
+      <div id="mm-choose-view">
+        <div class="mm-title" id="mm-title">Slumpad utmaning</div>
+        <p class="mm-text">Välj vilken typ av slumpad match du vill spela. Båda räknas i rankingen.</p>
+        <div class="mm-choice-grid">
+          <button type="button" class="mm-choice-btn" id="btn-mm-normal">
+            <span class="mm-choice-ico" aria-hidden="true">🎲</span>
+            <span class="mm-choice-txt">
+              <strong>Vanlig match</strong>
+              <span>48 timmar per drag · Rankad</span>
+            </span>
+          </button>
+          <button type="button" class="mm-choice-btn mm-blitz" id="btn-mm-blitz10">
+            <span class="mm-choice-ico" aria-hidden="true">⚡</span>
+            <span class="mm-choice-txt">
+              <strong>Snabbmatch (10 min)</strong>
+              <span>10 minuter per drag · Rankad</span>
+            </span>
+          </button>
+        </div>
+        <button type="button" class="btn-secondary" id="btn-mm-choose-cancel">Avbryt</button>
+      </div>
+      <div id="mm-wait-view" class="hidden">
+        <div class="mm-pulse" aria-hidden="true"><span></span><span></span><span class="mm-core"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg></span></div>
+        <div class="mm-title" id="mm-wait-title">Slumpad utmaning</div>
+        <p class="mm-text" id="mm-text">Letar efter en motståndare som också letar match…</p>
+        <p class="mm-sub" id="mm-sub"></p>
+        <button type="button" class="btn-secondary" id="btn-mm-cancel">Avbryt</button>
+      </div>
     </div>
   </div>
   <div class="mm-toast hidden" id="mm-toast" role="status" aria-live="polite"></div>
@@ -5386,6 +5485,7 @@
       </div>
       <div class="prof-actions" id="prof-actions">
         <button type="button" class="btn-challenge" id="btn-prof-challenge">⚔️ Utmana</button>
+        <button type="button" class="btn-challenge-blitz" id="btn-prof-challenge-blitz">⚡ Snabbmatch (10 min)</button>
         <button type="button" class="btn-secondary btn-prof-friend hidden" id="btn-prof-friend">+ Vän</button>
       </div>
       <div class="prof-stats" id="prof-stats"></div>
@@ -6962,7 +7062,21 @@
       }
       showOnlineScreen();
     });
-    document.getElementById("btn-create-lobby").addEventListener("click", () => startOnlineAsHost());
+    let selectedOnlineTimeControl = "normal";
+    const onlineTcToggle = document.getElementById("online-tc-toggle");
+    if (onlineTcToggle) {
+      onlineTcToggle.addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-tc]");
+        if (!btn) return;
+        selectedOnlineTimeControl = btn.getAttribute("data-tc") === "blitz10" ? "blitz10" : "normal";
+        onlineTcToggle.querySelectorAll("[data-tc]").forEach((b) => {
+          const active = b === btn;
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-checked", active ? "true" : "false");
+        });
+      });
+    }
+    document.getElementById("btn-create-lobby").addEventListener("click", () => startOnlineAsHost({ timeControl: selectedOnlineTimeControl }));
     document.getElementById("btn-copy-code").addEventListener("click", () => {
       if (currentRoomCode) copyText(currentRoomCode, "Koden är kopierad!");
     });
@@ -7535,12 +7649,12 @@
         if (resWord && !resWord.textContent) resWord.textContent = "Ordet: " + String(word).toUpperCase();
       };
 
-      window.__sbSendChallenge = function (toSlug, roomCode) {
+      window.__sbSendChallenge = function (toSlug, roomCode, timeControl) {
         if (!playerName || !toSlug || !roomCode) return;
         fetch(API, {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ action: "challenge", fromName: playerName, toSlug: toSlug, roomCode: roomCode }),
+          body: JSON.stringify({ action: "challenge", fromName: playerName, toSlug: toSlug, roomCode: roomCode, timeControl: timeControl === "blitz10" ? "blitz10" : "normal" }),
           keepalive: true
         }).catch(() => {});
       };
@@ -8114,7 +8228,7 @@
           closeProfileModal();
           sbOverlay.classList.add("hidden");
           if (typeof showOnlineScreen === "function") showOnlineScreen();
-          if (typeof startOnlineAsHost === "function") startOnlineAsHost({ challengeTarget: target });
+          if (typeof startOnlineAsHost === "function") startOnlineAsHost({ challengeTarget: target, timeControl: "normal" });
         };
         if (!playerName) {
           closeProfileModal();
@@ -8123,6 +8237,25 @@
           launch();
         }
       });
+      const btnProfChallengeBlitz = document.getElementById("btn-prof-challenge-blitz");
+      if (btnProfChallengeBlitz) {
+        btnProfChallengeBlitz.addEventListener("click", () => {
+          if (!currentProfilePlayer) return;
+          const target = { slug: currentProfilePlayer.slug, name: currentProfilePlayer.name };
+          const launch = () => {
+            closeProfileModal();
+            sbOverlay.classList.add("hidden");
+            if (typeof showOnlineScreen === "function") showOnlineScreen();
+            if (typeof startOnlineAsHost === "function") startOnlineAsHost({ challengeTarget: target, timeControl: "blitz10" });
+          };
+          if (!playerName) {
+            closeProfileModal();
+            openNamePrompt(false, (saved) => { if (saved && playerName) launch(); });
+          } else {
+            launch();
+          }
+        });
+      }
 
       // ----- Incoming Challenge Polling & Banner -----
       const notifiedChallengeIds = new Set();
@@ -8166,7 +8299,7 @@
         chTitle.textContent = "";
         chTitle.appendChild(makeAvatar({ slug: ch.fromSlug, name: ch.fromName }, "av-sm ch-av"));
         chTitle.appendChild(document.createTextNode(" " + ch.fromName + " utmanar dig!"));
-        chSub.textContent = "Rumskod: " + ch.roomCode;
+        chSub.textContent = (ch.timeControl === "blitz10" ? "⚡ Snabbmatch (10 min) · " : "") + "Rumskod: " + ch.roomCode;
         chBanner.classList.remove("hidden");
         if (typeof window.__turnNotifSetChallenges === "function") window.__turnNotifSetChallenges(1);
         if (isNew && !notifiedChallengeIds.has(ch.id)) {
@@ -8716,14 +8849,29 @@
         if (currentUser && playerName) { cb(); return; }
         openNamePrompt(false, (saved) => { if (saved && currentUser) cb(); });
       }
-      window.__challengePlayer = (t) => launchChallenge(t);
-      function launchChallenge(target) {
+      let selectedFriendsTimeControl = "normal";
+      const friendsTcToggle = document.getElementById("friends-tc-toggle");
+      if (friendsTcToggle) {
+        friendsTcToggle.addEventListener("click", (e) => {
+          const btn = e.target.closest("[data-tc]");
+          if (!btn) return;
+          selectedFriendsTimeControl = btn.getAttribute("data-tc") === "blitz10" ? "blitz10" : "normal";
+          friendsTcToggle.querySelectorAll("[data-tc]").forEach((b) => {
+            const active = b === btn;
+            b.classList.toggle("active", active);
+            b.setAttribute("aria-checked", active ? "true" : "false");
+          });
+        });
+      }
+      window.__challengePlayer = (t, tc) => launchChallenge(t, tc);
+      function launchChallenge(target, timeControl) {
+        const tc = timeControl === "blitz10" ? "blitz10" : "normal";
         const go = () => {
           closeProfileModal();
           sbOverlay.classList.add("hidden");
           document.getElementById("friends-overlay").classList.add("hidden");
           if (typeof showOnlineScreen === "function") showOnlineScreen();
-          if (typeof startOnlineAsHost === "function") startOnlineAsHost({ challengeTarget: target });
+          if (typeof startOnlineAsHost === "function") startOnlineAsHost({ challengeTarget: target, timeControl: tc });
         };
         requireLogin(go);
       }
@@ -8773,7 +8921,7 @@
         friends.forEach((f) => {
           if (f.avatar !== undefined) rememberAvatar(f.slug, f.avatar);
           const ch = document.createElement("button"); ch.type = "button"; ch.className = "btn-primary fr-challenge"; ch.textContent = "⚔️ Utmana";
-          ch.addEventListener("click", () => launchChallenge({ slug: f.slug, name: f.name }));
+          ch.addEventListener("click", () => launchChallenge({ slug: f.slug, name: f.name }, selectedFriendsTimeControl));
           const rm = document.createElement("button"); rm.type = "button"; rm.className = "ag-arch-btn fr-remove"; rm.textContent = "×";
           rm.title = "Ta bort " + f.name + " som vän"; rm.setAttribute("aria-label", rm.title);
           rm.addEventListener("click", () => removeFriend(f.slug, f.name));
@@ -8895,46 +9043,79 @@
       document.getElementById("btn-email-close").addEventListener("click", () => emOverlay.classList.add("hidden"));
       emOverlay.addEventListener("click", (e) => { if (e.target === emOverlay) emOverlay.classList.add("hidden"); });
 
-      // --- Slumpad utmaning ---
+      // --- Slumpad utmaning (Vanlig match & Snabbmatch 10 min) ---
       const mmOverlay = document.getElementById("mm-overlay");
+      const mmChooseView = document.getElementById("mm-choose-view");
+      const mmWaitView = document.getElementById("mm-wait-view");
+      const mmWaitTitle = document.getElementById("mm-wait-title");
+      const mmText = document.getElementById("mm-text");
       const mmSub = document.getElementById("mm-sub");
       let mmTimer = null;
+      let mmActiveMode = "normal";
       function mmToast(t) {
         const el = document.getElementById("mm-toast");
         el.textContent = t; el.classList.remove("hidden");
         clearTimeout(el._t); el._t = setTimeout(() => el.classList.add("hidden"), 4000);
       }
       function mmStop() { if (mmTimer) { clearInterval(mmTimer); mmTimer = null; } }
+      function mmShowChoose() {
+        mmStop();
+        mmChooseView.classList.remove("hidden");
+        mmWaitView.classList.add("hidden");
+        mmOverlay.classList.remove("hidden");
+      }
+      function mmShowWait(tc) {
+        mmActiveMode = tc === "blitz10" ? "blitz10" : "normal";
+        const isBlitz = mmActiveMode === "blitz10";
+        if (mmWaitTitle) mmWaitTitle.textContent = isBlitz ? "⚡ Snabbmatch (10 min)" : "🎲 Vanlig match";
+        if (mmText) mmText.textContent = isBlitz
+          ? "Letar efter en motståndare som också valt Snabbmatch (10 min)…"
+          : "Letar efter en motståndare som också valt Vanlig match…";
+        mmChooseView.classList.add("hidden");
+        mmWaitView.classList.remove("hidden");
+        mmOverlay.classList.remove("hidden");
+      }
       function mmMatched(d) {
         mmStop();
         mmOverlay.classList.add("hidden");
-        mmToast("🎲 Slumpad match hittad mot " + (d.opponentName || "en motståndare") + "!");
+        const isBlitz = d && d.timeControl === "blitz10";
+        mmToast((isBlitz ? "⚡ Snabbmatch (10 min) hittad mot " : "🎲 Slumpad match hittad mot ") + (d.opponentName || "en motståndare") + "!");
         if (typeof window.__mgOpen === "function") window.__mgOpen(d.roomCode);
       }
       async function mmPoll() {
         try {
-          const d = await apiJSON("/api/matchmaking");
+          const d = await apiJSON("/api/matchmaking?mode=" + encodeURIComponent(mmActiveMode));
           if (d.status === "matched") return mmMatched(d);
           if (d.status === "idle") { mmStop(); mmOverlay.classList.add("hidden"); return; }
           mmSub.textContent = d.waitingCount > 0 ? (d.waitingCount + " till letar just nu") : "Du står först i kön – vi parar ihop er direkt när någon dyker upp.";
         } catch (e) {}
       }
-      async function startRandomMatch() {
-        const btn = document.getElementById("btn-random-match");
-        btn.disabled = true;
+      async function startRandomMatch(timeControl) {
+        const tc = timeControl === "blitz10" ? "blitz10" : "normal";
+        const btnN = document.getElementById("btn-mm-normal");
+        const btnB = document.getElementById("btn-mm-blitz10");
+        if (btnN) btnN.disabled = true;
+        if (btnB) btnB.disabled = true;
         try {
-          const d = await apiJSON("/api/matchmaking", { action: "join" });
+          const d = await apiJSON("/api/matchmaking", { action: "join", timeControl: tc });
           if (d.status === "matched") mmMatched(d);
           else {
             mmSub.textContent = "Du står först i kön – vi parar ihop er direkt när någon dyker upp.";
-            mmOverlay.classList.remove("hidden");
+            mmShowWait(tc);
             mmStop();
             mmTimer = setInterval(mmPoll, 3000);
           }
         } catch (e) { mmToast(e.message); }
-        btn.disabled = false;
+        if (btnN) btnN.disabled = false;
+        if (btnB) btnB.disabled = false;
       }
-      document.getElementById("btn-random-match").addEventListener("click", () => requireLogin(startRandomMatch));
+      document.getElementById("btn-random-match").addEventListener("click", () => requireLogin(mmShowChoose));
+      document.getElementById("btn-mm-normal").addEventListener("click", () => startRandomMatch("normal"));
+      document.getElementById("btn-mm-blitz10").addEventListener("click", () => startRandomMatch("blitz10"));
+      document.getElementById("btn-mm-choose-cancel").addEventListener("click", () => mmOverlay.classList.add("hidden"));
+      mmOverlay.addEventListener("click", (e) => {
+        if (e.target === mmOverlay && !mmChooseView.classList.contains("hidden")) mmOverlay.classList.add("hidden");
+      });
       document.getElementById("btn-mm-cancel").addEventListener("click", async () => {
         mmStop();
         mmOverlay.classList.add("hidden");
@@ -9509,11 +9690,21 @@
           mTxt.className = "ag-meta-txt";
           mTxt.textContent = (g.myGuesses > 0 || g.oppGuesses > 0) ? (g.myGuesses + "–" + g.oppGuesses + " giss.") : ("Kod: " + g.roomCode);
           meta.appendChild(mTxt);
+          if (g.timeControl === "blitz10") {
+            const bb = document.createElement("span");
+            bb.className = "blitz-badge";
+            bb.textContent = "⚡ 10 min";
+            bb.title = "Snabbmatch – 10 minuter per drag";
+            meta.appendChild(bb);
+          }
           if (g.status === "playing" && g.turnDeadlineAt) {
             const tt = document.createElement("span");
             tt.className = "ag-timer";
             tt.setAttribute("data-turn-deadline", g.turnDeadlineAt);
-            tt.title = "Tid kvar innan den som ska gissa automatiskt ger upp (48 h per drag)";
+            tt.setAttribute("data-time-control", g.timeControl || "normal");
+            tt.title = g.timeControl === "blitz10"
+              ? "Snabbmatch: tid kvar innan den som ska gissa förlorar på tid (10 min per drag)"
+              : "Tid kvar innan den som ska gissa automatiskt ger upp (48 h per drag)";
             paintTurnTimer(tt);
             meta.appendChild(tt);
           }
@@ -9550,11 +9741,17 @@
           sc.textContent = (g.mySolved ? g.myGuesses : "–") + "–" + (g.oppSolved ? g.oppGuesses : "–");
           sc.title = "Dina gissningar – motspelarens gissningar";
           meta.appendChild(sc);
+          if (g.timeControl === "blitz10") {
+            const bb = document.createElement("span");
+            bb.className = "blitz-badge";
+            bb.textContent = "⚡ 10 min";
+            meta.appendChild(bb);
+          }
           if (g.matchId) meta.appendChild(window.ratingBadge(g.matchId, g.opponentSlug));
-          if (g.finishedReason === "timeout_48h") {
+          if (window.isTimeoutReason && window.isTimeoutReason(g.finishedReason)) {
             const tn = document.createElement("div");
             tn.className = "ag-timeout-note";
-            tn.textContent = "⏱ " + timeoutText(g.forfeitBy, g.opponentName, scored ? scored.a.total : null);
+            tn.textContent = "⏱ " + timeoutText(g.forfeitBy, g.opponentName, scored ? scored.a.total : null, g.finishedReason);
             li.dataset.timeout = "1";
             setTimeout(() => li.appendChild(tn), 0);
           }
@@ -9887,8 +10084,8 @@
         const when = document.createElement("div"); when.className = "mlog-when";
         let dt = "";
         try { dt = new Date(g.updatedAt || g.createdAt).toLocaleString("sv-SE", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }); } catch (e) {}
-        const ff = g.finishedReason === "timeout_48h"
-          ? timeoutText(g.forfeitBy || (meGU ? "me" : "opponent"), oppName, scored ? scored.a.total : null)
+        const ff = (window.isTimeoutReason && window.isTimeoutReason(g.finishedReason))
+          ? timeoutText(g.forfeitBy || (meGU ? "me" : "opponent"), oppName, scored ? scored.a.total : null, g.finishedReason)
           : (meGU ? "Du gav upp – " + oppName + " vann på walkover." : (oppGU ? oppName + " gav upp – du vann på walkover." : ""));
         when.textContent = [dt, ff].filter(Boolean).join(" · ");
         if (ff) when.classList.add("mlog-forfeit");
@@ -10024,7 +10221,7 @@
             gameStatus.className = oc === "win" ? "status success" : (oc === "draw" ? "status info" : "status warning");
             gameStatus.textContent = (oc === "win" ? "Du vann mot " : (oc === "draw" ? "Oavgjort mot " : "Matchen mot ")) +
               opp + (oc === "loss" ? " är slut." : "!") + " Poäng: +" + scored.a.total + " p.";
-            if (g.finishedReason === "timeout_48h") gameStatus.textContent = "⏱ " + timeoutText(g.forfeitBy, opp, scored.a.total);
+            if (window.isTimeoutReason && window.isTimeoutReason(g.finishedReason)) gameStatus.textContent = "⏱ " + timeoutText(g.forfeitBy, opp, scored.a.total, g.finishedReason);
           }
         } else if (g.me.solved) {
           setGuessControlsLocked(true);
@@ -10057,12 +10254,18 @@
         if (!g || g.status !== "playing" || !g.turnDeadlineAt) {
           el.classList.add("hidden");
           el.removeAttribute("data-turn-deadline");
+          el.removeAttribute("data-time-control");
           return;
         }
         const oppFirst = String((g.opponent && g.opponent.name) || "Motspelaren").trim().split(/\s+/)[0];
         const mine = !!g.isMyTurn;
+        const tc = g.timeControl === "blitz10" ? "blitz10" : "normal";
         el.setAttribute("data-prefix", mine ? "Din tur" : svPossessive(oppFirst) + " tur");
         el.setAttribute("data-turn-deadline", g.turnDeadlineAt);
+        el.setAttribute("data-time-control", tc);
+        el.title = tc === "blitz10"
+          ? "Snabbmatch: den som inte gissar inom 10 minuter förlorar automatiskt på tid"
+          : "Den som inte gissar inom 48 timmar ger automatiskt upp matchen";
         el.classList.toggle("tt-mine", mine);
         paintTurnTimer(el);
       }
@@ -10282,7 +10485,7 @@
             gameStatus.className = oc === "win" ? "status success" : (oc === "draw" ? "status info" : "status warning");
             gameStatus.textContent = (oc === "win" ? "Du vann mot " : (oc === "draw" ? "Oavgjort mot " : "Matchen mot ")) +
               opponentName + (oc === "loss" ? " är slut." : "!") + " Poäng: +" + scored.a.total + " p.";
-            if (g.finishedReason === "timeout_48h") gameStatus.textContent = "⏱ " + timeoutText(g.forfeitBy, opponentName, scored.a.total);
+            if (window.isTimeoutReason && window.isTimeoutReason(g.finishedReason)) gameStatus.textContent = "⏱ " + timeoutText(g.forfeitBy, opponentName, scored.a.total, g.finishedReason);
           }
           if (!shownFinishedMatches.has(g.matchId)) {
             shownFinishedMatches.add(g.matchId);
@@ -10395,6 +10598,7 @@
         const code = randomRoomCode();
         const mid = "m-" + code + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
         const target = (opts && opts.challengeTarget) || null;
+        const timeControl = (opts && opts.timeControl === "blitz10") ? "blitz10" : "normal";
         pendingChallengeTarget = target;
         currentRoomCode = code;
         currentMatchId = mid;
@@ -10414,6 +10618,7 @@
               hostName: myName,
               invitedSlug: target ? target.slug : null,
               invitedName: target ? target.name : null,
+              timeControl: timeControl,
             }),
           });
           const data = await res.json();
@@ -10426,6 +10631,8 @@
           startServerGamePoll();
 
           document.getElementById("room-code-display").textContent = code;
+          const lobbyTcBadge = document.getElementById("lobby-tc-badge");
+          if (lobbyTcBadge) lobbyTcBadge.classList.toggle("hidden", timeControl !== "blitz10");
           document.getElementById("lobby-info").classList.remove("hidden");
           setOnlineActionsVisible(false);
           const copyBtn = document.getElementById("btn-copy-link");
@@ -10433,7 +10640,7 @@
             setOnlineStatus("Utmaning skickad till " + target.name + "!", "success");
             document.getElementById("lobby-wait").textContent = "Välj gärna ditt hemliga ord redan nu, eller spela en annan match medan du väntar!";
             if (copyBtn) copyBtn.textContent = "📋 Kopiera utmaningslänk";
-            if (typeof window.__sbSendChallenge === "function") window.__sbSendChallenge(target.slug, code);
+            if (typeof window.__sbSendChallenge === "function") window.__sbSendChallenge(target.slug, code, timeControl);
           } else {
             setOnlineStatus("Match skapad! Dela koden eller länken, eller välj ditt ord direkt.", "info");
             document.getElementById("lobby-wait").textContent = "Din vän kan gå med när som helst.";
@@ -10589,6 +10796,7 @@
 
       // Expose hooks for existing game buttons & flows
       window.__mgCreate = createServerGame;
+      window.__mgSyncNow = function () { if (mode === "online" && activeServerRoom) syncActiveServerGame(true); };
       window.__mgJoin = joinServerGame;
       window.__mgOpen = openServerGame;
       window.__mgSubmitSecret = submitServerSecret;

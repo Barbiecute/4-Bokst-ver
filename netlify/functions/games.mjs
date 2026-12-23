@@ -9,8 +9,19 @@ import { getAvatarsFor } from "./_avatar.mjs";
 const STORE = { name: "games", consistency: "strong" };
 const MAX_NAME = 24;
 const MAX_AGE_MS = 14 * 24 * 60 * 60 * 1000;
-// A player who doesn't guess within 48h of their turn starting automatically forfeits the match.
+// A player who doesn't guess within their turn window automatically forfeits the match.
+// Normal matches: 48h per turn. Snabbmatch ("blitz10"): 10 min per turn.
 export const TURN_TIMEOUT_MS = 48 * 60 * 60 * 1000;
+export const BLITZ_TURN_TIMEOUT_MS = 10 * 60 * 1000;
+
+export function cleanTimeControl(raw) {
+  return raw === "blitz10" ? "blitz10" : "normal";
+}
+export function gameTurnTimeoutMs(game) {
+  if (game && game.timeControl === "blitz10") return BLITZ_TURN_TIMEOUT_MS;
+  if (game && Number.isFinite(game.turnTimeLimitMs) && game.turnTimeLimitMs > 0) return game.turnTimeLimitMs;
+  return TURN_TIMEOUT_MS;
+}
 
 // When the current turn started. Older live matches (before this field existed) fall back to
 // updatedAt / createdAt, which is the time of the last move – never "epoch", so no insta-forfeit.
@@ -23,24 +34,38 @@ export function turnStartMs(game) {
   return NaN;
 }
 export function turnTiming(game, nowMs = Date.now()) {
-  if (!game || game.status !== "playing") return { turnDeadlineAt: null, turnRemainingMs: null };
+  const timeControl = cleanTimeControl(game && game.timeControl);
+  const turnTimeLimitMs = gameTurnTimeoutMs(game);
+  if (!game || game.status !== "playing") {
+    return { timeControl, turnTimeLimitMs, turnDeadlineAt: null, turnDeadline: null, turnRemainingMs: null };
+  }
   const start = turnStartMs(game);
-  if (!isFinite(start)) return { turnDeadlineAt: null, turnRemainingMs: null };
-  const deadline = start + TURN_TIMEOUT_MS;
-  return { turnDeadlineAt: new Date(deadline).toISOString(), turnRemainingMs: Math.max(0, Math.floor(deadline - nowMs)) };
+  if (!isFinite(start)) {
+    return { timeControl, turnTimeLimitMs, turnDeadlineAt: null, turnDeadline: null, turnRemainingMs: null };
+  }
+  const deadline = Number.isFinite(game.turnDeadline) ? game.turnDeadline : (start + turnTimeLimitMs);
+  return {
+    timeControl,
+    turnTimeLimitMs,
+    turnDeadlineAt: new Date(deadline).toISOString(),
+    turnDeadline: deadline,
+    turnRemainingMs: Math.max(0, Math.floor(deadline - nowMs)),
+  };
 }
-// Idempotent: mutates + returns true only on the transition playing -> finished (timeout_48h).
+// Idempotent: mutates + returns true only on the transition playing -> finished (timeout_48h | timeout_10m).
 // Callers persist the game and call recordFinishedMatch() (idempotent per matchId).
 export function applyTurnTimeoutIfExpired(game, nowMs = Date.now()) {
   if (!game || game.status !== "playing") return false;
   const start = turnStartMs(game);
-  if (!isFinite(start) || nowMs - start < TURN_TIMEOUT_MS) return false;
+  const limitMs = gameTurnTimeoutMs(game);
+  const deadline = Number.isFinite(game.turnDeadline) ? game.turnDeadline : (isFinite(start) ? start + limitMs : NaN);
+  if (!isFinite(deadline) || nowMs < deadline) return false;
   const stalledRole = game.turn === "guest" ? "guest" : "host";
   if (!game[stalledRole]) return false;
   game[stalledRole].gaveUp = true;
   game.status = "finished";
   game.forfeitBy = stalledRole;
-  game.finishedReason = "timeout_48h";
+  game.finishedReason = cleanTimeControl(game.timeControl) === "blitz10" ? "timeout_10m" : "timeout_48h";
   game.finishedAt = new Date(nowMs).toISOString();
   game.updatedAt = game.finishedAt;
   return true;
@@ -372,6 +397,7 @@ async function recordFinishedMatch(game) {
       playerA: { slug: host.slug, name: host.name || host.slug, guesses: guessesA, solved: solvedA, gaveUp: gaveUpA, points: scored.a.total, outcome: scored.a.outcome, breakdown: scored.a },
       playerB: { slug: guest.slug, name: guest.name || guest.slug, guesses: guessesB, solved: solvedB, gaveUp: gaveUpB, points: scored.b.total, outcome: scored.b.outcome, breakdown: scored.b },
       autoRecorded: true,
+      timeControl: cleanTimeControl(game.timeControl),
       // Compact word log (for "Matchlogg" history + future anti-collusion checks, e.g. repeated 4-4 on guess 1–2)
       secretWordA: host.secret ? String(host.secret).toUpperCase() : null,
       secretWordB: guest.secret ? String(guest.secret).toUpperCase() : null,
@@ -489,10 +515,14 @@ export default async (req) => {
           return json({ ok: false, error: "Du kan inte spela mot dig själv." }, 400);
         }
         const matchId = String(body.matchId || ("m-" + roomCode + "-" + Date.now().toString(36))).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 80);
+        const timeControl = cleanTimeControl(body.timeControl);
+        const turnTimeLimitMs = timeControl === "blitz10" ? BLITZ_TURN_TIMEOUT_MS : TURN_TIMEOUT_MS;
 
         const game = {
           roomCode,
           matchId,
+          timeControl,
+          turnTimeLimitMs,
           createdAt: now,
           updatedAt: now,
           status: invitedSlug ? "setup" : "waiting_guest",
@@ -576,6 +606,7 @@ export default async (req) => {
           game.status = "playing";
           game.turn = "host";
           game.turnStartedAt = now;
+          game.turnDeadline = Date.parse(now) + gameTurnTimeoutMs(game);
         } else if (game.guest && game.guest.slug) {
           game.status = "setup";
         }
@@ -615,8 +646,13 @@ export default async (req) => {
           // Opponent already finished -> keep turn on me so I can finish guessing
           game.turn = role;
         }
-        if (game.status === "playing") game.turnStartedAt = now;
-        else game.finishedAt = now;
+        if (game.status === "playing") {
+          game.turnStartedAt = now;
+          game.turnDeadline = Date.parse(now) + gameTurnTimeoutMs(game);
+        } else {
+          game.finishedAt = now;
+          game.turnDeadline = null;
+        }
         game.updatedAt = now;
         await store.setJSON(key, game);
         if (game.status === "finished") await recordFinishedMatch(game);
