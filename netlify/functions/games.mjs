@@ -206,6 +206,65 @@ async function listLiveMatches(store) {
     };
   });
 }
+// ----- Spectator chat for Live matches ("Åskådarchatt") -------------------------------------
+// Stored in its OWN blob "live-chat/<roomCode>" in the games store, never inside games/<roomCode>.
+// That way spectator messages can never contend with or overwrite game moves, the players' private
+// match chat (g.chat) or pair chat, and the two chats can never leak into each other.
+const LIVE_CHAT_PREFIX = "live-chat/";
+export const SPECTATOR_CHAT_MAX_LEN = 500; // same limit as the players' match chat
+export const SPECTATOR_CHAT_MAX_MESSAGES = 100;
+
+function cleanSpectatorMessage(m) {
+  if (!m || typeof m !== "object" || typeof m.text !== "string") return null;
+  return {
+    id: m.id || null,
+    fromSlug: m.fromSlug || null,
+    fromName: m.fromName || null,
+    avatar: typeof m.avatar === "string" ? m.avatar : null,
+    text: m.text,
+    at: m.at || null,
+  };
+}
+async function loadSpectatorChat(store, roomCode) {
+  try {
+    const doc = await store.get(LIVE_CHAT_PREFIX + roomCode, { type: "json" });
+    const list = doc && Array.isArray(doc.messages) ? doc.messages : [];
+    return list.map(cleanSpectatorMessage).filter(Boolean).slice(-SPECTATOR_CHAT_MAX_MESSAGES);
+  } catch (e) {
+    console.error("spectator chat load failed", e);
+    return [];
+  }
+}
+function cleanSpectatorChatText(raw) {
+  let text = typeof raw === "string" ? raw : "";
+  text = text.normalize("NFC").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/g, "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
+  return [...text].slice(0, SPECTATOR_CHAT_MAX_LEN).join("").trim();
+}
+// POST { action: "spectator_chat", roomCode, text } – caller identity comes ONLY from the session cookie.
+async function handleSpectatorChatPost(store, body, sessionUser, now) {
+  const roomCode = cleanRoomCode(body && body.roomCode);
+  if (roomCode.length < 4) return json({ ok: false, error: "Ogiltig rumskod." }, 400);
+  const game = await store.get("games/" + roomCode, { type: "json" }).catch(() => null);
+  if (!game || !isLiveGame(game)) return json({ ok: false, error: "Den här matchen är inte en live-match." }, 404);
+  // Allowed while the match is played AND after it has finished, so spectators can react to the result.
+  const text = cleanSpectatorChatText(body && body.text);
+  if (!text) return json({ ok: false, error: "Skriv ett meddelande." }, 400);
+  const avatar = await getAvatarsFor([sessionUser.slug]).then((a) => a[sessionUser.slug] || null).catch(() => null);
+  const message = {
+    id: Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7),
+    fromSlug: sessionUser.slug,
+    fromName: sessionUser.name,
+    avatar,
+    text,
+    at: now,
+  };
+  const key = LIVE_CHAT_PREFIX + roomCode;
+  const existing = await loadSpectatorChat(store, roomCode);
+  const messages = existing.concat([message]).slice(-SPECTATOR_CHAT_MAX_MESSAGES);
+  await store.setJSON(key, { roomCode, messages, updatedAt: now });
+  return json({ ok: true, message, spectatorChat: messages, serverTime: new Date().toISOString() });
+}
+
 async function handlePublicLiveGet(store, url) {
   const action = url.searchParams.get("action");
   const spectateRoom = url.searchParams.get("spectate");
@@ -222,7 +281,9 @@ async function handlePublicLiveGet(store, url) {
     if (game.status === "playing") await enforceTurnTimeout(store, game);
     if (game.status === "finished") await syncLiveIndex(store, game);
     const av = await getAvatarsFor([game.host && game.host.slug, game.guest && game.guest.slug]).catch(() => ({}));
-    return json({ ok: true, match: spectatorView(game, av), serverTime: new Date().toISOString() });
+    // Public read: anyone (also logged-out visitors) may read the spectator chat of a Live match.
+    const spectatorChat = await loadSpectatorChat(store, room);
+    return json({ ok: true, match: spectatorView(game, av), spectatorChat, serverTime: new Date().toISOString() });
   }
   return null;
 }
@@ -670,6 +731,10 @@ export default async (req) => {
     }
 
     try {
+      // Spectator chat: any logged-in user may write, also people who are not players in the match.
+      // Handled before the "Du är inte med i denna match" check and never touches games/<roomCode>.
+      if (action === "spectator_chat") return await handleSpectatorChatPost(store, body, sessionUser, now);
+
       if (action === "create") {
         const roomCode = cleanRoomCode(body.roomCode);
         const hostName = sessionUser.name;
