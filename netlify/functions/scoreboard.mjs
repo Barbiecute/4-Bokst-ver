@@ -411,6 +411,7 @@ export default async (req) => {
         const record = {
           matchId,
           createdAt: now,
+          timeControl: body && body.timeControl === "blitz10" ? "blitz10" : "normal",
           playerA: {
             slug: slugA,
             name: finalNameA,
@@ -454,12 +455,14 @@ export default async (req) => {
           return json({ ok: false, error: "Du kan inte utmana dig själv." }, 400);
         }
         const id = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
+        const timeControl = body && body.timeControl === "blitz10" ? "blitz10" : "normal";
         const ch = {
           id,
           fromName,
           fromSlug,
           toSlug,
           roomCode,
+          timeControl,
           createdAt: now,
           expiresAt: new Date(Date.now() + CHALLENGE_TTL_MS).toISOString(),
         };
