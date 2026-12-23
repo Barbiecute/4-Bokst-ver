@@ -2,6 +2,7 @@ import { getStore } from "@netlify/blobs";
 import { getSessionUser, isAccountProtected } from "./_auth.mjs";
 import { getAllAvatars } from "./_avatar.mjs";
 import { sendChallengeEmail } from "./_notifications.mjs";
+import { withMatchLock, isMatchLockBusyError, MATCH_LOCK_BUSY_MSG } from "./_matchlock.mjs";
 import { canonicalPairKey, withPairLock, findOngoingMatchForPair, setActivePairRef, createAcceptedPairMatch } from "./_pairs.mjs";
 import { newPlayer, rateMatch, outcomeScore, isProvisional } from "./_glicko2.mjs";
 
@@ -680,10 +681,14 @@ export default async (req) => {
               }
               const exTc = ex.timeControl === "blitz10" ? "blitz10" : "normal";
               if (exTc === timeControl) {
-                await store.delete(pending.key).catch(() => {});
                 if (pending.legacy && ex.roomCode) {
+                  // Per-match lock around the read-modify-write of the existing legacy room.
+                  // The pending challenge is only removed once the lock is held, so a busy lock
+                  // (409) leaves both the challenge and the room untouched.
+                  const legacyOut = await withMatchLock(gamesStore, ex.roomCode, async () => {
                   const lg = await gamesStore.get("games/" + ex.roomCode, { type: "json" }).catch(() => null);
                   if (lg && lg.status !== "finished") {
+                    await store.delete(pending.key).catch(() => {});
                     lg.guest = {
                       slug: fromSlug,
                       name: fromName,
@@ -702,7 +707,11 @@ export default async (req) => {
                     await setActivePairRef(gamesStore, lg);
                     return { ok: true, status: "accepted", acceptedMutual: true, roomCode: lg.roomCode, matchId: lg.matchId, timeControl: exTc, isLive: lg.isLive === true, unranked: lg.unranked === true };
                   }
+                  return null;
+                  });
+                  if (legacyOut) return legacyOut;
                 }
+                await store.delete(pending.key).catch(() => {});
                 const newGame = await createAcceptedPairMatch(gamesStore, {
                   hostSlug: ex.fromSlug,
                   hostName: ex.fromName || ex.fromSlug,
@@ -752,6 +761,7 @@ export default async (req) => {
           return json(result);
         } catch (e) {
           if (e && e.code === "PAIR_LOCK_BUSY") return json({ ok: false, error: e.message }, 409);
+          if (isMatchLockBusyError(e)) return json({ ok: false, code: "MATCH_LOCK_BUSY", error: MATCH_LOCK_BUSY_MSG }, 409);
           throw e;
         }
       }
@@ -814,10 +824,14 @@ export default async (req) => {
                 },
               };
             }
-            await store.delete(chKey).catch(() => {});
             if (freshCh.roomCode) {
+              // Per-match lock around the read-modify-write of the existing legacy room.
+              // The challenge is only removed once the lock is held, so a busy lock (409)
+              // leaves both the challenge and the room untouched.
+              const legacyOut = await withMatchLock(gamesStore, freshCh.roomCode, async () => {
               const lg = await gamesStore.get("games/" + freshCh.roomCode, { type: "json" }).catch(() => null);
               if (lg && lg.status !== "finished") {
+                await store.delete(chKey).catch(() => {});
                 lg.guest = {
                   slug: meSlug,
                   name: meName,
@@ -836,7 +850,11 @@ export default async (req) => {
                 await setActivePairRef(gamesStore, lg);
                 return { status: 200, body: { ok: true, status: "accepted", roomCode: lg.roomCode, matchId: lg.matchId, timeControl: lg.timeControl, isLive: lg.isLive === true, unranked: lg.unranked === true } };
               }
+              return null;
+              });
+              if (legacyOut) return legacyOut;
             }
+            await store.delete(chKey).catch(() => {});
             const newGame = await createAcceptedPairMatch(gamesStore, {
               hostSlug: freshCh.fromSlug,
               hostName: freshCh.fromName || freshCh.fromSlug,
@@ -852,6 +870,7 @@ export default async (req) => {
           return json(out.body, out.status);
         } catch (e) {
           if (e && e.code === "PAIR_LOCK_BUSY") return json({ ok: false, error: e.message }, 409);
+          if (isMatchLockBusyError(e)) return json({ ok: false, code: "MATCH_LOCK_BUSY", error: MATCH_LOCK_BUSY_MSG }, 409);
           throw e;
         }
       }
