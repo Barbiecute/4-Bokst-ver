@@ -5236,7 +5236,9 @@
       html[data-text-size] .spec-lists .guess-tile {
         width: clamp(17px, calc(15vw - 33px), 25px);
         height: clamp(20px, calc(16.5vw - 36px), 28px);
-        font-size: clamp(0.66rem, calc(0.29vw + 0.3px), 0.86rem);
+        /* Bokstäverna följer rutans bredd (som krymper med skärmen) i stället för att
+           fastna på minsta storleken. Fast pixelstorlek så textstorleken inte spränger rutan. */
+        font-size: clamp(11px, calc(3.7vw - 0.7px), 13.8px);
         border-radius: 6px;
         flex: 0 0 auto;
       }
@@ -5273,6 +5275,17 @@
       html[data-text-size="xlarge"] .spec-lists .guess-tile { width: 32px; height: 35px; font-size: 1rem; }
       html .spec-lists .guess-word-tiles,
       html[data-text-size] .spec-lists .guess-word-tiles { flex: 0 0 auto; }
+    }
+    /* Surfplattor med "Tydligare poängtext": raden får brytas i vanliga fall, men i de
+       smala Live-korten hamnade poängen då under rutorna. Håll den på samma rad och gör
+       bokstavsrutorna något mindre så att rutor och poäng får plats bredvid varandra. */
+    @media (min-width: 641px) and (max-width: 959px) {
+      html[data-plain-score="1"] .spec-lists .history-item { flex-wrap: nowrap; }
+      html[data-plain-score="1"] .spec-lists .guess-tile,
+      html[data-plain-score="1"][data-text-size] .spec-lists .guess-tile { width: 28px; height: 31px; font-size: 0.95rem; }
+      html[data-plain-score="1"] .spec-lists .guess-word-tiles { gap: 3px; }
+      html[data-plain-score="1"] .spec-lists .history-item .score,
+      html[data-plain-score="1"][data-text-size] .spec-lists .history-item .score { padding-left: 0.4rem; padding-right: 0.4rem; min-width: 0; }
     }
     @media (max-width: 640px) {
       .spec-player .av { width: 28px; height: 28px; }
