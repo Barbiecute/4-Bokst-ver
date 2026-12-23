@@ -9574,8 +9574,10 @@
             scratchExtra: scratchRows.slice(1).map((row) => row.inputs.map((i) => i.value || "")),
             locksExtra: scratchRows.slice(1).map((row) => row.locked.slice()),
             appliedGuesses: appliedGuesses.slice(),
+            owner: slugOf(getMyName()) || undefined,
           };
           localStorage.setItem(NOTES_PREFIX + loadedNotesKey, JSON.stringify(data));
+          try { mdSaveKladd(loadedNotesKey); } catch (e) {}
           return true;
         } catch (e) {}
         return false;
@@ -9594,7 +9596,10 @@
             if (raw) {
               const d = JSON.parse(raw);
               if (d && typeof d === "object") {
-                (d.eliminated || []).forEach((ch) => {
+              // Notes written by another account on a shared device: never show that account's Kladd here.
+              const meSlug = slugOf(getMyName());
+              const foreignNotes = !!(d.owner && meSlug && d.owner !== meSlug);
+              (d.eliminated || []).forEach((ch) => {
                   eliminated.add(ch);
                   const b = letterGrid.querySelector(`[data-letter="${ch}"]`);
                   if (b) b.classList.add("eliminated");
@@ -9610,19 +9615,19 @@
                     if (b) b.classList.add("maybe");
                   }
                 });
-                if (Array.isArray(d.scratch)) {
+                if (!foreignNotes && Array.isArray(d.scratch)) {
                   d.scratch.forEach((v, i) => { if (scratchInputs[i]) scratchInputs[i].value = v || ""; });
                 }
                 if (Array.isArray(d.appliedGuesses)) appliedGuesses = d.appliedGuesses.map(String);
-                if (Array.isArray(d.locks)) {
+                if (!foreignNotes && Array.isArray(d.locks)) {
                   d.locks.forEach((lk, i) => setScratchLock(i, !!lk));
                 }
-                if (Array.isArray(d.scratchExtra)) {
+                if (!foreignNotes && Array.isArray(d.scratchExtra)) {
                   d.scratchExtra.forEach((vals, k) => {
                     if (Array.isArray(vals)) vals.forEach((v, i) => { const row = scratchRows[k + 1]; if (row && row.inputs[i]) row.inputs[i].value = v || ""; });
                   });
                 }
-                if (Array.isArray(d.locksExtra)) {
+                if (!foreignNotes && Array.isArray(d.locksExtra)) {
                   d.locksExtra.forEach((lks, k) => {
                     if (Array.isArray(lks)) lks.forEach((lk, i) => setScratchRowLock(k + 1, i, !!lk));
                   });
@@ -9633,6 +9638,7 @@
             }
           } catch (e) {}
         }
+        try { mdRestoreKladd(roomCode); } catch (e) {}
         // Replay every landed guess not yet auto-marked (other device/tab, interrupted reveal, legacy notes
         // without appliedGuesses). markLettersFromGuess never overrides red/green; 0-0 letters are always red.
         if (Array.isArray(fallbackGuesses)) applyPendingGuesses(fallbackGuesses, loadedNotesKey ? roomCode : null);
@@ -9678,16 +9684,129 @@
       function saveDraftFor(g, value) {
         const k = draftKeyFor(g);
         if (!k) return;
+        const v = String(value || "").trim();
         try {
-          const v = String(value || "").trim();
           if (v && g.status !== "finished") localStorage.setItem(k, v); else localStorage.removeItem(k);
         } catch (e) {}
+        try { mdSaveGuess(notesKeyFor(g), (g.status !== "finished") ? v : ""); } catch (e) {}
       }
       function readDraftFor(g) {
         const k = draftKeyFor(g);
         if (!k) return "";
+        // The dedicated per-account store wins when it knows this match's guess box (it is also updated by "Använd ord").
+        try { const e = mdEntry(notesKeyFor(g)); if (e && typeof e.guess === "string") return e.guess; } catch (e) {}
         try { return localStorage.getItem(k) || ""; } catch (e) { return ""; }
       }
+
+      // ----- Dedicated match drafts: 4bokstaver_match_drafts_v1 -----
+      // One map in localStorage, keyed "<playerSlug>::<roomCode>__<matchId>", holding the guess box text and
+      // all 1-4 Kladd rows (letters + locks) of that match for that account. Survives switching matches,
+      // going to the start page, tabbing out, reloads and logging out + in again (logout never clears it).
+      // Another account on the same device has its own keys and never sees these drafts.
+      const MATCH_DRAFTS_KEY = "4bokstaver_match_drafts_v1";
+      const MATCH_DRAFTS_MAX = 50;
+      function mdReadAll() {
+        try {
+          const d = JSON.parse(localStorage.getItem(MATCH_DRAFTS_KEY) || "{}");
+          return d && typeof d === "object" && !Array.isArray(d) ? d : {};
+        } catch (e) { return {}; }
+      }
+      function mdWriteAll(all) {
+        try {
+          const keys = Object.keys(all);
+          if (keys.length > MATCH_DRAFTS_MAX) {
+            keys.sort((a, b) => ((all[b] && all[b].t) || 0) - ((all[a] && all[a].t) || 0));
+            keys.slice(MATCH_DRAFTS_MAX).forEach((k) => { delete all[k]; });
+          }
+          localStorage.setItem(MATCH_DRAFTS_KEY, JSON.stringify(all));
+        } catch (e) {}
+      }
+      function mdKey(nk) {
+        const me = slugOf(getMyName());
+        return nk && me ? me + "::" + nk : null;
+      }
+      function mdEntry(nk) {
+        const k = mdKey(nk);
+        if (!k) return null;
+        const e = mdReadAll()[k];
+        return e && typeof e === "object" ? e : null;
+      }
+      function mdUpdate(nk, patch) {
+        const k = mdKey(nk);
+        if (!k) return;
+        const all = mdReadAll();
+        const e = (all[k] && typeof all[k] === "object") ? all[k] : {};
+        Object.assign(e, patch, { t: Date.now() });
+        const emptyKladd = !(e.scratch || []).some(Boolean) && !(e.locks || []).some(Boolean) &&
+          !(e.scratchExtra || []).some((r) => Array.isArray(r) && r.some(Boolean)) &&
+          !(e.locksExtra || []).some((r) => Array.isArray(r) && r.some(Boolean));
+        if (!e.guess && emptyKladd) delete all[k]; else all[k] = e;
+        mdWriteAll(all);
+      }
+      function mdKladdSnapshot() {
+        return {
+          scratch: scratchInputs.map((i) => i.value || ""),
+          locks: scratchLocked.slice(),
+          scratchExtra: scratchRows.slice(1).map((row) => row.inputs.map((i) => i.value || "")),
+          locksExtra: scratchRows.slice(1).map((row) => row.locked.slice()),
+        };
+      }
+      // Only save what is on screen for the match that is actually loaded.
+      function mdLoadedKeyIsCurrent() {
+        return mode === "online" && !!activeServerRoom && !!activeServerState &&
+          activeServerState.roomCode === activeServerRoom && !!loadedNotesKey &&
+          notesKeyFor(activeServerState) === loadedNotesKey;
+      }
+      function mdSaveKladd(nk) {
+        if (!nk || nk !== loadedNotesKey || !mdLoadedKeyIsCurrent()) return;
+        mdUpdate(nk, mdKladdSnapshot());
+      }
+      function mdSaveGuess(nk, value) {
+        if (!nk) return;
+        mdUpdate(nk, { guess: String(value || "").trim().slice(0, 4) });
+      }
+      function mdRestoreKladd(nk) {
+        if (!nk) return;
+        const e = mdEntry(nk);
+        if (!e || !Array.isArray(e.scratch)) return;
+        scratchRows.forEach((row, r) => row.inputs.forEach((_, i) => setScratchRowLock(r, i, false)));
+        e.scratch.forEach((v, i) => { if (scratchInputs[i]) scratchInputs[i].value = v || ""; });
+        if (Array.isArray(e.locks)) e.locks.forEach((lk, i) => setScratchLock(i, !!lk));
+        if (Array.isArray(e.scratchExtra)) {
+          e.scratchExtra.forEach((vals, k) => {
+            if (Array.isArray(vals)) vals.forEach((v, i) => { const row = scratchRows[k + 1]; if (row && row.inputs[i]) row.inputs[i].value = v || ""; });
+          });
+        }
+        if (Array.isArray(e.locksExtra)) {
+          e.locksExtra.forEach((lks, k) => {
+            if (Array.isArray(lks)) lks.forEach((lk, i) => setScratchRowLock(k + 1, i, !!lk));
+          });
+        }
+        updateScratchActions();
+      }
+      // Save the guess box of the match on screen (also catches programmatic changes such as "Använd ord").
+      function mdSaveCurrentGuess() {
+        if (!mdLoadedKeyIsCurrent()) return;
+        const g = activeServerState;
+        if (g.status === "finished" || (g.me && (g.me.solved || g.me.gaveUp))) return;
+        if (guessInput.disabled) return;
+        saveDraftFor(g, guessInput.value);
+      }
+      function mdFlush() {
+        if (!mdLoadedKeyIsCurrent()) return;
+        try { saveGameNotes(activeServerRoom); } catch (e) {}
+        mdSaveCurrentGuess();
+      }
+      window.addEventListener("pagehide", mdFlush);
+      window.addEventListener("beforeunload", mdFlush);
+      document.addEventListener("visibilitychange", () => { if (document.hidden) mdFlush(); });
+      // "Använd ord" copies a Kladd row into the guess box without an input event: remember it too.
+      [btnScratchUse].concat(scratchRows.map((row) => row.useBtn)).forEach((b) => {
+        if (b) b.addEventListener("click", () => setTimeout(mdSaveCurrentGuess, 0));
+      });
+      scratchRows.forEach((row) => row.inputs.forEach((inp) => inp.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") setTimeout(mdSaveCurrentGuess, 0);
+      })));
       guessInput.addEventListener("input", () => {
         if (mode === "online" && activeServerState && activeServerState.roomCode === activeServerRoom) saveDraftFor(activeServerState, guessInput.value);
       });
@@ -9702,6 +9821,7 @@
         if (targetRoom !== activeServerRoom) setTurnBarTimer(null);
         if (activeServerRoom && activeServerRoom !== targetRoom) {
           try { saveGameNotes(activeServerRoom); } catch (e) {}
+          try { mdSaveKladd(loadedNotesKey); } catch (e) {}
         }
         if (targetRoom !== activeServerRoom) {
           // Clear transient UI of the room we are leaving (reveal, draft, drawer, relay)
@@ -10332,6 +10452,12 @@
               const k = localStorage.key(i);
               if (k && (k === NOTES_PREFIX + roomCode || k.indexOf(NOTES_PREFIX + roomCode + "__") === 0)) localStorage.removeItem(k);
             }
+            const mdAll = mdReadAll();
+            Object.keys(mdAll).forEach((k) => {
+              const nk = k.slice(k.indexOf("::") + 2);
+              if (k.indexOf("::") > 0 && (nk === roomCode || nk.indexOf(roomCode + "__") === 0)) delete mdAll[k];
+            });
+            localStorage.setItem(MATCH_DRAFTS_KEY, JSON.stringify(mdAll));
           } catch (e) {}
           await loadActiveGamesList();
         } catch (e) {}
@@ -10426,14 +10552,13 @@
         }
         const prevRoom = activeServerRoom;
         const enteringMatch = prevRoom !== g.roomCode || currentMatchId !== g.matchId || mode !== "online";
+        if (enteringMatch) { try { mdSaveCurrentGuess(); } catch (e) {} }
         if (enteringMatch) guessInput.value = "";
         if (g.status === "finished") saveDraftFor(g, "");
-        else if (enteringMatch && g.status === "playing" && g.me && !g.me.solved && !g.me.gaveUp) {
-          // Restore this match's prepared guess once it is shown (never on background polls, so live typing is safe)
-          const room = g.roomCode, mid = g.matchId, draft = readDraftFor(g);
-          if (draft) setTimeout(() => {
-            if (activeServerRoom === room && currentMatchId === mid && mode === "online" && !guessInput.value) guessInput.value = draft;
-          }, 0);
+        let pendingDraftRestore = "";
+        if (enteringMatch && g.status !== "finished" && g.status !== "waiting_guest" && g.status !== "setup" && g.me && !g.me.solved && !g.me.gaveUp) {
+          // Restore this match's prepared guess (never on background polls, so live typing is safe)
+          pendingDraftRestore = readDraftFor(g);
         }
         const prevMyGuessLen = (activeServerState && activeServerState.roomCode === g.roomCode && activeServerState.me)
           ? (activeServerState.me.guesses || []).length : -1;
@@ -10673,6 +10798,8 @@
           gameStatus.textContent = svPossessive(opponentName) + " tur att gissa";
           setLiveStatus("Väntar på " + opponentName + "…", "online-wait");
         }
+
+        if (pendingDraftRestore && !guessInput.disabled && !guessInput.value) guessInput.value = pendingDraftRestore;
 
         renderActiveGamesUI();
       }
