@@ -7340,25 +7340,10 @@
       }
       sync();
     })();
-    // Fråga innan 4BOK lämnar en pågående match (Ron Burgundy, #1).
-    function brandHomeNeedsConfirm() {
-      if (!gameScreen || gameScreen.classList.contains("hidden")) return false;
-      if (gameOver) return false;
-      if (mode === "bot-duel" && typeof bot !== "undefined" && bot.ended) return false;
-      if (mode === "online" && (matchFinalized || iGaveUp)) return false;
-      return true;
-    }
-    function brandHomeConfirmText() {
-      const base = "Du har en pågående match. Vill du gå tillbaka till startsidan?";
-      if (mode === "online" && typeof window.__mgIsActive === "function" && window.__mgIsActive()) {
-        return "Du har en pågående onlinematch. Den sparas på servern och du kan fortsätta den senare under Pågående matcher.\n\n" + base;
-      }
-      return base;
-    }
     const brandHomeBtn = document.getElementById("btn-brand-home");
     if (brandHomeBtn) {
       brandHomeBtn.addEventListener("click", () => {
-        if (brandHomeNeedsConfirm() && !window.confirm(brandHomeConfirmText())) return;
+        // 4BOK går direkt till startsidan utan bekräftelse; onlinematcher ligger kvar på servern.
         if (typeof window.__qdClose === "function") window.__qdClose();
         if (botSetupScreen) botSetupScreen.classList.add("hidden");
         switchToModeMenu();
