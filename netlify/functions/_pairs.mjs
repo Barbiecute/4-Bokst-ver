@@ -216,11 +216,49 @@ export async function clearActivePairRef(gamesStore, game) {
   } catch (e) {}
 }
 
+function randomRoomCodeCandidate() {
+  let c = "";
+  const rnd = crypto.getRandomValues(new Uint8Array(6));
+  for (const b of rnd) c += CODE_CHARS[b % CODE_CHARS.length];
+  return c;
+}
+
+/**
+ * Atomically create a NEW match room at games/<roomCode>. Uses a conditional write
+ * (onlyIfNew: true) so an existing room can never be overwritten, even if two creates
+ * for the same roomCode race each other. Returns true if the room was created, false if
+ * a room already exists at that code (the existing room is left completely untouched).
+ */
+export async function createRoomIfAbsent(gamesStore, roomCode, game) {
+  const res = await gamesStore.setJSON("games/" + roomCode, game, { onlyIfNew: true });
+  // @netlify/blobs returns { modified: false } when the conditional write did not apply.
+  return !(res && res.modified === false);
+}
+
+const ROOM_CODE_ATTEMPTS = 20;
+
+/**
+ * Create a new match room under a fresh server-generated random roomCode.
+ * buildGame(roomCode) must return the game object (with roomCode set). On collision the
+ * conditional write fails and we retry with a new random code; an existing room is never
+ * overwritten. Throws if no free code was found within ROOM_CODE_ATTEMPTS attempts.
+ */
+export async function createRoomWithGeneratedCode(gamesStore, buildGame) {
+  for (let i = 0; i < ROOM_CODE_ATTEMPTS; i++) {
+    const roomCode = randomRoomCodeCandidate();
+    const game = buildGame(roomCode);
+    if (await createRoomIfAbsent(gamesStore, roomCode, game)) return game;
+  }
+  const err = new Error("Kunde inte skapa rumskod.");
+  err.code = "ROOM_CODE_EXHAUSTED";
+  throw err;
+}
+
+// Kept for backward compatibility: returns a random code that is currently free (best effort;
+// the actual room write must still use createRoomIfAbsent / createRoomWithGeneratedCode).
 export async function generateUniqueRoomCode(gamesStore) {
-  for (let i = 0; i < 20; i++) {
-    let c = "";
-    const rnd = crypto.getRandomValues(new Uint8Array(6));
-    for (const b of rnd) c += CODE_CHARS[b % CODE_CHARS.length];
+  for (let i = 0; i < ROOM_CODE_ATTEMPTS; i++) {
+    const c = randomRoomCodeCandidate();
     const exists = await gamesStore.get("games/" + c, { type: "json" }).catch(() => null);
     if (!exists) return c;
   }
@@ -235,12 +273,11 @@ export async function createAcceptedPairMatch(gamesStore, { hostSlug, hostName, 
   const tc = timeControl === "blitz10" ? "blitz10" : "normal";
   const live = tc === "blitz10" && isLive === true;
   const turnTimeLimitMs = tc === "blitz10" ? BLITZ_TIMEOUT_MS : NORMAL_TIMEOUT_MS;
-  const roomCode = await generateUniqueRoomCode(gamesStore);
-  const matchId = "m-" + roomCode + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
-  const game = {
+  const matchIdFor = (roomCode) => "m-" + roomCode + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
+  const buildGame = (roomCode) => ({
     isLive: live,
     roomCode,
-    matchId,
+    matchId: matchIdFor(roomCode),
     timeControl: tc,
     turnTimeLimitMs,
     createdAt: now,
@@ -250,8 +287,11 @@ export async function createAcceptedPairMatch(gamesStore, { hostSlug, hostName, 
     chat: [],
     host: { slug: hostSlug, name: hostName, joined: true, secret: null, guesses: [], solved: false, gaveUp: false, archived: false },
     guest: { slug: guestSlug, name: guestName, joined: true, secret: null, guesses: [], solved: false, gaveUp: false, archived: false },
-  };
-  await gamesStore.setJSON("games/" + roomCode, game);
+  });
+  // Atomic create: never overwrites an existing room; retries with a new random code on collision.
+  const game = await createRoomWithGeneratedCode(gamesStore, buildGame);
+  const roomCode = game.roomCode;
+  const matchId = game.matchId;
   if (live) {
     await gamesStore.setJSON("live-index/" + roomCode, {
       roomCode,

@@ -2,7 +2,7 @@ import { getStore } from "@netlify/blobs";
 import { getSessionUser } from "./_auth.mjs";
 import { sendChallengeEmail } from "./_notifications.mjs";
 import { TURN_TIMEOUT_MS, BLITZ_TURN_TIMEOUT_MS, cleanTimeControl } from "./games.mjs";
-import { withPairLock, findOngoingMatchForPair, setActivePairRef } from "./_pairs.mjs";
+import { withPairLock, findOngoingMatchForPair, setActivePairRef, createRoomWithGeneratedCode } from "./_pairs.mjs";
 
 // Random matchmaking ("Slumpad utmaning") with separate queues per time control:
 //   queue/<slug>          -> normal (48h/turn) queue { slug, name, joinedAt, timeControl: "normal" }
@@ -11,7 +11,6 @@ import { withPairLock, findOngoingMatchForPair, setActivePairRef } from "./_pair
 //   matched/<slug>        -> { roomCode, opponentName, timeControl, isLive, createdAt } (consumed by next GET)
 const MM_STORE = { name: "matchmaking", consistency: "strong" };
 const STALE_MS = 15 * 60 * 1000;
-const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
@@ -54,17 +53,6 @@ async function pruneMatched(store) {
     const v = await store.get(k, { type: "json" }).catch(() => null);
     if (!v || !(Date.parse(v.createdAt || "") >= cutoff)) await store.delete(k).catch(() => {});
   }
-}
-
-async function newRoomCode(games) {
-  for (let i = 0; i < 20; i++) {
-    let c = "";
-    const rnd = crypto.getRandomValues(new Uint8Array(6));
-    for (const b of rnd) c += CODE_CHARS[b % CODE_CHARS.length];
-    const exists = await games.get("games/" + c, { type: "json" }).catch(() => null);
-    if (!exists) return c;
-  }
-  throw new Error("no room code");
 }
 
 const player = (slug, name) => ({ slug, name, joined: true, secret: null, guesses: [], solved: false, gaveUp: false, archived: false });
@@ -161,9 +149,8 @@ export default async (req) => {
               if (!stillQueued || stillQueued.slug !== other.slug) return null;
               await store.delete(myPrefix + other.slug);
               await store.delete(myPrefix + me.slug).catch(() => {});
-              const roomCode = await newRoomCode(games);
               const now = new Date().toISOString();
-              const game = {
+              const buildGame = (roomCode) => ({
                 roomCode,
                 matchId: "m-" + roomCode + "-" + Date.now().toString(36),
                 timeControl,
@@ -177,8 +164,11 @@ export default async (req) => {
                 isLive,
                 host: player(other.slug, other.name),
                 guest: player(me.slug, me.name),
-              };
-              await games.setJSON("games/" + roomCode, game);
+              });
+              // Atomic create with a server-generated code: never overwrites an existing room,
+              // retries with a new random code on collision.
+              const game = await createRoomWithGeneratedCode(games, buildGame);
+              const roomCode = game.roomCode;
               await setActivePairRef(games, game);
               await store.setJSON("matched/" + other.slug, { roomCode, opponentName: me.name, timeControl, isLive, createdAt: now });
               return { roomCode, opponentName: other.name, timeControl, isLive, otherSlug: other.slug };

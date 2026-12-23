@@ -2,7 +2,7 @@ import { getStore } from "@netlify/blobs";
 import { getSessionUser, isAccountProtected } from "./_auth.mjs";
 import { calculateMatchPoints } from "./scoreboard.mjs";
 import { getAvatarsFor } from "./_avatar.mjs";
-import { withPairLock, findOngoingMatchForPair, setActivePairRef, clearActivePairRef, isUnansweredInvite } from "./_pairs.mjs";
+import { withPairLock, findOngoingMatchForPair, setActivePairRef, clearActivePairRef, isUnansweredInvite, createRoomIfAbsent } from "./_pairs.mjs";
 
 // Wordfeud-style server-persisted simultaneous online games for 4 Bokstäver.
 // Stored in Netlify Blobs store "games" (consistency: "strong") under key games/<roomCode>.
@@ -96,6 +96,16 @@ async function syncLiveIndex(store, game) {
     }
   } catch (e) { console.error("live index sync failed", e); }
 }
+// Create a brand-new room without ever overwriting an existing one (atomic onlyIfNew write).
+// Returns false if a room already exists at roomCode. On success the live index is synced as usual.
+async function createGameRoom(store, roomCode, game) {
+  const created = await createRoomIfAbsent(store, roomCode, game);
+  if (created) await syncLiveIndex(store, game);
+  return created;
+}
+
+const ROOM_EXISTS_ERROR = "Rumskoden används redan av en annan match. Försök skapa matchen igen.";
+
 async function saveGame(store, key, game) {
   await store.setJSON(key, game);
   await syncLiveIndex(store, game);
@@ -928,17 +938,20 @@ export default async (req) => {
                   game: await gameViewForPlayer(store, existing, hostSlug),
                 };
               }
-              await saveGame(store, "games/" + roomCode, game);
+              const created = await createGameRoom(store, roomCode, game);
+              if (!created) return { ok: false, error: ROOM_EXISTS_ERROR, roomExists: true, status: 409 };
               await setActivePairRef(store, game);
               return { ok: true, game: await gameViewForPlayer(store, game, hostSlug) };
             });
+            if (out && out.status === 409) return json({ ok: false, error: out.error, roomExists: true }, 409);
             return json(out);
           } catch (e) {
             if (e && e.code === "PAIR_LOCK_BUSY") return json({ ok: false, error: e.message }, 409);
             throw e;
           }
         }
-        await saveGame(store, "games/" + roomCode, game);
+        const created = await createGameRoom(store, roomCode, game);
+        if (!created) return json({ ok: false, error: ROOM_EXISTS_ERROR, roomExists: true }, 409);
         return json({ ok: true, game: await gameViewForPlayer(store, game, hostSlug) });
       }
 
