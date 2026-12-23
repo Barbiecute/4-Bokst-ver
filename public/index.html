@@ -5262,7 +5262,7 @@
     .dice-intro-stage {
       position: relative;
       width: min(300px, 78vw);
-      aspect-ratio: 520 / 256;
+      aspect-ratio: 640 / 305;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -5283,9 +5283,10 @@
     }
     .dice-intro-piece {
       position: absolute;
-      top: 0;
+      inset: 0;
+      width: 100%;
       height: 100%;
-      width: auto;
+      object-fit: contain;
       pointer-events: none;
       will-change: transform, opacity;
     }
@@ -5293,21 +5294,20 @@
       filter: drop-shadow(0 4px 10px rgba(15, 23, 42, 0.22));
     }
     .dice-intro-4 {
-      left: 0;
-      transform: translate3d(-120px, 10px, 0) rotate(-26deg) scale(0.84);
+      transform-origin: 33% 52%;
+      transform: translate3d(-120px, 10px, 0) rotate(-22deg) scale(0.86);
       opacity: 0;
       animation: diceIntroLeft 0.56s cubic-bezier(0.22, 1.28, 0.36, 1) 0.06s forwards;
     }
     .dice-intro-b {
-      right: 0;
-      transform: translate3d(120px, -10px, 0) rotate(26deg) scale(0.84);
+      transform-origin: 67% 48%;
+      transform: translate3d(120px, -10px, 0) rotate(22deg) scale(0.86);
       opacity: 0;
       animation: diceIntroRight 0.56s cubic-bezier(0.22, 1.28, 0.36, 1) 0.06s forwards;
     }
     .dice-intro-star {
-      left: 50%;
-      top: 0;
-      transform: translateX(-50%) scale(0.1) rotate(-28deg);
+      transform-origin: 50% 48%;
+      transform: scale(0.1) rotate(-24deg);
       opacity: 0;
       animation: diceIntroBurst 0.46s cubic-bezier(0.2, 1.55, 0.38, 1) 0.38s forwards;
     }
@@ -5334,9 +5334,9 @@
       100% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); opacity: 1; }
     }
     @keyframes diceIntroBurst {
-      0%   { transform: translateX(-50%) scale(0.1) rotate(-28deg); opacity: 0; }
-      55%  { transform: translateX(-50%) scale(1.18) rotate(8deg); opacity: 1; }
-      100% { transform: translateX(-50%) scale(1) rotate(0deg); opacity: 1; }
+      0%   { transform: scale(0.1) rotate(-24deg); opacity: 0; }
+      55%  { transform: scale(1.15) rotate(6deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
     }
     @keyframes diceIntroGlow {
       0%   { transform: translate(-50%, -50%) scale(0.3); opacity: 0; }
@@ -5354,7 +5354,7 @@
         transform: none !important;
       }
       .dice-intro-star {
-        transform: translateX(-50%) !important;
+        transform: none !important;
       }
       .dice-intro-glow { display: none !important; }
       .dice-intro { transition: opacity 0.22s ease; }
@@ -5367,9 +5367,9 @@
   <div class="dice-intro" id="dice-intro" role="presentation" aria-hidden="true">
     <div class="dice-intro-stage">
       <div class="dice-intro-glow"></div>
-      <img class="dice-intro-piece dice-intro-4" src="/assets/die-4.svg" alt="" decoding="async" onerror="this.style.display='none'">
-      <img class="dice-intro-piece dice-intro-b" src="/assets/die-b.svg" alt="" decoding="async" onerror="this.style.display='none'">
-      <img class="dice-intro-piece dice-intro-star" src="/assets/starburst.svg" alt="" decoding="async" onerror="this.style.display='none'">
+      <img class="dice-intro-piece dice-intro-4" src="/assets/die-4-v2.webp" alt="" decoding="async" onerror="this.style.display='none'">
+      <img class="dice-intro-piece dice-intro-b" src="/assets/die-b-v2.webp" alt="" decoding="async" onerror="this.style.display='none'">
+      <img class="dice-intro-piece dice-intro-star" src="/assets/starburst-v2.webp" alt="" decoding="async" onerror="this.style.display='none'">
     </div>
     <div class="dice-intro-wordmark">4 Bokstäver</div>
   </div>
@@ -5421,7 +5421,7 @@
   <div class="container">
     <header>
       <button type="button" class="brand-lockup brand-home-btn" id="btn-brand-home" aria-label="4 Bokstäver – gå till startsidan" title="Gå till startsidan">
-        <img class="brand-dice-logo" src="/assets/logo-dice.svg" alt="4 Bokstäver" width="110" height="54" decoding="async" onerror="document.documentElement.setAttribute('data-brand-logo','tiles')">
+        <img class="brand-dice-logo" src="/assets/logo-dice-v2.webp" alt="4 Bokstäver" width="113" height="54" decoding="async" onerror="document.documentElement.setAttribute('data-brand-logo','tiles')">
         <span class="brand-tiles" aria-hidden="true">
           <span class="brand-tile t1">4</span>
           <span class="brand-tile t2">B</span>
