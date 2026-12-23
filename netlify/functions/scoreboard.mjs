@@ -2,6 +2,7 @@ import { getStore } from "@netlify/blobs";
 import { getSessionUser, isAccountProtected } from "./_auth.mjs";
 import { getAllAvatars } from "./_avatar.mjs";
 import { sendChallengeEmail } from "./_notifications.mjs";
+import { canonicalPairKey, withPairLock, findOngoingMatchForPair, setActivePairRef, createAcceptedPairMatch } from "./_pairs.mjs";
 import { newPlayer, rateMatch, outcomeScore, isProvisional } from "./_glicko2.mjs";
 
 // Shared scoreboard, profiles, online match scoring & challenges for 4 Bokstäver.
@@ -353,27 +354,83 @@ export async function buildBoard(store) {
   return list;
 }
 
-async function getActiveChallenges(store, toSlug) {
-  const prefix = `challenges/${toSlug}/`;
-  const keys = await listAll(store, prefix);
-  if (!keys.length) return [];
-  const items = await Promise.all(keys.map((k) => store.get(k, { type: "json" }).catch(() => null)));
+async function getActiveChallengesForUser(store, mySlug) {
   const nowMs = Date.now();
-  const active = [];
+  const incoming = [];
+  const outgoing = [];
   const expiredKeys = [];
-  keys.forEach((k, i) => {
-    const ch = items[i];
-    if (!ch || !ch.expiresAt || Date.parse(ch.expiresAt) <= nowMs) {
-      expiredKeys.push(k);
-    } else {
-      active.push(ch);
-    }
-  });
+  const seenPairs = new Set();
+
+  const pairKeys = await listAll(store, "challenges/pair/");
+  if (pairKeys.length) {
+    const pairItems = await Promise.all(pairKeys.map((k) => store.get(k, { type: "json" }).catch(() => null)));
+    pairKeys.forEach((k, i) => {
+      const ch = pairItems[i];
+      if (!ch || !ch.expiresAt || Date.parse(ch.expiresAt) <= nowMs) {
+        expiredKeys.push(k);
+        return;
+      }
+      if (ch.toSlug === mySlug) {
+        incoming.push(ch);
+        if (ch.pairKey) seenPairs.add(ch.pairKey);
+      } else if (ch.fromSlug === mySlug) {
+        outgoing.push(ch);
+        if (ch.pairKey) seenPairs.add(ch.pairKey);
+      }
+    });
+  }
+
+  const legacyPrefix = `challenges/${mySlug}/`;
+  const legacyKeys = await listAll(store, legacyPrefix);
+  if (legacyKeys.length) {
+    const legacyItems = await Promise.all(legacyKeys.map((k) => store.get(k, { type: "json" }).catch(() => null)));
+    legacyKeys.forEach((k, i) => {
+      const ch = legacyItems[i];
+      if (!ch || !ch.expiresAt || Date.parse(ch.expiresAt) <= nowMs) {
+        expiredKeys.push(k);
+        return;
+      }
+      const pk = canonicalPairKey(ch.fromSlug, ch.toSlug);
+      if (pk && seenPairs.has(pk)) return;
+      incoming.push({ ...ch, legacy: true, pairKey: pk || undefined });
+    });
+  }
+
   if (expiredKeys.length) {
     await Promise.all(expiredKeys.map((k) => store.delete(k).catch(() => {})));
   }
-  active.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
-  return active;
+  incoming.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+  outgoing.sort((a, b) => String(b.createdAt || "").localeCompare(String(a.createdAt || "")));
+  return { incoming, outgoing };
+}
+
+async function findPendingChallengeBetween(store, slugA, slugB) {
+  const pk = canonicalPairKey(slugA, slugB);
+  if (!pk) return null;
+  const nowMs = Date.now();
+  const pairKeyPath = "challenges/pair/" + pk;
+  const direct = await store.get(pairKeyPath, { type: "json" }).catch(() => null);
+  if (direct) {
+    if (!direct.expiresAt || Date.parse(direct.expiresAt) <= nowMs) {
+      await store.delete(pairKeyPath).catch(() => {});
+    } else {
+      return { key: pairKeyPath, challenge: direct, legacy: false };
+    }
+  }
+  for (const [toS, fromS] of [[slugB, slugA], [slugA, slugB]]) {
+    const keys = await listAll(store, `challenges/${toS}/`);
+    for (const k of keys) {
+      const ch = await store.get(k, { type: "json" }).catch(() => null);
+      if (!ch || !ch.expiresAt || Date.parse(ch.expiresAt) <= nowMs) {
+        await store.delete(k).catch(() => {});
+        continue;
+      }
+      if (ch.fromSlug === fromS && ch.toSlug === toS) {
+        return { key: k, challenge: { ...ch, legacy: true, pairKey: pk }, legacy: true };
+      }
+    }
+  }
+  return null;
 }
 
 async function upsertProfile(store, slug, name, now) {
@@ -402,8 +459,8 @@ export default async (req) => {
           }
           return json({ ok: false, error: "Logga in för att spela online." }, 401);
         }
-        const challenges = await getActiveChallenges(store, sessionUser.slug);
-        return json({ ok: true, challenges, serverTime: new Date().toISOString() });
+        const { incoming, outgoing } = await getActiveChallengesForUser(store, sessionUser.slug);
+        return json({ ok: true, challenges: incoming, incoming, outgoing, serverTime: new Date().toISOString() });
       }
 
       const [players, avatars] = await Promise.all([buildBoard(store), getAllAvatars()]);
@@ -545,48 +602,238 @@ export default async (req) => {
         const fromName = sessionUser.name;
         const fromSlug = sessionUser.slug;
         const toSlug = slugify(body && body.toSlug);
-        const roomCode = String((body && body.roomCode) || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
-        if (!fromSlug || !toSlug || roomCode.length < 4) {
+        const toNameRaw = cleanName(body && body.toName);
+        if (!fromSlug || !toSlug) {
           return json({ ok: false, error: "Ogiltig utmaning." }, 400);
         }
         if (fromSlug === toSlug) {
           return json({ ok: false, error: "Du kan inte utmana dig själv." }, 400);
         }
-        const id = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
         const timeControl = body && body.timeControl === "blitz10" ? "blitz10" : "normal";
-        // Live spectator mode is opt-in and only for Snabbmatch.
-        // The room itself is the source of truth: only a Snabbmatch room created as Live is announced as Live.
-        let isLive = false;
-        if (timeControl === "blitz10") {
-          try {
-            const room = await getStore({ name: "games", consistency: "strong" }).get("games/" + roomCode, { type: "json" });
-            isLive = !!(room && room.isLive === true && room.timeControl === "blitz10" && room.host && room.host.slug === fromSlug);
-          } catch (e) { isLive = false; }
+        const isLive = timeControl === "blitz10" && !!(body && (body.isLive === true || body.live === true));
+        const legacyRoomCode = String((body && body.roomCode) || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+        const gamesStore = getStore({ name: "games", consistency: "strong" });
+        const pk = canonicalPairKey(fromSlug, toSlug);
+
+        try {
+          const result = await withPairLock(gamesStore, fromSlug, toSlug, async () => {
+            const existingGame = await findOngoingMatchForPair(gamesStore, fromSlug, toSlug, {
+              excludeRoomCode: legacyRoomCode.length >= 4 ? legacyRoomCode : null,
+            });
+            if (existingGame) {
+              const oppObj = (existingGame.host && existingGame.host.slug === fromSlug) ? existingGame.guest : existingGame.host;
+              const oppName = (oppObj && oppObj.name) || toNameRaw || toSlug;
+              return {
+                ok: true,
+                status: "already_playing",
+                existingGame: {
+                  roomCode: existingGame.roomCode,
+                  matchId: existingGame.matchId,
+                  opponentName: oppName,
+                  timeControl: existingGame.timeControl === "blitz10" ? "blitz10" : "normal",
+                },
+                message: "Du har redan en match igång mot " + oppName + ".",
+              };
+            }
+
+            const pending = await findPendingChallengeBetween(store, fromSlug, toSlug);
+            if (pending) {
+              const ex = pending.challenge;
+              if (ex.fromSlug === fromSlug && ex.toSlug === toSlug) {
+                return { ok: true, status: "waiting", alreadyPending: true, challenge: ex };
+              }
+              const exTc = ex.timeControl === "blitz10" ? "blitz10" : "normal";
+              if (exTc === timeControl) {
+                await store.delete(pending.key).catch(() => {});
+                if (pending.legacy && ex.roomCode) {
+                  const lg = await gamesStore.get("games/" + ex.roomCode, { type: "json" }).catch(() => null);
+                  if (lg && lg.status !== "finished") {
+                    lg.guest = {
+                      slug: fromSlug,
+                      name: fromName,
+                      joined: true,
+                      secret: (lg.guest && lg.guest.secret) || null,
+                      guesses: (lg.guest && lg.guest.guesses) || [],
+                      solved: Boolean(lg.guest && lg.guest.solved),
+                      gaveUp: Boolean(lg.guest && lg.guest.gaveUp),
+                      archived: false,
+                    };
+                    if (lg.status === "waiting_guest") lg.status = "setup";
+                    lg.updatedAt = now;
+                    await gamesStore.setJSON("games/" + lg.roomCode, lg);
+                    await setActivePairRef(gamesStore, lg);
+                    return { ok: true, status: "accepted", acceptedMutual: true, roomCode: lg.roomCode, matchId: lg.matchId, timeControl: exTc, isLive: lg.isLive === true };
+                  }
+                }
+                const newGame = await createAcceptedPairMatch(gamesStore, {
+                  hostSlug: ex.fromSlug,
+                  hostName: ex.fromName || ex.fromSlug,
+                  guestSlug: fromSlug,
+                  guestName: fromName,
+                  timeControl: exTc,
+                  isLive: ex.isLive === true || isLive,
+                  now,
+                });
+                return { ok: true, status: "accepted", acceptedMutual: true, roomCode: newGame.roomCode, matchId: newGame.matchId, timeControl: newGame.timeControl, isLive: newGame.isLive };
+              }
+              const modeLabel = exTc === "blitz10" ? "Snabbmatch (10 min)" : "vanlig match";
+              return {
+                ok: true,
+                status: "incoming_different_mode",
+                challenge: ex,
+                message: (ex.fromName || toNameRaw || toSlug) + " har redan utmanat dig på " + modeLabel + ". Svara på den utmaningen först.",
+              };
+            }
+
+            const toProfile = await store.get("players/" + toSlug, { type: "json" }).catch(() => null);
+            const finalToName = toNameRaw || (toProfile && toProfile.name) || toSlug;
+            const id = "ch-" + pk + "-" + Date.now().toString(36);
+            const ch = {
+              id,
+              pairKey: pk,
+              fromName,
+              fromSlug,
+              toSlug,
+              toName: finalToName,
+              timeControl,
+              isLive,
+              createdAt: now,
+              expiresAt: new Date(Date.now() + CHALLENGE_TTL_MS).toISOString(),
+            };
+            if (legacyRoomCode.length >= 4) ch.roomCode = legacyRoomCode;
+            await store.setJSON("challenges/pair/" + pk, ch);
+            return { ok: true, status: "waiting", challenge: ch, notifyEmail: true };
+          });
+
+          if (result.notifyEmail && result.challenge) {
+            try { await sendChallengeEmail({ toSlug, fromName, roomCode: result.challenge.roomCode || "", isRandom: false }); } catch (e) {}
+            delete result.notifyEmail;
+          }
+          return json(result);
+        } catch (e) {
+          if (e && e.code === "PAIR_LOCK_BUSY") return json({ ok: false, error: e.message }, 409);
+          throw e;
         }
-        const ch = {
-          id,
-          fromName,
-          fromSlug,
-          toSlug,
-          roomCode,
-          timeControl,
-          isLive,
-          createdAt: now,
-          expiresAt: new Date(Date.now() + CHALLENGE_TTL_MS).toISOString(),
-        };
-        await store.setJSON(`challenges/${toSlug}/${id}`, ch);
-        // Optional e-mail notice; never blocks or fails the challenge
-        try { await sendChallengeEmail({ toSlug, fromName, roomCode, isRandom: false }); } catch (e) {}
-        return json({ ok: true, challenge: ch });
       }
 
-      if (action === "dismissChallenge") {
+      if (action === "acceptChallenge") {
+        const denied = await requireAuth(body && body.toName);
+        if (denied) return denied;
+        const meSlug = sessionUser.slug;
+        const meName = sessionUser.name;
+        const id = String((body && body.id) || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 120);
+        const pkReq = String((body && body.pairKey) || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 130);
+        const fromSlugReq = slugify(body && body.fromSlug);
+
+        let chKey = null;
+        let ch = null;
+        const tryPairKey = pkReq || (fromSlugReq ? canonicalPairKey(fromSlugReq, meSlug) : null);
+        if (tryPairKey) {
+          const found = await store.get("challenges/pair/" + tryPairKey, { type: "json" }).catch(() => null);
+          if (found && (!id || found.id === id)) {
+            chKey = "challenges/pair/" + tryPairKey;
+            ch = found;
+          }
+        }
+        if (!ch && id) {
+          const legacyPath = `challenges/${meSlug}/${id}`;
+          const found = await store.get(legacyPath, { type: "json" }).catch(() => null);
+          if (found) {
+            chKey = legacyPath;
+            ch = found;
+          }
+        }
+        if (!ch || ch.toSlug !== meSlug) {
+          return json({ ok: false, error: "Utmaningen finns inte längre." }, 404);
+        }
+        if (!ch.expiresAt || Date.parse(ch.expiresAt) <= Date.now()) {
+          if (chKey) await store.delete(chKey).catch(() => {});
+          return json({ ok: false, error: "Utmaningen har gått ut." }, 410);
+        }
+
+        const gamesStore = getStore({ name: "games", consistency: "strong" });
+        try {
+          const out = await withPairLock(gamesStore, ch.fromSlug, meSlug, async () => {
+            const freshCh = await store.get(chKey, { type: "json" }).catch(() => null);
+            if (!freshCh || freshCh.toSlug !== meSlug) {
+              return { status: 404, body: { ok: false, error: "Utmaningen finns inte längre." } };
+            }
+            const existing = await findOngoingMatchForPair(gamesStore, freshCh.fromSlug, meSlug, {
+              excludeRoomCode: freshCh.roomCode || null,
+            });
+            if (existing) {
+              await store.delete(chKey).catch(() => {});
+              return {
+                status: 200,
+                body: {
+                  ok: true,
+                  status: "already_playing",
+                  roomCode: existing.roomCode,
+                  existingGame: { roomCode: existing.roomCode, matchId: existing.matchId, opponentName: freshCh.fromName || freshCh.fromSlug },
+                  message: "Du har redan en match igång mot " + (freshCh.fromName || freshCh.fromSlug) + ".",
+                },
+              };
+            }
+            await store.delete(chKey).catch(() => {});
+            if (freshCh.roomCode) {
+              const lg = await gamesStore.get("games/" + freshCh.roomCode, { type: "json" }).catch(() => null);
+              if (lg && lg.status !== "finished") {
+                lg.guest = {
+                  slug: meSlug,
+                  name: meName,
+                  joined: true,
+                  secret: (lg.guest && lg.guest.secret) || null,
+                  guesses: (lg.guest && lg.guest.guesses) || [],
+                  solved: Boolean(lg.guest && lg.guest.solved),
+                  gaveUp: Boolean(lg.guest && lg.guest.gaveUp),
+                  archived: false,
+                };
+                if (lg.status === "waiting_guest") lg.status = "setup";
+                lg.updatedAt = now;
+                await gamesStore.setJSON("games/" + lg.roomCode, lg);
+                await setActivePairRef(gamesStore, lg);
+                return { status: 200, body: { ok: true, status: "accepted", roomCode: lg.roomCode, matchId: lg.matchId, timeControl: lg.timeControl, isLive: lg.isLive === true } };
+              }
+            }
+            const newGame = await createAcceptedPairMatch(gamesStore, {
+              hostSlug: freshCh.fromSlug,
+              hostName: freshCh.fromName || freshCh.fromSlug,
+              guestSlug: meSlug,
+              guestName: meName,
+              timeControl: freshCh.timeControl === "blitz10" ? "blitz10" : "normal",
+              isLive: freshCh.isLive === true,
+              now,
+            });
+            return { status: 200, body: { ok: true, status: "accepted", roomCode: newGame.roomCode, matchId: newGame.matchId, timeControl: newGame.timeControl, isLive: newGame.isLive } };
+          });
+          return json(out.body, out.status);
+        } catch (e) {
+          if (e && e.code === "PAIR_LOCK_BUSY") return json({ ok: false, error: e.message }, 409);
+          throw e;
+        }
+      }
+
+      if (action === "declineChallenge" || action === "dismissChallenge" || action === "withdrawChallenge") {
         const denied = await requireAuth((body && body.toSlug) || (body && body.name));
         if (denied) return denied;
-        const toSlug = sessionUser.slug;
-        const id = String((body && body.id) || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 60);
-        if (!toSlug || !id) return json({ ok: false, error: "Ogiltig förfrågan." }, 400);
-        await store.delete(`challenges/${toSlug}/${id}`).catch(() => {});
+        const meSlug = sessionUser.slug;
+        const id = String((body && body.id) || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 120);
+        const pkReq = String((body && body.pairKey) || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 130);
+        const otherSlug = slugify((body && (body.toSlug || body.fromSlug)) || "");
+        const pk = pkReq || (otherSlug && otherSlug !== meSlug ? canonicalPairKey(meSlug, otherSlug) : null);
+
+        if (pk) {
+          const path = "challenges/pair/" + pk;
+          const ch = await store.get(path, { type: "json" }).catch(() => null);
+          if (ch) {
+            const allowed = (action === "withdrawChallenge" && ch.fromSlug === meSlug)
+              || (action !== "withdrawChallenge" && (ch.toSlug === meSlug || ch.fromSlug === meSlug));
+            if (allowed) await store.delete(path).catch(() => {});
+          }
+        }
+        if (id && action !== "withdrawChallenge") {
+          await store.delete(`challenges/${meSlug}/${id}`).catch(() => {});
+        }
         return json({ ok: true });
       }
 

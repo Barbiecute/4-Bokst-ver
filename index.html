@@ -5149,6 +5149,64 @@
       font-size: 0.7rem;
       margin-top: 0.3rem;
     }
+    /* ===== Pending challenges & one-match-per-opponent notice ===== */
+    .pch-card {
+      margin-top: 0.9rem;
+      padding: 0.85rem 0.95rem;
+      border-radius: 14px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+    }
+    .pch-card.hidden { display: none; }
+    .pch-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 0.55rem;
+      font-size: 0.86rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+    .pch-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.5rem; }
+    .pch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.55rem;
+      padding: 0.55rem 0.65rem;
+      border-radius: 11px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+    }
+    .pch-mid { min-width: 0; flex: 1 1 auto; }
+    .pch-title { font-size: 0.88rem; font-weight: 600; color: var(--text); line-height: 1.3; overflow-wrap: anywhere; }
+    .pch-sub { font-size: 0.74rem; color: var(--text-muted); margin-top: 0.1rem; }
+    .pch-actions { display: inline-flex; align-items: center; gap: 0.35rem; flex: 0 0 auto; }
+    .pch-actions button { padding: 0.42rem 0.7rem; font-size: 0.78rem; border-radius: 9px; white-space: nowrap; }
+    .ch-notice {
+      position: fixed;
+      left: 50%;
+      bottom: 1rem;
+      transform: translateX(-50%);
+      z-index: 1200;
+      width: min(94vw, 440px);
+      background: var(--surface);
+      color: var(--text);
+      border: 1.5px solid var(--accent);
+      border-radius: 14px;
+      padding: 0.75rem 0.9rem;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+    }
+    .ch-notice.hidden { display: none; }
+    .ch-notice-msg { font-size: 0.88rem; font-weight: 600; line-height: 1.35; flex: 1 1 auto; min-width: 0; }
+    .ch-notice-actions { display: inline-flex; align-items: center; gap: 0.4rem; flex: 0 0 auto; }
+    .ch-notice-actions button { padding: 0.45rem 0.75rem; font-size: 0.8rem; border-radius: 9px; white-space: nowrap; }
+    .fr-challenge.is-open-match { background: var(--success) !important; color: #fff !important; }
+    .fr-challenge.is-waiting { opacity: 0.75; }
   </style>
   <script>(function(){var r=document.documentElement;try{var raw=localStorage.getItem("4bokstaver_settings_v1");if(!raw)return;var s=JSON.parse(raw);if(!s||typeof s!=="object"||s.showSideTab!==true)return;r.setAttribute("data-side-tab","1");var q=s.sideTabSections;if(q&&typeof q==="object"){if(q.myGuesses===false)r.setAttribute("data-qd-hide-my","1");if(q.opponentGuesses===false)r.setAttribute("data-qd-hide-opp","1");if(q.alphabet===false)r.setAttribute("data-qd-hide-alpha","1");}}catch(e){}})();</script>
 </head>
@@ -5226,6 +5284,11 @@
               <div class="live-now-title"><span class="live-badge">LIVE</span> Live just nu</div>
             </div>
             <div class="live-now-list" id="live-now-list"></div>
+          </div>
+
+          <div class="pch-card hidden" id="pending-challenges-card" aria-live="polite">
+            <div class="pch-head"><span>⏳ Väntande utmaningar</span></div>
+            <ul class="pch-list" id="pending-challenges-list"></ul>
           </div>
 
           <div class="ag-card hidden" id="active-games-card">
@@ -8958,7 +9021,19 @@
           profActions.classList.add("hidden");
         } else {
           profActions.classList.remove("hidden");
-          btnProfChallenge.textContent = "⚔️ Utmana " + p.name;
+          const existingRoom = window.__ongoingMatchByOppSlug && window.__ongoingMatchByOppSlug.get(p.slug);
+          const pendingOut = window.__outgoingChallengeByOppSlug && window.__outgoingChallengeByOppSlug.get(p.slug);
+          const blitzBtn = document.getElementById("btn-prof-challenge-blitz");
+          if (existingRoom) {
+            btnProfChallenge.textContent = "▶ Öppna match mot " + p.name;
+            if (blitzBtn) blitzBtn.classList.add("hidden");
+          } else if (pendingOut) {
+            btnProfChallenge.textContent = "⏳ Väntar på svar från " + p.name;
+            if (blitzBtn) blitzBtn.classList.add("hidden");
+          } else {
+            btnProfChallenge.textContent = "⚔️ Utmana " + p.name;
+            if (blitzBtn) blitzBtn.classList.remove("hidden");
+          }
         }
 
         // Stat cards
@@ -9055,36 +9130,28 @@
       btnProfChallenge.addEventListener("click", () => {
         const target = activeProfilePlayer;
         if (!target) return;
-        const launch = () => {
+        const existingRoom = window.__ongoingMatchByOppSlug && window.__ongoingMatchByOppSlug.get(target.slug);
+        if (existingRoom && typeof window.__openMatchByRoom === "function") {
           closeProfileModal();
           sbOverlay.classList.add("hidden");
-          if (typeof showOnlineScreen === "function") showOnlineScreen();
-          if (typeof startOnlineAsHost === "function") startOnlineAsHost({ challengeTarget: target, timeControl: "normal" });
-        };
-        if (!playerName) {
-          closeProfileModal();
-          openNamePrompt(false, (saved) => { if (saved && playerName) launch(); });
-        } else {
-          launch();
+          window.__openMatchByRoom(existingRoom);
+          return;
         }
+        launchChallenge({ slug: target.slug, name: target.name }, "normal", false);
       });
       const btnProfChallengeBlitz = document.getElementById("btn-prof-challenge-blitz");
       if (btnProfChallengeBlitz) {
         btnProfChallengeBlitz.addEventListener("click", () => {
-          if (!currentProfilePlayer) return;
-          const target = { slug: currentProfilePlayer.slug, name: currentProfilePlayer.name };
-          const launch = () => {
+          const target = activeProfilePlayer;
+          if (!target) return;
+          const existingRoom = window.__ongoingMatchByOppSlug && window.__ongoingMatchByOppSlug.get(target.slug);
+          if (existingRoom && typeof window.__openMatchByRoom === "function") {
             closeProfileModal();
             sbOverlay.classList.add("hidden");
-            if (typeof showOnlineScreen === "function") showOnlineScreen();
-            if (typeof startOnlineAsHost === "function") startOnlineAsHost({ challengeTarget: target, timeControl: "blitz10", isLive: !!(document.getElementById("live-prof") || {}).checked });
-          };
-          if (!playerName) {
-            closeProfileModal();
-            openNamePrompt(false, (saved) => { if (saved && playerName) launch(); });
-          } else {
-            launch();
+            window.__openMatchByRoom(existingRoom);
+            return;
           }
+          launchChallenge({ slug: target.slug, name: target.name }, "blitz10", !!(document.getElementById("live-prof") || {}).checked);
         });
       }
 
@@ -9160,54 +9227,212 @@
         activeChallenge = null;
       }
 
-      function dismissChallengeRemote(ch) {
+      window.__outgoingChallengeByOppSlug = window.__outgoingChallengeByOppSlug || new Map();
+      let lastIncomingChallenges = [];
+      let lastOutgoingChallenges = [];
+      let chNoticeTimer = null;
+
+      function hideChallengeNotice() {
+        const box = document.getElementById("ch-notice");
+        if (box) box.classList.add("hidden");
+        if (chNoticeTimer) { clearTimeout(chNoticeTimer); chNoticeTimer = null; }
+      }
+      function showChallengeNotice(msg, opts) {
+        const box = document.getElementById("ch-notice");
+        const msgEl = document.getElementById("ch-notice-msg");
+        const actEl = document.getElementById("ch-notice-actions");
+        if (!box || !msgEl || !actEl) return;
+        if (chNoticeTimer) { clearTimeout(chNoticeTimer); chNoticeTimer = null; }
+        msgEl.textContent = msg;
+        actEl.textContent = "";
+        if (opts && opts.openRoomCode) {
+          const openBtn = document.createElement("button");
+          openBtn.type = "button";
+          openBtn.className = "btn-primary";
+          openBtn.textContent = "Öppna match";
+          openBtn.addEventListener("click", () => {
+            hideChallengeNotice();
+            if (typeof window.__openMatchByRoom === "function") window.__openMatchByRoom(opts.openRoomCode);
+          });
+          actEl.appendChild(openBtn);
+        }
+        const closeBtn = document.createElement("button");
+        closeBtn.type = "button";
+        closeBtn.className = "btn-secondary";
+        closeBtn.textContent = "Stäng";
+        closeBtn.addEventListener("click", hideChallengeNotice);
+        actEl.appendChild(closeBtn);
+        box.classList.remove("hidden");
+        if (!opts || opts.autoHide !== false) {
+          chNoticeTimer = setTimeout(hideChallengeNotice, (opts && opts.duration) || 7000);
+        }
+      }
+      window.__showChallengeNotice = showChallengeNotice;
+
+      async function declineChallengeRemote(ch) {
         if (!ch || !playerName) return;
-        dismissedChallengeIds.add(ch.id);
-        fetch(API, {
+        if (ch.id) dismissedChallengeIds.add(ch.id);
+        await fetch(API, {
           method: "POST",
+          credentials: "same-origin",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ action: "dismissChallenge", toSlug: slugOf(playerName), id: ch.id }),
+          body: JSON.stringify({ action: "declineChallenge", id: ch.id, pairKey: ch.pairKey, fromSlug: ch.fromSlug, toSlug: slugOf(playerName) }),
           keepalive: true
         }).catch(() => {});
+        pollChallenges();
+      }
+
+      async function withdrawChallengeRemote(ch) {
+        if (!ch || !playerName) return;
+        await fetch(API, {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ action: "withdrawChallenge", id: ch.id, pairKey: ch.pairKey, toSlug: ch.toSlug }),
+          keepalive: true
+        }).catch(() => {});
+        if (ch.toSlug) window.__outgoingChallengeByOppSlug.delete(ch.toSlug);
+        showChallengeNotice("Utmaningen till " + (ch.toName || ch.toSlug) + " drogs tillbaka.", { duration: 4000 });
+        await pollChallenges();
+        if (typeof window.__rerenderFriendsIfOpen === "function") window.__rerenderFriendsIfOpen();
+      }
+
+      async function acceptChallengeRemote(ch) {
+        if (!ch || !playerName) return;
+        if (ch.id) dismissedChallengeIds.add(ch.id);
+        hideChallengeBanner();
+        sbOverlay.classList.add("hidden");
+        closeProfileModal();
+        try {
+          const res = await fetch(API, {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ action: "acceptChallenge", id: ch.id, pairKey: ch.pairKey, fromSlug: ch.fromSlug }),
+          });
+          const data = await res.json().catch(() => null);
+          if (!res.ok || !data || !data.ok) {
+            showChallengeNotice((data && data.error) || "Utmaningen finns inte längre.");
+            pollChallenges();
+            return;
+          }
+          const code = data.roomCode || (data.existingGame && data.existingGame.roomCode) || ch.roomCode;
+          if (typeof window.__mgRefreshList === "function") window.__mgRefreshList();
+          pollChallenges();
+          if (code && typeof window.__openMatchByRoom === "function") {
+            window.__openMatchByRoom(code);
+          }
+        } catch (e) {
+          showChallengeNotice("Kunde inte acceptera utmaningen. Försök igen.");
+        }
+      }
+
+      function renderPendingChallengesCard() {
+        const card = document.getElementById("pending-challenges-card");
+        const list = document.getElementById("pending-challenges-list");
+        if (!card || !list) return;
+        list.textContent = "";
+        const total = lastIncomingChallenges.length + lastOutgoingChallenges.length;
+        if (!total || !playerName) {
+          card.classList.add("hidden");
+          return;
+        }
+        card.classList.remove("hidden");
+
+        lastIncomingChallenges.forEach((ch) => {
+          const li = document.createElement("li");
+          li.className = "pch-row";
+          const mid = document.createElement("div");
+          mid.className = "pch-mid";
+          const title = document.createElement("div");
+          title.className = "pch-title";
+          title.textContent = (ch.fromName || ch.fromSlug) + " utmanar dig";
+          const sub = document.createElement("div");
+          sub.className = "pch-sub";
+          sub.textContent = ch.timeControl === "blitz10" ? (ch.isLive ? "⚡ Snabbmatch (10 min) · 🔴 Live" : "⚡ Snabbmatch (10 min)") : "Vanlig match (48 h/drag)";
+          mid.appendChild(title); mid.appendChild(sub);
+
+          const acts = document.createElement("div");
+          acts.className = "pch-actions";
+          const acc = document.createElement("button");
+          acc.type = "button"; acc.className = "btn-primary"; acc.textContent = "Acceptera";
+          acc.addEventListener("click", () => acceptChallengeRemote(ch));
+          const dec = document.createElement("button");
+          dec.type = "button"; dec.className = "btn-secondary"; dec.textContent = "Avböj";
+          dec.addEventListener("click", () => { hideChallengeBanner(); declineChallengeRemote(ch); });
+          acts.appendChild(acc); acts.appendChild(dec);
+          li.appendChild(mid); li.appendChild(acts);
+          list.appendChild(li);
+        });
+
+        lastOutgoingChallenges.forEach((ch) => {
+          const li = document.createElement("li");
+          li.className = "pch-row";
+          const mid = document.createElement("div");
+          mid.className = "pch-mid";
+          const title = document.createElement("div");
+          title.className = "pch-title";
+          title.textContent = "Väntar på svar från " + (ch.toName || ch.toSlug);
+          const sub = document.createElement("div");
+          sub.className = "pch-sub";
+          sub.textContent = ch.timeControl === "blitz10" ? (ch.isLive ? "⚡ Snabbmatch (10 min) · 🔴 Live" : "⚡ Snabbmatch (10 min)") : "Vanlig match (48 h/drag)";
+          mid.appendChild(title); mid.appendChild(sub);
+
+          const acts = document.createElement("div");
+          acts.className = "pch-actions";
+          const wd = document.createElement("button");
+          wd.type = "button"; wd.className = "btn-secondary"; wd.textContent = "Dra tillbaka";
+          wd.addEventListener("click", () => withdrawChallengeRemote(ch));
+          acts.appendChild(wd);
+          li.appendChild(mid); li.appendChild(acts);
+          list.appendChild(li);
+        });
       }
 
       btnChAccept.addEventListener("click", () => {
         const ch = activeChallenge;
         if (!ch) return;
-        dismissChallengeRemote(ch);
-        hideChallengeBanner();
-        sbOverlay.classList.add("hidden");
-        closeProfileModal();
-        if (typeof showOnlineScreen === "function") showOnlineScreen();
-        const jc = document.getElementById("join-code");
-        if (jc) jc.value = ch.roomCode;
-        if (typeof joinOnlineLobby === "function") joinOnlineLobby(ch.roomCode);
+        acceptChallengeRemote(ch);
       });
 
       btnChDecline.addEventListener("click", () => {
         const ch = activeChallenge;
-        if (ch) dismissChallengeRemote(ch);
         hideChallengeBanner();
+        if (ch) declineChallengeRemote(ch);
       });
 
       async function pollChallenges() {
-        if (!playerName) return;
-        // Skip while actively playing an online match
-        const inOnlineMatch = typeof mode !== "undefined" && mode === "online" && !gameScreen.classList.contains("hidden") && !gameOver;
-        if (inOnlineMatch) return;
+        if (!playerName) {
+          lastIncomingChallenges = [];
+          lastOutgoingChallenges = [];
+          window.__outgoingChallengeByOppSlug.clear();
+          renderPendingChallengesCard();
+          return;
+        }
         try {
           const res = await fetch(API + "?challengesFor=" + encodeURIComponent(slugOf(playerName)), { cache: "no-store", credentials: "same-origin" });
           if (!res.ok) return;
           const data = await res.json();
-          const list = (data && Array.isArray(data.challenges)) ? data.challenges : [];
-          const next = list.find((c) => c && c.id && !dismissedChallengeIds.has(c.id));
-          if (next) {
-            if (!activeChallenge || activeChallenge.id !== next.id) showChallengeBanner(next);
-          } else if (activeChallenge) {
-            hideChallengeBanner();
+          const inc = (data && Array.isArray(data.incoming)) ? data.incoming : ((data && Array.isArray(data.challenges)) ? data.challenges : []);
+          const out = (data && Array.isArray(data.outgoing)) ? data.outgoing : [];
+          lastIncomingChallenges = inc;
+          lastOutgoingChallenges = out;
+          window.__outgoingChallengeByOppSlug.clear();
+          out.forEach((c) => { if (c && c.toSlug) window.__outgoingChallengeByOppSlug.set(c.toSlug, c); });
+          renderPendingChallengesCard();
+
+          const inOnlineMatch = typeof mode !== "undefined" && mode === "online" && !gameScreen.classList.contains("hidden") && !gameOver;
+          if (!inOnlineMatch) {
+            const next = inc.find((c) => c && c.id && !dismissedChallengeIds.has(c.id));
+            if (next) {
+              if (!activeChallenge || activeChallenge.id !== next.id) showChallengeBanner(next);
+            } else if (activeChallenge) {
+              hideChallengeBanner();
+            }
           }
         } catch (e) {}
       }
+      window.__pollChallengesNow = pollChallenges;
 
       // ----- Feature 4: Gorgeous Victory & Match Result Popup -----
       let confettiCleanupTimer = null;
@@ -9745,16 +9970,68 @@
           });
         });
       }
-      window.__challengePlayer = (t, tc) => launchChallenge(t, tc);
+      const challengeInFlight = new Set();
+      window.__challengePlayer = (t, tc, live) => launchChallenge(t, tc, live);
       function launchChallenge(target, timeControl, isLive) {
+        if (!target || !target.slug) return;
         const tc = timeControl === "blitz10" ? "blitz10" : "normal";
         const live = tc === "blitz10" && isLive === true;
-        const go = () => {
+        const go = async () => {
+          if (challengeInFlight.has(target.slug)) return;
+          challengeInFlight.add(target.slug);
           closeProfileModal();
           sbOverlay.classList.add("hidden");
-          document.getElementById("friends-overlay").classList.add("hidden");
-          if (typeof showOnlineScreen === "function") showOnlineScreen();
-          if (typeof startOnlineAsHost === "function") startOnlineAsHost({ challengeTarget: target, timeControl: tc, isLive: live });
+          const frOv = document.getElementById("friends-overlay");
+          if (frOv) frOv.classList.add("hidden");
+          try {
+            const res = await fetch(API, {
+              method: "POST",
+              credentials: "same-origin",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({
+                action: "challenge",
+                fromName: playerName,
+                toSlug: target.slug,
+                toName: target.name || target.slug,
+                timeControl: tc,
+                isLive: live,
+              }),
+            });
+            const data = await res.json().catch(() => null);
+            if (!res.ok || !data || !data.ok) {
+              showChallengeNotice((data && data.error) || "Kunde inte skicka utmaningen. Försök igen.");
+              return;
+            }
+            if (data.status === "already_playing" && data.existingGame) {
+              showChallengeNotice(
+                data.message || ("Du har redan en match igång mot " + (data.existingGame.opponentName || target.name) + "."),
+                { openRoomCode: data.existingGame.roomCode, autoHide: false }
+              );
+              if (typeof window.__mgRefreshList === "function") window.__mgRefreshList();
+              return;
+            }
+            if (data.status === "accepted" && data.roomCode) {
+              if (typeof window.__mgRefreshList === "function") window.__mgRefreshList();
+              pollChallenges();
+              if (typeof window.__openMatchByRoom === "function") window.__openMatchByRoom(data.roomCode);
+              return;
+            }
+            if (data.status === "incoming_different_mode" && data.challenge) {
+              showChallengeBanner(data.challenge);
+              showChallengeNotice(data.message || ((data.challenge.fromName || target.name) + " har redan utmanat dig. Svara på den utmaningen först."), { duration: 8000 });
+              pollChallenges();
+              return;
+            }
+            if (data.challenge && data.challenge.toSlug) {
+              window.__outgoingChallengeByOppSlug.set(data.challenge.toSlug, data.challenge);
+            }
+            showChallengeNotice("Utmaning skickad till " + (target.name || target.slug) + " – väntar på svar.", { duration: 5000 });
+            await pollChallenges();
+          } catch (e) {
+            showChallengeNotice("Nätverksfel. Försök igen.");
+          } finally {
+            challengeInFlight.delete(target.slug);
+          }
         };
         requireLogin(go);
       }
@@ -9801,10 +10078,33 @@
           frList.appendChild(e);
           return;
         }
+        let lastFriendsList = friends;
+        window.__rerenderFriendsIfOpen = () => {
+          if (!frOverlay.classList.contains("hidden")) renderFriends(lastFriendsList);
+        };
         friends.forEach((f) => {
           if (f.avatar !== undefined) rememberAvatar(f.slug, f.avatar);
-          const ch = document.createElement("button"); ch.type = "button"; ch.className = "btn-primary fr-challenge"; ch.textContent = "⚔️ Utmana";
-          ch.addEventListener("click", () => launchChallenge({ slug: f.slug, name: f.name }, selectedFriendsTimeControl, selectedFriendsTimeControl === "blitz10" && !!(document.getElementById("live-friends") || {}).checked));
+          const existingRoom = window.__ongoingMatchByOppSlug && window.__ongoingMatchByOppSlug.get(f.slug);
+          const pendingOut = window.__outgoingChallengeByOppSlug && window.__outgoingChallengeByOppSlug.get(f.slug);
+          const ch = document.createElement("button"); ch.type = "button"; ch.className = "btn-primary fr-challenge";
+          if (existingRoom) {
+            ch.textContent = "▶ Öppna match";
+            ch.classList.add("is-open-match");
+            ch.addEventListener("click", () => {
+              frOverlay.classList.add("hidden");
+              if (typeof window.__openMatchByRoom === "function") window.__openMatchByRoom(existingRoom);
+            });
+          } else if (pendingOut) {
+            ch.textContent = "⏳ Väntar";
+            ch.classList.add("is-waiting");
+            ch.addEventListener("click", () => {
+              frOverlay.classList.add("hidden");
+              showChallengeNotice("Väntar på svar från " + f.name + ".", { duration: 4000 });
+            });
+          } else {
+            ch.textContent = "⚔️ Utmana";
+            ch.addEventListener("click", () => launchChallenge({ slug: f.slug, name: f.name }, selectedFriendsTimeControl, selectedFriendsTimeControl === "blitz10" && !!(document.getElementById("live-friends") || {}).checked));
+          }
           const rm = document.createElement("button"); rm.type = "button"; rm.className = "ag-arch-btn fr-remove"; rm.textContent = "×";
           rm.title = "Ta bort " + f.name + " som vän"; rm.setAttribute("aria-label", rm.title);
           rm.addEventListener("click", () => removeFriend(f.slug, f.name));
@@ -10839,7 +11139,17 @@
           const data = await res.json();
           if (data && Array.isArray(data.games)) {
             activeGamesList = data.games;
+            window.__ongoingMatchByOppSlug = window.__ongoingMatchByOppSlug || new Map();
+            window.__ongoingMatchByOppSlug.clear();
+            data.games.forEach((g) => {
+              if (g && g.status !== "finished" && g.opponentSlug && g.roomCode) {
+                if (!window.__ongoingMatchByOppSlug.has(g.opponentSlug)) {
+                  window.__ongoingMatchByOppSlug.set(g.opponentSlug, g.roomCode);
+                }
+              }
+            });
             lastGamesListAt = Date.now();
+            if (typeof window.__rerenderFriendsIfOpen === "function") window.__rerenderFriendsIfOpen();
             try { turnNotifUpdate(data.games); } catch (e) {}
             data.games.forEach((x) => { if (x.opponentSlug && x.opponentAvatar !== undefined && !Object.prototype.hasOwnProperty.call(window.__avatars, x.opponentSlug)) rememberAvatar(x.opponentSlug, x.opponentAvatar); });
             renderActiveGamesUI();
@@ -11722,6 +12032,9 @@
           if (!isCurrentSwitch(seq)) return;
           if (!res.ok || !data || !data.ok) {
             setOnlineStatus((data && data.error) || "Hittade ingen match med den koden.", "warning");
+            if (data && data.code === "ALREADY_PLAYING" && data.existingRoomCode && typeof window.__showChallengeNotice === "function") {
+              window.__showChallengeNotice(data.error || "Du har redan en match igång mot den här spelaren.", { openRoomCode: data.existingRoomCode, autoHide: false });
+            }
             return;
           }
           pendingServerRoom = null;
@@ -11846,6 +12159,7 @@
       window.__mgGiveUp = submitServerGiveUp;
       window.__mgLeaveView = leaveActiveServerView;
       window.__mgRefreshList = loadActiveGamesList;
+      window.__openMatchByRoom = (code) => { if (code) openServerGame(code); };
       window.__mgIsActive = () => Boolean(mode === "online" && activeServerRoom);
 
       // UI event listeners
@@ -12698,5 +13012,9 @@
     })();
   </script>
 
+  <div class="ch-notice hidden" id="ch-notice" role="status" aria-live="polite">
+    <div class="ch-notice-msg" id="ch-notice-msg"></div>
+    <div class="ch-notice-actions" id="ch-notice-actions"></div>
+  </div>
 </body>
 </html>
