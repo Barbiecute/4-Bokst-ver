@@ -5219,6 +5219,75 @@
       .spec-lists .history-item .score { font-size: 0.82rem; }
       .spec-lists .history-col-head { font-size: 0.66rem; }
       .spec-lists .spec-label { font-size: 0.86rem; }
+      /* Live-listorna står bredvid varandra på mobil. Textstorlekarna i Inställningar
+         (html[data-text-size]) och deras större kortram gör annars rutor och poäng större
+         än kortet, så poängen hamnar utanför kortet och under grannens gissningar.
+         Därför låses storlekarna här med högre specificitet, och på smala skärmar
+         krymper rutorna med skärmbredden så att allt får plats på en rad. */
+      html .spec-lists .card.history,
+      html[data-text-size] .spec-lists .card.history { padding: 0.6rem 0.3rem; }
+      html .spec-lists .history-item,
+      html[data-text-size] .spec-lists .history-item { padding: 0.35rem 0.05rem; gap: 0.15rem; }
+      html .spec-lists .history-item.opponent-guess,
+      html[data-text-size] .spec-lists .history-item.opponent-guess { padding-left: 0.15rem; }
+      html .spec-lists .guess-word-tiles,
+      html[data-text-size] .spec-lists .guess-word-tiles { gap: 2px; flex: 0 0 auto; }
+      html .spec-lists .guess-tile,
+      html[data-text-size] .spec-lists .guess-tile {
+        width: clamp(17px, calc(15vw - 33px), 25px);
+        height: clamp(20px, calc(16.5vw - 36px), 28px);
+        /* Bokstäverna följer rutans bredd (som krymper med skärmen) i stället för att
+           fastna på minsta storleken. Fast pixelstorlek så textstorleken inte spränger rutan. */
+        font-size: clamp(11px, calc(3.7vw - 0.7px), 13.8px);
+        border-radius: 6px;
+        flex: 0 0 auto;
+      }
+      html .spec-lists .history-item .score,
+      html[data-text-size] .spec-lists .history-item .score {
+        padding: 0.14rem 0.26rem;
+        min-width: 0;
+        font-size: 0.74rem;
+        flex: 0 0 auto;
+        white-space: nowrap;
+      }
+      html .spec-lists .history-col-head,
+      html[data-text-size] .spec-lists .history-col-head { font-size: 0.62rem; letter-spacing: 0.03em; padding-left: 0.1rem; padding-right: 0.1rem; gap: 0.2rem; }
+      html .spec-lists .history-col-head > span,
+      html[data-text-size] .spec-lists .history-col-head > span { white-space: nowrap; }
+      /* Rubrikerna "Gissning" / "Rätt · Plats" växer med textstorleken och krockade
+         annars på de smalaste skärmarna. Fast pixelstorlek som följer skärmbredden. */
+      html .spec-lists .history-col-head,
+      html[data-text-size] .spec-lists .history-col-head { font-size: clamp(8px, 2.5vw, 10.5px); letter-spacing: 0.02em; }
+    }
+    /* Surfplattor (641–959 px): behållaren är bara ca 500 px bred, så de två Live-korten
+       är smala och poängrutorna stack ut (och radbröts) även här. Mindre kortram och
+       kompaktare poängruta, och vid stor text något mindre bokstavsrutor. */
+    @media (min-width: 641px) and (max-width: 959px) {
+      html .spec-lists .card.history,
+      html[data-text-size] .spec-lists .card.history { padding-left: 0.75rem; padding-right: 0.75rem; }
+      html .spec-lists .history-item,
+      html[data-text-size] .spec-lists .history-item { padding-left: 0.2rem; padding-right: 0.2rem; gap: 0.35rem; }
+      html .spec-lists .history-item.opponent-guess,
+      html[data-text-size] .spec-lists .history-item.opponent-guess { padding-left: 0.3rem; }
+      html .spec-lists .history-item .score,
+      html[data-text-size] .spec-lists .history-item .score { padding: 0.22rem 0.5rem; min-width: 2.7rem; white-space: nowrap; flex: 0 0 auto; }
+      html[data-text-size="large"] .spec-lists .guess-tile,
+      html[data-text-size="xlarge"] .spec-lists .guess-tile { width: 32px; height: 35px; font-size: 1rem; }
+      html .spec-lists .guess-word-tiles,
+      html[data-text-size] .spec-lists .guess-word-tiles { flex: 0 0 auto; }
+    }
+    /* Surfplattor med "Tydligare poängtext": raden får brytas i vanliga fall, men i de
+       smala Live-korten hamnade poängen då under rutorna. Håll den på samma rad och gör
+       bokstavsrutorna något mindre så att rutor och poäng får plats bredvid varandra. */
+    @media (min-width: 641px) and (max-width: 959px) {
+      html[data-plain-score="1"] .spec-lists .history-item { flex-wrap: nowrap; }
+      html[data-plain-score="1"] .spec-lists .guess-tile,
+      html[data-plain-score="1"][data-text-size] .spec-lists .guess-tile { width: 28px; height: 31px; font-size: 0.95rem; }
+      html[data-plain-score="1"] .spec-lists .guess-word-tiles { gap: 3px; }
+      html[data-plain-score="1"] .spec-lists .history-item .score,
+      html[data-plain-score="1"][data-text-size] .spec-lists .history-item .score { padding-left: 0.4rem; padding-right: 0.4rem; min-width: 0; }
+    }
+    @media (max-width: 640px) {
       .spec-player .av { width: 28px; height: 28px; }
       .spec-player { padding: 0.35rem 0.4rem; font-size: 0.88rem; }
       .live-now-players .ln-name { max-width: 7.5rem; }
