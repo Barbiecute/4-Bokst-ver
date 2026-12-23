@@ -5093,6 +5093,31 @@
       .spec-player { padding: 0.35rem 0.4rem; font-size: 0.88rem; }
       .live-now-players .ln-name { max-width: 7.5rem; }
     }
+    /* ===== Åskådarchatt (Live spectator chat) ===== */
+    .spec-chat.chat-card { margin-top: 0.8rem; padding: 0.9rem 1rem; }
+    .spec-chat .spec-chat-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
+    .spec-chat .spec-chat-title { display: inline-flex; align-items: center; gap: 0.45rem; font-weight: 700; font-size: 0.95rem; color: var(--text); }
+    .spec-chat .spec-chat-title .ui-ico { width: 1.05em; height: 1.05em; }
+    .spec-chat .spec-chat-count { color: var(--text-muted); font-weight: 600; font-size: 0.8rem; }
+    .spec-chat .spec-chat-sub { margin: 0.15rem 0 0.6rem; color: var(--text-muted); font-size: 0.82rem; }
+    .spec-chat .chat-messages { max-height: 260px; }
+    .spec-chat .spec-chat-row { display: flex; align-items: flex-end; gap: 0.4rem; max-width: 92%; align-self: flex-start; }
+    .spec-chat .spec-chat-row.me { align-self: flex-end; flex-direction: row-reverse; }
+    .spec-chat .spec-chat-row .av { width: 26px; height: 26px; font-size: 0.72rem; flex-shrink: 0; }
+    .spec-chat .spec-chat-row .chat-msg { max-width: 100%; min-width: 0; }
+    .spec-chat .chat-msg { white-space: pre-wrap; }
+    .spec-chat-login { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.6rem; padding: 0.55rem 0.75rem; border-radius: 12px; border: 1px dashed var(--border); background: var(--surface2); color: var(--text-muted); font-size: 0.88rem; }
+    .spec-chat-login.hidden, .spec-chat .chat-form.hidden, .spec-chat-notice.hidden { display: none; }
+    .spec-chat-notice { margin-top: 0.45rem; padding: 0.45rem 0.7rem; border-radius: 10px; border: 1px solid var(--warning-border); background: var(--warning-soft); color: var(--warning-text); font-size: 0.82rem; font-weight: 600; line-height: 1.35; }
+    html[data-contrast="high"] .spec-chat-notice { border-width: 2px; }
+    .spec-chat-login span { flex: 1 1 12rem; min-width: 0; }
+    .spec-chat-login .btn-primary { flex: none; padding: 0.5rem 0.85rem; font-size: 0.86rem; }
+    html[data-contrast="high"] .spec-chat .chat-msg.opp { border-width: 2px; border-color: var(--text); }
+    html[data-contrast="high"] .spec-chat-login { border-width: 2px; border-color: var(--text); color: var(--text); }
+    @media (max-width: 640px) {
+      .spec-chat { padding: 0.75rem 0.7rem; }
+      .spec-chat .chat-messages { max-height: 220px; }
+    }
     /* ===== Interactive strike-through on own guess tiles (shared state with alphabet) ===== */
     button.guess-tile.guess-tile-btn {
       padding: 0;
@@ -5869,6 +5894,28 @@
         </div>
       </div>
       <p class="spec-note" id="spec-note">👀 Du tittar live. De hemliga orden visas när matchen är slut.</p>
+      <!-- Åskådarchatt: separate from the players' own Matchchatt -->
+      <div class="card chat-card spec-chat" id="spec-chat-card">
+        <div class="spec-chat-head">
+          <span class="spec-chat-title"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg> Åskådarchatt</span>
+          <span class="spec-chat-count" id="spec-chat-count"></span>
+        </div>
+        <p class="spec-chat-sub">Chatta med andra som tittar på matchen</p>
+        <div class="chat-body spec-chat-body">
+          <div class="chat-messages" id="spec-chat-messages" role="log" aria-live="polite" aria-label="Åskådarchatt">
+            <p class="chat-empty">Inga meddelanden ännu – säg hej till övriga åskådare!</p>
+          </div>
+          <div class="spec-chat-notice hidden" id="spec-chat-notice" role="status" aria-live="polite"></div>
+          <div class="chat-form" id="spec-chat-form">
+            <textarea class="chat-input" id="spec-chat-input" maxlength="500" rows="1" placeholder="Skriv ett meddelande..." autocomplete="off" enterkeyhint="send" aria-label="Skriv till de andra åskådarna"></textarea>
+            <button type="button" class="btn-primary chat-send-btn" id="btn-spec-chat-send">Skicka</button>
+          </div>
+          <div class="spec-chat-login hidden" id="spec-chat-login">
+            <span>Logga in för att chatta med andra åskådare</span>
+            <button type="button" class="btn-primary" id="btn-spec-chat-login">Logga in</button>
+          </div>
+        </div>
+      </div>
     </div>
 
     <!-- Help -->
@@ -8708,6 +8755,8 @@
 
       window.__sbGetPlayerName = function () { return playerName; };
       window.__sbRequireName = function (cb) { openNamePrompt(false, (saved) => { if (saved && playerName && typeof cb === "function") cb(); }); };
+      // Used by the Live spectator chat login button (manual login dialog, same as the "Logga in" pill).
+      window.__openLoginDialog = function (cb) { openNamePrompt(true, (saved) => { if (typeof cb === "function") cb(!!(saved && playerName)); }); };
       window.__sbNewRound = function () {};
       window.__sbCalculateMatchPoints = calculateMatchPoints;
 
@@ -13122,7 +13171,6 @@
           res.append(t, w);
           res.classList.remove("hidden");
           note.textContent = "Matchen är slut. Tack för att du tittade!";
-          stopSpecPolling();
         } else {
           badge.classList.remove("live-done");
           res.classList.add("hidden");
@@ -13150,8 +13198,13 @@
           if (res.ok && d && d.ok && d.match) {
             noteServerTime(d.serverTime);
             renderSpectator(d.match);
+            scLastList = Array.isArray(d.spectatorChat) ? d.spectatorChat : [];
+            scSyncLoginState();
+            scRender(scLastList);
           } else if (res.status === 404) {
             $("spec-turn").textContent = "Den här live-matchen finns inte längre.";
+            scGone = true;
+            scSyncLoginState();
             $("spec-timer").textContent = "";
             stopSpecPolling();
           }
@@ -13182,6 +13235,7 @@
         $("spec-result").classList.add("hidden");
         $("spec-live-badge").classList.remove("live-done");
         for (const n of [1, 2]) { $("spec-l" + n + "-rows").removeAttribute("data-sig"); }
+        scReset();
         stopListPolling();
         pollSpectator();
         startSpecPolling();
@@ -13203,6 +13257,195 @@
         const t = e.target && e.target.closest && e.target.closest("#btn-brand-home, .brand-home-btn, #btn-games-top, #btn-scoreboard-top, #btn-friends-top");
         if (t) closeSpectator();
       }, true);
+      // --- Åskådarchatt: chat between spectators of the same Live match ---
+      // Completely separate from the players' Matchchatt (stored server-side under live-chat/<room>).
+      const scMessages = $("spec-chat-messages");
+      const scForm = $("spec-chat-form");
+      const scInput = $("spec-chat-input");
+      const scSend = $("btn-spec-chat-send");
+      const scLogin = $("spec-chat-login");
+      const scLoginBtn = $("btn-spec-chat-login");
+      const scCount = $("spec-chat-count");
+      let scSig = "";
+      let scStick = true;
+      let scSending = false;
+      let scGone = false;
+      let scLastList = [];
+      function scName() {
+        return ((typeof window.__sbGetPlayerName === "function" && window.__sbGetPlayerName()) || "");
+      }
+      function scLoggedIn() { return !!scName(); }
+      function scSlugOf(n) {
+        return String(n || "").toLocaleLowerCase("sv-SE").normalize("NFC").replace(/\s+/g, "-")
+          .replace(/[^\p{L}\p{N}_-]/gu, "").replace(/-+/g, "-").replace(/^[-_]+|[-_]+$/g, "").slice(0, 60);
+      }
+      function scMySlug() {
+        if (!scName()) return "";
+        return scSlugOf(scName());
+      }
+      function scTime(iso) {
+        const t = Date.parse(iso || "");
+        if (!isFinite(t)) return "";
+        try { return new Date(t).toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" }); } catch (e) { return ""; }
+      }
+      function scSyncLoginState() {
+        if (!scForm || !scLogin) return;
+        const logged = scLoggedIn();
+        scForm.classList.toggle("hidden", !logged || scGone);
+        scLogin.classList.toggle("hidden", logged || scGone);
+      }
+      function scEmpty() {
+        const p = document.createElement("p");
+        p.className = "chat-empty";
+        p.textContent = "Inga meddelanden ännu – säg hej till övriga åskådare!";
+        return p;
+      }
+      function scGrow() {
+        if (!scInput) return;
+        scInput.style.height = "auto";
+        scInput.style.height = Math.min(scInput.scrollHeight, 120) + "px";
+      }
+      function scReset() {
+        scSig = "";
+        scStick = true;
+        scGone = false;
+        scLastList = [];
+        if (scInput) { scInput.value = ""; scInput.style.height = ""; }
+        if (scMessages) { scMessages.textContent = ""; scMessages.appendChild(scEmpty()); }
+        if (scCount) scCount.textContent = "";
+        scSyncLoginState();
+      }
+      function scRender(list, force) {
+        if (!scMessages) return;
+        const msgs = (Array.isArray(list) ? list : []).filter((m) => m && typeof m === "object" && typeof m.text === "string");
+        const mySlug = scMySlug();
+        const sig = mySlug + "|" + msgs.map((m) => m.id || m.at || "").join(",");
+        if (scCount) scCount.textContent = msgs.length ? (msgs.length + (msgs.length === 1 ? " meddelande" : " meddelanden")) : "";
+        if (!force && sig === scSig) return;
+        scSig = sig;
+        const prevTop = scMessages.scrollTop;
+        const follow = force || scStick;
+        scMessages.textContent = "";
+        if (!msgs.length) { scMessages.appendChild(scEmpty()); return; }
+        for (const m of msgs) {
+          const isMe = !!mySlug && m.fromSlug === mySlug;
+          const row = document.createElement("div");
+          row.className = "spec-chat-row" + (isMe ? " me" : "");
+          const av = document.createElement("span");
+          av.className = "av";
+          av.setAttribute("aria-hidden", "true");
+          avatar(av, { slug: m.fromSlug, name: m.fromName, avatar: m.avatar || null });
+          const bub = document.createElement("div");
+          bub.className = "chat-msg " + (isMe ? "me" : "opp");
+          const meta = document.createElement("div");
+          meta.className = "chat-msg-meta";
+          const who = document.createElement("span");
+          who.textContent = isMe ? "Du" : (m.fromName || "Åskådare");
+          const tm = document.createElement("span");
+          tm.textContent = scTime(m.at);
+          meta.append(who, tm);
+          const body = document.createElement("div");
+          body.className = "spec-chat-text";
+          body.textContent = m.text; // user text is never parsed as HTML
+          bub.append(meta, body);
+          row.append(av, bub);
+          scMessages.appendChild(row);
+        }
+        requestAnimationFrame(() => {
+          if (follow) { scMessages.scrollTop = scMessages.scrollHeight; scStick = true; }
+          else scMessages.scrollTop = prevTop;
+        });
+      }
+      const scNotice = $("spec-chat-notice");
+      let scNoticeTimer = null;
+      function scClearNotice() {
+        if (scNoticeTimer) { clearTimeout(scNoticeTimer); scNoticeTimer = null; }
+        if (scNotice) { scNotice.textContent = ""; scNotice.classList.add("hidden"); }
+      }
+      function scShowNotice(msg, ms) {
+        if (!scNotice) return;
+        if (scNoticeTimer) { clearTimeout(scNoticeTimer); scNoticeTimer = null; }
+        scNotice.textContent = msg;
+        scNotice.classList.remove("hidden");
+        scNoticeTimer = setTimeout(scClearNotice, ms || 5500);
+      }
+      function scToast(title, sub) {
+        if (typeof window.__turnToast === "function") {
+          try { window.__turnToast({ info: true, icon: "💬", title, sub }); return; } catch (e) {}
+        }
+        if (scCount) scCount.textContent = title;
+      }
+      async function scSendMessage() {
+        if (!scInput || !specRoom || scSending) return;
+        if (!scLoggedIn()) { scSyncLoginState(); return; }
+        const text = scInput.value.trim();
+        if (!text) return;
+        scClearNotice();
+        scSending = true;
+        if (scSend) scSend.disabled = true;
+        const room = specRoom;
+        try {
+          const res = await fetch("/api/games", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({ action: "spectator_chat", roomCode: room, text }),
+          });
+          const d = await res.json().catch(() => null);
+          if (room !== specRoom) return;
+          if (res.ok && d && d.ok) {
+            scClearNotice();
+            scInput.value = "";
+            scGrow();
+            scStick = true;
+            scLastList = Array.isArray(d.spectatorChat) ? d.spectatorChat : scLastList;
+            scRender(scLastList, true);
+          } else if (res.status === 401) {
+            const msg = "Logga in för att chatta med andra åskådare.";
+            scShowNotice(msg);
+            scToast("Du behöver logga in", msg);
+          } else if (res.status === 429) {
+            const msg = (d && d.error) || "Vänta en kort stund innan du skickar igen.";
+            scShowNotice(msg, Math.max(4500, ((d && d.retryAfterSec) || 4) * 1000));
+            scToast("Vänta lite", msg);
+          } else {
+            const msg = (d && d.error) || "Försök igen om en liten stund.";
+            scShowNotice(msg);
+            scToast("Kunde inte skicka", msg);
+          }
+        } catch (e) {
+          const msg = "Nätverksfel. Kontrollera anslutningen och försök igen.";
+          scShowNotice(msg);
+          scToast("Kunde inte skicka", msg);
+        } finally {
+          scSending = false;
+          if (scSend) scSend.disabled = false;
+        }
+      }
+      if (scMessages) {
+        scMessages.addEventListener("scroll", () => {
+          scStick = scMessages.scrollHeight - scMessages.scrollTop - scMessages.clientHeight < 40;
+        }, { passive: true });
+      }
+      if (scSend) scSend.addEventListener("click", scSendMessage);
+      if (scInput) {
+        scInput.addEventListener("input", scGrow);
+        scInput.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); scSendMessage(); }
+        });
+      }
+      if (scLoginBtn) {
+        scLoginBtn.addEventListener("click", () => {
+          const done = () => {
+            scSyncLoginState();
+            scRender(scLastList, true);
+            if (scLoggedIn() && scInput) { try { scInput.focus(); } catch (e) {} }
+          };
+          if (typeof window.__openLoginDialog === "function") window.__openLoginDialog(done);
+          else if (typeof window.__sbRequireName === "function") window.__sbRequireName(done);
+        });
+      }
+
       window.__liveSpectator = { open: openSpectator, close: closeSpectator, isOpen: () => !spec.classList.contains("hidden"), polling: () => !!specTimer, listPolling: () => !!listTimer };
 
       // Tick countdowns every second
