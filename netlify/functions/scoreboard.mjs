@@ -189,24 +189,6 @@ function createEmptyPlayer(slug, name, firstSeen, lastSeen) {
   };
 }
 
-// Finds the game document for a matchId (games are stored under games/<roomCode>) and tells
-// whether it is an unranked match. Unknown matchIds are treated as ranked (legacy behaviour).
-async function isUnrankedMatchId(matchId) {
-  try {
-    const games = getStore({ name: "games", consistency: "strong" });
-    const keys = await listAll(games, "games/");
-    for (let i = 0; i < keys.length; i += 25) {
-      const docs = await Promise.all(keys.slice(i, i + 25).map((k) => games.get(k, { type: "json" }).catch(() => null)));
-      for (const g of docs) {
-        if (g && g.matchId === matchId) return g.unranked === true;
-      }
-    }
-  } catch (e) {
-    console.error("unranked lookup failed", e);
-  }
-  return false;
-}
-
 export async function buildBoard(store) {
   const [playerKeys, matchKeys, winKeys] = await Promise.all([
     listAll(store, "players/"),
@@ -527,104 +509,126 @@ export default async (req) => {
       }
 
       if (action === "match") {
-        const denied = await requireAuth((body && body.playerA && body.playerA.name) || "");
+        // SECURITY (Issue #35, Etapp 1, punkt 1): match results are NEVER taken from the client.
+        // The result is derived only from a real, finished online match stored by the server in the
+        // "games" store, and each match is booked at most once (matches/<matchId>, onlyIfNew).
+        // body.playerA / body.playerB / body.timeControl etc. are ignored completely.
+        const denied = await requireAuth("");
         if (denied) return denied;
+
         let matchId = typeof body.matchId === "string" ? body.matchId : "";
         matchId = matchId.replace(/[^A-Za-z0-9_-]/g, "").slice(0, 80);
-        if (!matchId) return json({ ok: false, error: "Saknar match-ID." }, 400);
+        const roomCode = String((body && body.roomCode) || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
+        if (!matchId && roomCode.length < 4) return json({ ok: false, error: "Saknar match-ID." }, 400);
 
-        const rawA = body.playerA || {};
-        const rawB = body.playerB || {};
-        const nameA = cleanName(rawA.name);
-        const nameB = cleanName(rawB.name);
-        if (!nameA || !nameB) return json({ ok: false, error: "Båda spelarna måste ha giltiga namn." }, 400);
-        const slugA = slugify(nameA);
-        const slugB = slugify(nameB);
-        if (!slugA || !slugB) return json({ ok: false, error: "Ogiltiga spelarnamn." }, 400);
-        if (sessionUser.slug !== slugA && sessionUser.slug !== slugB) {
+        const meSlug = sessionUser.slug;
+        const isParticipant = (g) => !!g && ((g.host && g.host.slug === meSlug) || (g.guest && g.guest.slug === meSlug));
+        const cleanMid = (v) => String(v || "").replace(/[^A-Za-z0-9_-]/g, "").slice(0, 80);
+        const gamesStore = getStore({ name: "games", consistency: "strong" });
+
+        // Locate the server-side match: by roomCode when supplied, otherwise by matchId.
+        let candidates = [];
+        if (roomCode.length >= 4) {
+          const g = await gamesStore.get("games/" + roomCode, { type: "json" }).catch(() => null);
+          if (g && g.roomCode) {
+            if (matchId && cleanMid(g.matchId) !== matchId) {
+              return json({ ok: false, error: "Match-ID och rumskod hör inte ihop." }, 409);
+            }
+            candidates = [g];
+          }
+        } else {
+          const gkeys = await listAll(gamesStore, "games/");
+          const docs = await Promise.all(gkeys.map((k) => gamesStore.get(k, { type: "json" }).catch(() => null)));
+          candidates = docs.filter((g) => g && g.roomCode && g.matchId && cleanMid(g.matchId) === matchId);
+        }
+
+        const mine = candidates.filter(isParticipant);
+        if (candidates.length && !mine.length) {
           return json({ ok: false, error: "Du kan bara spara matcher som du själv spelat." }, 403);
         }
-        const finalNameA = sessionUser.slug === slugA ? sessionUser.name : nameA;
-        const finalNameB = sessionUser.slug === slugB ? sessionUser.name : nameB;
+        // Several rooms could (in theory) share a matchId: prefer my finished one, oldest first.
+        mine.sort((x, y) => String(x.createdAt || "").localeCompare(String(y.createdAt || "")));
+        const game = mine.find((g) => g.status === "finished") || mine[0] || null;
+        const serverMatchId = game ? cleanMid(game.matchId) : "";
+        const lookupId = serverMatchId || matchId;
 
-        const mkey = "matches/" + matchId;
-        // Unranked ("Orankad") matches must never be saved to the scoreboard, even if a client
-        // presses "Spara resultat". The flag is read from the server's own game document.
-        if (await isUnrankedMatchId(matchId)) {
-          return json({ ok: true, unranked: true, skipped: true, alreadySaved: false, match: null, matchRatings: null, ratingBefore: null, ratingAfter: null, ratingDelta: null, ratingBreakdown: null });
-        }
-        const existing = await store.get(mkey, { type: "json" }).catch(() => null);
-        if (existing) {
+        const ratingResponse = async (record, alreadySaved, status = 200) => {
           const board = await buildBoard(store).catch(() => null);
-          const matchRating = (board && board.matchRatings && board.matchRatings[matchId]) || null;
-          const myRt = (matchRating && matchRating[sessionUser.slug]) || null;
+          const matchRating = (board && board.matchRatings && board.matchRatings[record.matchId]) || null;
+          const myRt = (matchRating && matchRating[meSlug]) || null;
           return json({
             ok: true,
-            alreadySaved: true,
-            match: existing,
+            alreadySaved,
+            verified: true,
+            match: record,
             matchRatings: matchRating,
             ratingBefore: myRt ? myRt.ratingBefore : null,
             ratingAfter: myRt ? myRt.ratingAfter : null,
             ratingDelta: myRt ? myRt.ratingDelta : null,
             ratingBreakdown: myRt ? myRt.ratingBreakdown : null,
-          });
-        }
-
-        const solvedA = !!rawA.solved;
-        const solvedB = !!rawB.solved;
-        const gaveUpA = !solvedA && !!rawA.gaveUp;
-        const gaveUpB = !solvedB && !!rawB.gaveUp;
-        const guessesA = solvedA ? Math.max(1, Math.min(999, Math.floor(Number(rawA.guesses) || 1))) : Math.max(0, Math.min(999, Math.floor(Number(rawA.guesses) || 0)));
-        const guessesB = solvedB ? Math.max(1, Math.min(999, Math.floor(Number(rawB.guesses) || 1))) : Math.max(0, Math.min(999, Math.floor(Number(rawB.guesses) || 0)));
-
-        const scored = calculateMatchPoints(guessesA, solvedA, guessesB, solvedB, gaveUpA, gaveUpB);
-
-        const record = {
-          matchId,
-          createdAt: now,
-          timeControl: body && body.timeControl === "blitz10" ? "blitz10" : "normal",
-          playerA: {
-            slug: slugA,
-            name: finalNameA,
-            guesses: guessesA,
-            solved: solvedA,
-            gaveUp: gaveUpA,
-            points: scored.a.total,
-            outcome: scored.a.outcome,
-            breakdown: scored.a,
-          },
-          playerB: {
-            slug: slugB,
-            name: finalNameB,
-            guesses: guessesB,
-            solved: solvedB,
-            gaveUp: gaveUpB,
-            points: scored.b.total,
-            outcome: scored.b.outcome,
-            breakdown: scored.b,
-          },
+          }, status);
         };
 
+        // Already booked (normally by games.mjs recordFinishedMatch when the match ended): idempotent.
+        const existing = lookupId ? await store.get("matches/" + lookupId, { type: "json" }).catch(() => null) : null;
+        if (existing) {
+          const inRecord = (existing.playerA && existing.playerA.slug === meSlug) || (existing.playerB && existing.playerB.slug === meSlug);
+          if (!inRecord && !game) {
+            return json({ ok: false, error: "Du kan bara spara matcher som du själv spelat." }, 403);
+          }
+          return ratingResponse(existing, true);
+        }
+
+        if (!game) {
+          return json({ ok: false, error: "Hittade ingen match på servern som motsvarar det här resultatet." }, 404);
+        }
+        if (game.status !== "finished") {
+          return json({ ok: false, error: "Matchen är inte avslutad än." }, 409);
+        }
+        // Unranked ("Orankad") matches must never be saved to the scoreboard, even if a client
+        // presses "Spara resultat". The flag is read from the server's own verified game document,
+        // after the #38 checks (auth, participant, finished) above.
+        if (game.unranked === true) {
+          return json({ ok: true, unranked: true, skipped: true, alreadySaved: false, match: null, matchRatings: null, ratingBefore: null, ratingAfter: null, ratingDelta: null, ratingBreakdown: null });
+        }
+        const host = game.host;
+        const guest = game.guest;
+        if (!host || !host.slug || !guest || !guest.slug || host.slug === guest.slug || !serverMatchId) {
+          return json({ ok: false, error: "Matchen saknar två olika spelare." }, 409);
+        }
+
+        // Same record shape as games.mjs recordFinishedMatch(): built only from server data.
+        const solvedA = !!host.solved;
+        const solvedB = !!guest.solved;
+        const guessesA = (host.guesses || []).length;
+        const guessesB = (guest.guesses || []).length;
+        const gaveUpA = !!host.gaveUp;
+        const gaveUpB = !!guest.gaveUp;
+        const scored = calculateMatchPoints(guessesA, solvedA, guessesB, solvedB, gaveUpA, gaveUpB);
+        const logSide = (list) => (list || []).filter((g) => g && g.word).map((g) => ({
+          word: String(g.word).toUpperCase(),
+          right: Number.isFinite(g.total) ? g.total : Number(String(g.scoreText || "").split("-")[0]) || 0,
+          rightPlace: Number.isFinite(g.exact) ? g.exact : Number(String(g.scoreText || "").split("-")[1]) || 0,
+        }));
+        const record = {
+          matchId: game.matchId,
+          createdAt: game.updatedAt || now,
+          playerA: { slug: host.slug, name: host.name || host.slug, guesses: guessesA, solved: solvedA, gaveUp: gaveUpA, points: scored.a.total, outcome: scored.a.outcome, breakdown: scored.a },
+          playerB: { slug: guest.slug, name: guest.name || guest.slug, guesses: guessesB, solved: solvedB, gaveUp: gaveUpB, points: scored.b.total, outcome: scored.b.outcome, breakdown: scored.b },
+          autoRecorded: true,
+          verifiedFromGame: game.roomCode,
+          timeControl: game.timeControl === "blitz10" ? "blitz10" : "normal",
+          secretWordA: host.secret ? String(host.secret).toUpperCase() : null,
+          secretWordB: guest.secret ? String(guest.secret).toUpperCase() : null,
+          guessesA: logSide(host.guesses),
+          guessesB: logSide(guest.guesses),
+        };
+        const mkey = "matches/" + serverMatchId;
         await store.setJSON(mkey, record, { onlyIfNew: true });
-        await Promise.all([
-          upsertProfile(store, slugA, finalNameA, now),
-          slugB !== slugA ? upsertProfile(store, slugB, finalNameB, now) : Promise.resolve(),
-        ]);
-
-        const board = await buildBoard(store).catch(() => null);
-        const matchRating = (board && board.matchRatings && board.matchRatings[matchId]) || null;
-        const myRt = (matchRating && matchRating[sessionUser.slug]) || null;
-
-        return json({
-          ok: true,
-          alreadySaved: false,
-          match: record,
-          matchRatings: matchRating,
-          ratingBefore: myRt ? myRt.ratingBefore : null,
-          ratingAfter: myRt ? myRt.ratingAfter : null,
-          ratingDelta: myRt ? myRt.ratingDelta : null,
-          ratingBreakdown: myRt ? myRt.ratingBreakdown : null,
-        });
+        const saved = (await store.get(mkey, { type: "json" }).catch(() => null)) || record;
+        // If a concurrent writer (e.g. games.mjs) booked it first, return that stored record as already saved.
+        const raced = JSON.stringify(saved) !== JSON.stringify(record);
+        return ratingResponse(saved, raced);
       }
 
       if (action === "challenge") {
