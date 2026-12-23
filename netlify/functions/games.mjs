@@ -145,6 +145,7 @@ export function spectatorView(game, avatars = {}, nowMs = Date.now()) {
     roomCode: game.roomCode,
     matchId: game.matchId || null,
     isLive: true,
+    unranked: game.unranked === true,
     spectator: true,
     timeControl: "blitz10",
     status: game.status,
@@ -200,6 +201,7 @@ async function listLiveMatches(store) {
       turnDeadlineAt: t.turnDeadlineAt,
       status: g.status,
       isLive: true,
+      unranked: g.unranked === true,
       timeControl: "blitz10",
       startedAt: g.startedAt || null,
       updatedAt: g.updatedAt || null,
@@ -554,6 +556,7 @@ export function sanitizeGameForPlayer(game, slug) {
     forfeitBy: game.forfeitBy ? (game.forfeitBy === role ? "me" : "opponent") : null,
     turnStartedAt: game.turnStartedAt || null,
     isLive: isLiveGame(game),
+    unranked: game.unranked === true,
     ...turnTiming(game),
     role,
     isMyTurn: game.status === "playing" && !me.solved && !me.gaveUp && (game.turn === role || !!opp.solved || !!opp.gaveUp),
@@ -717,6 +720,7 @@ function summarizeGameForPlayer(game, role) {
     finishedReason: game.finishedReason || null,
     forfeitBy: game.forfeitBy ? (game.forfeitBy === role ? "me" : "opponent") : null,
     isLive: isLiveGame(game),
+    unranked: game.unranked === true,
     ...turnTiming(game),
   };
 }
@@ -736,6 +740,8 @@ async function listAllKeys(store, prefix) {
 async function recordFinishedMatch(game) {
   try {
     if (!game || game.status !== "finished" || !game.matchId) return;
+    // Unranked ("Orankad") matches never reach the scoreboard: no points, no wins, no Glicko-2 rating.
+    if (game.unranked === true) return;
     const host = game.host;
     const guest = game.guest;
     if (!host || !host.slug || !guest || !guest.slug) return;
@@ -890,9 +896,12 @@ export default async (req) => {
         const turnTimeLimitMs = timeControl === "blitz10" ? BLITZ_TURN_TIMEOUT_MS : TURN_TIMEOUT_MS;
         // Live is opt-in and only possible for Snabbmatch.
         const isLive = timeControl === "blitz10" && wantsLive(body);
+        // "Orankad match": opt-in per challenge, default false (ranked) for full backward compatibility.
+        const unranked = body.unranked === true;
 
         const game = {
           isLive,
+          unranked,
           roomCode,
           matchId,
           timeControl,

@@ -189,6 +189,24 @@ function createEmptyPlayer(slug, name, firstSeen, lastSeen) {
   };
 }
 
+// Finds the game document for a matchId (games are stored under games/<roomCode>) and tells
+// whether it is an unranked match. Unknown matchIds are treated as ranked (legacy behaviour).
+async function isUnrankedMatchId(matchId) {
+  try {
+    const games = getStore({ name: "games", consistency: "strong" });
+    const keys = await listAll(games, "games/");
+    for (let i = 0; i < keys.length; i += 25) {
+      const docs = await Promise.all(keys.slice(i, i + 25).map((k) => games.get(k, { type: "json" }).catch(() => null)));
+      for (const g of docs) {
+        if (g && g.matchId === matchId) return g.unranked === true;
+      }
+    }
+  } catch (e) {
+    console.error("unranked lookup failed", e);
+  }
+  return false;
+}
+
 export async function buildBoard(store) {
   const [playerKeys, matchKeys, winKeys] = await Promise.all([
     listAll(store, "players/"),
@@ -256,7 +274,7 @@ export async function buildBoard(store) {
   // Glicko-2: replay every recorded match chronologically (ties broken by matchId) so ratings are
   // deterministic and derived from history — nothing is migrated or written back to Blobs.
   const ordered = matches
-    .filter((m) => m && m.playerA && m.playerB && m.playerA.slug && m.playerB.slug)
+    .filter((m) => m && m.playerA && m.playerB && m.playerA.slug && m.playerB.slug && m.unranked !== true)
     .sort((x, y) => {
       const tx = Date.parse(x.finishedAt || x.createdAt || "") || 0;
       const ty = Date.parse(y.finishedAt || y.createdAt || "") || 0;
@@ -530,6 +548,11 @@ export default async (req) => {
         const finalNameB = sessionUser.slug === slugB ? sessionUser.name : nameB;
 
         const mkey = "matches/" + matchId;
+        // Unranked ("Orankad") matches must never be saved to the scoreboard, even if a client
+        // presses "Spara resultat". The flag is read from the server's own game document.
+        if (await isUnrankedMatchId(matchId)) {
+          return json({ ok: true, unranked: true, skipped: true, alreadySaved: false, match: null, matchRatings: null, ratingBefore: null, ratingAfter: null, ratingDelta: null, ratingBreakdown: null });
+        }
         const existing = await store.get(mkey, { type: "json" }).catch(() => null);
         if (existing) {
           const board = await buildBoard(store).catch(() => null);
@@ -619,6 +642,7 @@ export default async (req) => {
         }
         const timeControl = body && body.timeControl === "blitz10" ? "blitz10" : "normal";
         const isLive = timeControl === "blitz10" && !!(body && (body.isLive === true || body.live === true));
+        const unranked = !!(body && body.unranked === true);
         const legacyRoomCode = String((body && body.roomCode) || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
         const gamesStore = getStore({ name: "games", consistency: "strong" });
         const pk = canonicalPairKey(fromSlug, toSlug);
@@ -669,9 +693,10 @@ export default async (req) => {
                     if (lg.host) lg.host.archived = false;
                     if (lg.status === "waiting_guest") lg.status = "setup";
                     lg.updatedAt = now;
+                    if (ex.unranked === true || unranked) lg.unranked = true;
                     await gamesStore.setJSON("games/" + lg.roomCode, lg);
                     await setActivePairRef(gamesStore, lg);
-                    return { ok: true, status: "accepted", acceptedMutual: true, roomCode: lg.roomCode, matchId: lg.matchId, timeControl: exTc, isLive: lg.isLive === true };
+                    return { ok: true, status: "accepted", acceptedMutual: true, roomCode: lg.roomCode, matchId: lg.matchId, timeControl: exTc, isLive: lg.isLive === true, unranked: lg.unranked === true };
                   }
                 }
                 const newGame = await createAcceptedPairMatch(gamesStore, {
@@ -681,9 +706,10 @@ export default async (req) => {
                   guestName: fromName,
                   timeControl: exTc,
                   isLive: ex.isLive === true || isLive,
+                  unranked: ex.unranked === true || unranked,
                   now,
                 });
-                return { ok: true, status: "accepted", acceptedMutual: true, roomCode: newGame.roomCode, matchId: newGame.matchId, timeControl: newGame.timeControl, isLive: newGame.isLive };
+                return { ok: true, status: "accepted", acceptedMutual: true, roomCode: newGame.roomCode, matchId: newGame.matchId, timeControl: newGame.timeControl, isLive: newGame.isLive, unranked: newGame.unranked === true };
               }
               const modeLabel = exTc === "blitz10" ? "Snabbmatch (10 min)" : "vanlig match";
               return {
@@ -706,6 +732,7 @@ export default async (req) => {
               toName: finalToName,
               timeControl,
               isLive,
+              unranked,
               createdAt: now,
               expiresAt: new Date(Date.now() + CHALLENGE_TTL_MS).toISOString(),
             };
@@ -800,9 +827,10 @@ export default async (req) => {
                 if (lg.host) lg.host.archived = false;
                 if (lg.status === "waiting_guest") lg.status = "setup";
                 lg.updatedAt = now;
+                if (freshCh.unranked === true) lg.unranked = true;
                 await gamesStore.setJSON("games/" + lg.roomCode, lg);
                 await setActivePairRef(gamesStore, lg);
-                return { status: 200, body: { ok: true, status: "accepted", roomCode: lg.roomCode, matchId: lg.matchId, timeControl: lg.timeControl, isLive: lg.isLive === true } };
+                return { status: 200, body: { ok: true, status: "accepted", roomCode: lg.roomCode, matchId: lg.matchId, timeControl: lg.timeControl, isLive: lg.isLive === true, unranked: lg.unranked === true } };
               }
             }
             const newGame = await createAcceptedPairMatch(gamesStore, {
@@ -812,9 +840,10 @@ export default async (req) => {
               guestName: meName,
               timeControl: freshCh.timeControl === "blitz10" ? "blitz10" : "normal",
               isLive: freshCh.isLive === true,
+              unranked: freshCh.unranked === true,
               now,
             });
-            return { status: 200, body: { ok: true, status: "accepted", roomCode: newGame.roomCode, matchId: newGame.matchId, timeControl: newGame.timeControl, isLive: newGame.isLive } };
+            return { status: 200, body: { ok: true, status: "accepted", roomCode: newGame.roomCode, matchId: newGame.matchId, timeControl: newGame.timeControl, isLive: newGame.isLive, unranked: newGame.unranked === true } };
           });
           return json(out.body, out.status);
         } catch (e) {
