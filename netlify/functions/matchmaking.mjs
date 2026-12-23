@@ -2,6 +2,7 @@ import { getStore } from "@netlify/blobs";
 import { getSessionUser } from "./_auth.mjs";
 import { sendChallengeEmail } from "./_notifications.mjs";
 import { TURN_TIMEOUT_MS, BLITZ_TURN_TIMEOUT_MS, cleanTimeControl } from "./games.mjs";
+import { withPairLock, findOngoingMatchForPair, setActivePairRef } from "./_pairs.mjs";
 
 // Random matchmaking ("Slumpad utmaning") with separate queues per time control:
 //   queue/<slug>          -> normal (48h/turn) queue { slug, name, joinedAt, timeControl: "normal" }
@@ -146,32 +147,50 @@ export default async (req) => {
         // Leave the other queues so a player is never queued in two at once
         await Promise.all(otherPrefixes.map((p) => store.delete(p + me.slug).catch(() => {})));
         const queue = await readQueue(store, timeControl, isLive);
-        const other = queue.find((q) => q.slug !== me.slug);
-        if (other) {
-          await store.delete(myPrefix + other.slug);
-          await store.delete(myPrefix + me.slug).catch(() => {});
-          const games = getStore({ name: "games", consistency: "strong" });
-          const roomCode = await newRoomCode(games);
-          const now = new Date().toISOString();
-          const game = {
-            roomCode,
-            matchId: "m-" + roomCode + "-" + Date.now().toString(36),
-            timeControl,
-            turnTimeLimitMs,
-            createdAt: now,
-            updatedAt: now,
-            status: "setup",
-            turn: "host",
-            chat: [],
-            random: true,
-            isLive,
-            host: player(other.slug, other.name),
-            guest: player(me.slug, me.name),
-          };
-          await games.setJSON("games/" + roomCode, game);
-          await store.setJSON("matched/" + other.slug, { roomCode, opponentName: me.name, timeControl, isLive, createdAt: now });
-          try { await sendChallengeEmail({ toSlug: other.slug, fromName: me.name, roomCode, isRandom: true }); } catch (e) {}
-          return json({ ok: true, status: "matched", roomCode, opponentName: other.name, timeControl, isLive });
+        const games = getStore({ name: "games", consistency: "strong" });
+        const candidates = queue.filter((q) => q && q.slug && q.slug !== me.slug);
+        for (const other of candidates) {
+          let paired = null;
+          try {
+            paired = await withPairLock(games, me.slug, other.slug, async () => {
+              // Never pair two players who already have an ongoing match
+              const existing = await findOngoingMatchForPair(games, me.slug, other.slug);
+              if (existing) return null;
+              // Re-verify candidate is still waiting in this exact queue
+              const stillQueued = await store.get(myPrefix + other.slug, { type: "json" }).catch(() => null);
+              if (!stillQueued || stillQueued.slug !== other.slug) return null;
+              await store.delete(myPrefix + other.slug);
+              await store.delete(myPrefix + me.slug).catch(() => {});
+              const roomCode = await newRoomCode(games);
+              const now = new Date().toISOString();
+              const game = {
+                roomCode,
+                matchId: "m-" + roomCode + "-" + Date.now().toString(36),
+                timeControl,
+                turnTimeLimitMs,
+                createdAt: now,
+                updatedAt: now,
+                status: "setup",
+                turn: "host",
+                chat: [],
+                random: true,
+                isLive,
+                host: player(other.slug, other.name),
+                guest: player(me.slug, me.name),
+              };
+              await games.setJSON("games/" + roomCode, game);
+              await setActivePairRef(games, game);
+              await store.setJSON("matched/" + other.slug, { roomCode, opponentName: me.name, timeControl, isLive, createdAt: now });
+              return { roomCode, opponentName: other.name, timeControl, isLive, otherSlug: other.slug };
+            });
+          } catch (e) {
+            if (e && e.code === "PAIR_LOCK_BUSY") continue;
+            throw e;
+          }
+          if (paired) {
+            try { await sendChallengeEmail({ toSlug: paired.otherSlug, fromName: me.name, roomCode: paired.roomCode, isRandom: true }); } catch (e) {}
+            return json({ ok: true, status: "matched", roomCode: paired.roomCode, opponentName: paired.opponentName, timeControl: paired.timeControl, isLive: paired.isLive });
+          }
         }
         await store.setJSON(myPrefix + me.slug, { slug: me.slug, name: me.name, timeControl, isLive, joinedAt: new Date().toISOString() });
         return json({ ok: true, status: "waiting", timeControl, isLive, waitingCount: 0 });

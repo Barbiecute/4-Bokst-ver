@@ -2,6 +2,7 @@ import { getStore } from "@netlify/blobs";
 import { getSessionUser, isAccountProtected } from "./_auth.mjs";
 import { calculateMatchPoints } from "./scoreboard.mjs";
 import { getAvatarsFor } from "./_avatar.mjs";
+import { withPairLock, findOngoingMatchForPair, setActivePairRef, clearActivePairRef } from "./_pairs.mjs";
 
 // Wordfeud-style server-persisted simultaneous online games for 4 Bokstäver.
 // Stored in Netlify Blobs store "games" (consistency: "strong") under key games/<roomCode>.
@@ -570,6 +571,7 @@ async function recordFinishedMatch(game) {
 async function enforceTurnTimeout(store, game, nowMs = Date.now()) {
   if (!applyTurnTimeoutIfExpired(game, nowMs)) return false;
   try { await saveGame(store, "games/" + game.roomCode, game); } catch (e) { console.error("timeout persist failed", e); }
+  await clearActivePairRef(store, game);
   await recordFinishedMatch(game);
   return true;
 }
@@ -706,6 +708,30 @@ export default async (req) => {
             archived: false,
           },
         };
+        if (invitedSlug) {
+          try {
+            const out = await withPairLock(store, hostSlug, invitedSlug, async () => {
+              const existing = await findOngoingMatchForPair(store, hostSlug, invitedSlug, {
+                onExpired: (gm) => enforceTurnTimeout(store, gm),
+              });
+              if (existing) {
+                return {
+                  ok: true,
+                  alreadyOngoing: true,
+                  existingRoomCode: existing.roomCode,
+                  game: await gameViewForPlayer(store, existing, hostSlug),
+                };
+              }
+              await saveGame(store, "games/" + roomCode, game);
+              await setActivePairRef(store, game);
+              return { ok: true, game: await gameViewForPlayer(store, game, hostSlug) };
+            });
+            return json(out);
+          } catch (e) {
+            if (e && e.code === "PAIR_LOCK_BUSY") return json({ ok: false, error: e.message }, 409);
+            throw e;
+          }
+        }
         await saveGame(store, "games/" + roomCode, game);
         return json({ ok: true, game: await gameViewForPlayer(store, game, hostSlug) });
       }
@@ -736,22 +762,57 @@ export default async (req) => {
         if (game.guest && game.guest.slug && game.guest.slug !== playerSlug) {
           return json({ ok: false, error: "Den här matchen är redan full." }, 403);
         }
-        game.guest = {
-          slug: playerSlug,
-          name: playerName,
-          joined: true,
-          secret: (game.guest && game.guest.secret) || null,
-          guesses: (game.guest && game.guest.guesses) || [],
-          solved: Boolean(game.guest && game.guest.solved),
-          gaveUp: Boolean(game.guest && game.guest.gaveUp),
-          archived: false,
-        };
-        if (game.status === "waiting_guest") {
-          game.status = (game.host.secret && game.guest.secret) ? "playing" : "setup";
+        const hostSlugForJoin = game.host && game.host.slug;
+        try {
+          const joinOut = await withPairLock(store, hostSlugForJoin, playerSlug, async () => {
+            const fresh = await store.get(key, { type: "json" }).catch(() => null);
+            if (!fresh) return { status: 404, body: { ok: false, error: "Hittade ingen match med den koden." } };
+            if (fresh.guest && fresh.guest.slug && fresh.guest.slug !== playerSlug) {
+              return { status: 403, body: { ok: false, error: "Den här matchen är redan full." } };
+            }
+            const alreadyAssigned = !!(fresh.guest && fresh.guest.slug === playerSlug);
+            if (!alreadyAssigned && hostSlugForJoin && hostSlugForJoin !== playerSlug) {
+              const existing = await findOngoingMatchForPair(store, hostSlugForJoin, playerSlug, {
+                excludeRoomCode: roomCode,
+                onExpired: (gm) => enforceTurnTimeout(store, gm),
+              });
+              if (existing) {
+                const oppName = (fresh.host && fresh.host.name) || "den här spelaren";
+                return {
+                  status: 409,
+                  body: {
+                    ok: false,
+                    code: "ALREADY_PLAYING",
+                    existingRoomCode: existing.roomCode,
+                    opponentName: oppName,
+                    error: "Du har redan en match igång mot " + oppName + ".",
+                  },
+                };
+              }
+            }
+            fresh.guest = {
+              slug: playerSlug,
+              name: playerName,
+              joined: true,
+              secret: (fresh.guest && fresh.guest.secret) || null,
+              guesses: (fresh.guest && fresh.guest.guesses) || [],
+              solved: Boolean(fresh.guest && fresh.guest.solved),
+              gaveUp: Boolean(fresh.guest && fresh.guest.gaveUp),
+              archived: false,
+            };
+            if (fresh.status === "waiting_guest") {
+              fresh.status = (fresh.host.secret && fresh.guest.secret) ? "playing" : "setup";
+            }
+            fresh.updatedAt = now;
+            await saveGame(store, key, fresh);
+            if (fresh.status !== "finished") await setActivePairRef(store, fresh);
+            return { status: 200, body: { ok: true, game: await gameViewForPlayer(store, fresh, playerSlug) } };
+          });
+          return json(joinOut.body, joinOut.status);
+        } catch (e) {
+          if (e && e.code === "PAIR_LOCK_BUSY") return json({ ok: false, error: e.message }, 409);
+          throw e;
         }
-        game.updatedAt = now;
-        await saveGame(store, key, game);
-        return json({ ok: true, game: await gameViewForPlayer(store, game, playerSlug) });
       }
 
       const role = getRole(game, playerSlug);
@@ -822,7 +883,7 @@ export default async (req) => {
         }
         game.updatedAt = now;
         await saveGame(store, key, game);
-        if (game.status === "finished") await recordFinishedMatch(game);
+        if (game.status === "finished") { await clearActivePairRef(store, game); await recordFinishedMatch(game); }
         return json({ ok: true, game: await gameViewForPlayer(store, game, playerSlug) });
       }
 
@@ -837,7 +898,7 @@ export default async (req) => {
         game.forfeitBy = role;
         game.updatedAt = now;
         await saveGame(store, key, game);
-        if (game.status === "finished") await recordFinishedMatch(game);
+        if (game.status === "finished") { await clearActivePairRef(store, game); await recordFinishedMatch(game); }
         return json({ ok: true, game: await gameViewForPlayer(store, game, playerSlug) });
       }
 
