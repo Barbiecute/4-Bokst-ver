@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <script>(function(){var r=document.documentElement;try{if(localStorage.getItem("4bokstaver_theme_v2")==="light"){r.removeAttribute("data-theme");r.style.background="";}else{r.setAttribute("data-theme","dark");}}catch(e){r.setAttribute("data-theme","dark");}})();</script>
   <script>(function(){var r=document.documentElement;try{if(sessionStorage.getItem("4b_intro_seen_v1")==="1")return;}catch(e){}r.classList.add("intro-pending");setTimeout(function(){r.classList.remove("intro-pending");var el=document.getElementById("dice-intro");if(el)el.remove();},2600);})();</script>
-  <script>(function(){var r=document.documentElement;try{var raw=localStorage.getItem("4bokstaver_settings_v1");if(!raw)return;var s=JSON.parse(raw);if(!s||typeof s!=="object")return;if(["xsmall","small","large","xlarge"].indexOf(s.textSize)>=0)r.setAttribute("data-text-size",s.textSize);if(s.highContrast)r.setAttribute("data-contrast","high");if(s.showOpponentGuesses===false)r.setAttribute("data-hide-opponent","1");if(s.plainScore)r.setAttribute("data-plain-score","1");if(s.largeMobileMenu)r.setAttribute("data-mobile-menu","large");if(s.sideBySideGuesses===true||(typeof s.sideBySideGuesses!=="boolean"&&s.preset==="young"))r.setAttribute("data-side-by-side","1");if(s.preset==="elder"||s.preset==="young"||s.preset==="custom")r.setAttribute("data-preset",s.preset);var lm=(s.layoutMode==="compact"||s.layoutMode==="normal"||s.layoutMode==="large")?s.layoutMode:(s.preset==="elder"?"large":(s.preset==="young"?"compact":"normal"));if(lm==="compact"||lm==="large")r.setAttribute("data-layout",lm);}catch(e){}})();</script>
+  <script>(function(){var r=document.documentElement;try{var raw=localStorage.getItem("4bokstaver_settings_v1");if(!raw)return;var s=JSON.parse(raw);if(!s||typeof s!=="object")return;if(["xsmall","small","large","xlarge"].indexOf(s.textSize)>=0)r.setAttribute("data-text-size",s.textSize);if(s.highContrast)r.setAttribute("data-contrast","high");if(s.showOpponentGuesses===false)r.setAttribute("data-hide-opponent","1");if(s.plainScore)r.setAttribute("data-plain-score","1");if(s.largeMobileMenu)r.setAttribute("data-mobile-menu","large");if(s.sideBySideGuesses===true||(typeof s.sideBySideGuesses!=="boolean"&&s.preset==="young"))r.setAttribute("data-side-by-side","1");if(s.preset==="elder"||s.preset==="young"||s.preset==="custom")r.setAttribute("data-preset",s.preset);var lm=(s.layoutMode==="compact"||s.layoutMode==="normal"||s.layoutMode==="large")?s.layoutMode:(s.preset==="elder"?"large":(s.preset==="young"?"compact":"normal"));if(lm==="compact"||lm==="large")r.setAttribute("data-layout",lm);var kz=(typeof s.kladdSize==="number"&&isFinite(s.kladdSize)&&s.kladdSize>=70&&s.kladdSize<=150)?Math.round(s.kladdSize/5)*5:100;if(kz!==100){r.style.setProperty("--kladd-css",String(kz/100));r.setAttribute("data-kladd-sized","1");}}catch(e){}})();</script>
 
   <script>
     // ===== Player avatars: presets, global cache & renderer =====
@@ -5544,6 +5544,109 @@
       html[data-layout="compact"] .container.in-game .player-bar { margin-top: 0.15rem; }
     }
 
+
+    /* ===== Storlek på kladdrutor (inställningen "Storlek på kladdrutor", 70–150 %) =====
+       Gäller bara när <html> har data-kladd-sized (värde skilt från 100 %). Vid 100 % är allt som tidigare.
+       --kladd-css: önskad skala, --kladd-w: faktisk skala för bredden (begränsad av tillgänglig bredd),
+       --kladd-eff: faktisk skala för rutorna (breddkvot), sätts av skriptet som räknar ut storleken.
+       --kladd-base/--kladd-gap/--kladd-font/--kladd-radius/--kladd-lock-* speglar grundstorlekarna per layoutstil. */
+    @property --kladd-pad { syntax: "<length>"; inherits: true; initial-value: 0px; }
+    #scratchpad-card {
+      --kladd-base: 19rem; --kladd-gap: 0.6rem; --kladd-font: 1.7rem; --kladd-radius: 12px;
+      --kladd-lock-font: 0.74rem; --kladd-lock-mt: 0.4rem; --kladd-lock-min: 28px; --kladd-lock-h: auto;
+      /* Sidopadding i Kladd-kortet (×2) som raden får växa ut i vid förstoring, minus ca 8 px marginal per sida */
+      --kladd-pad: max(0px, calc(2.5rem - 16px));
+    }
+    @media (min-width: 960px) {
+      .container.in-game #scratchpad-card { --kladd-pad: max(0px, calc(2.1rem - 16px)); }
+    }
+    html[data-text-size="small"] #scratchpad-card { --kladd-pad: max(0px, calc(2rem - 16px)); }
+    html[data-text-size="xsmall"] #scratchpad-card { --kladd-pad: max(0px, calc(1.7rem - 16px)); }
+    html[data-layout="compact"] .container.in-game #scratchpad-card { --kladd-pad: max(0px, calc(1.3rem - 0.8rem)); }
+    @media (max-width: 900px) {
+      html[data-layout="compact"] .container.in-game #scratchpad-card {
+        --kladd-base: 14.6rem; --kladd-gap: 0.42rem; --kladd-font: 1.25rem; --kladd-radius: 10px;
+        --kladd-lock-font: 0.68rem; --kladd-lock-mt: 0.28rem; --kladd-lock-min: 0px; --kladd-lock-h: 1.6rem;
+      }
+    }
+    @media (min-width: 960px) {
+      .container.in-game #scratchpad-card { --kladd-base: 20.5rem; --kladd-gap: 0.7rem; --kladd-font: 1.8rem; }
+    }
+    html[data-layout="large"] #scratchpad-card { --kladd-base: 21rem; --kladd-font: 1.9rem; --kladd-lock-font: 0.85rem; --kladd-lock-min: 40px; }
+
+    html[data-kladd-sized] body .container.in-game #scratchpad-card .scratch-slots {
+      --kladd-row-w: min(calc(100% + var(--kladd-pad, 0px)), calc(min(100%, var(--kladd-base)) * var(--kladd-css, 1)));
+      width: var(--kladd-row-w) !important;
+      max-width: calc(100% + var(--kladd-pad, 0px)) !important;
+      /* Centrera även när raden är bredare än 100 % (ut i kortets sidopadding) */
+      margin-left: calc((100% - var(--kladd-row-w)) / 2) !important;
+      margin-right: calc((100% - var(--kladd-row-w)) / 2) !important;
+      gap: calc(var(--kladd-gap) * var(--kladd-eff, var(--kladd-css, 1))) !important;
+    }
+    html[data-kladd-sized] body .container.in-game #scratchpad-card input.scratch-input {
+      font-size: calc(var(--kladd-font) * var(--kladd-eff, var(--kladd-css, 1))) !important;
+      border-radius: calc(var(--kladd-radius) * var(--kladd-eff, var(--kladd-css, 1))) !important;
+    }
+    /* Luftig har minst 54 px höjd: låt rutorna krympa på höjden när de görs mindre, så att de förblir kvadratiska */
+    html[data-kladd-sized][data-layout="large"] body .container.in-game #scratchpad-card input.scratch-input {
+      min-height: min(54px, calc(54px * var(--kladd-eff, var(--kladd-css, 1)))) !important;
+    }
+    html[data-kladd-sized] body .container.in-game #scratchpad-card .scratch-lock {
+      font-size: calc(var(--kladd-lock-font) * max(0.85, var(--kladd-eff, var(--kladd-css, 1)))) !important;
+      margin-top: calc(var(--kladd-lock-mt) * var(--kladd-eff, var(--kladd-css, 1)));
+      min-height: max(28px, calc(var(--kladd-lock-min) * var(--kladd-eff, var(--kladd-css, 1)))) !important;
+      height: max(28px, calc(var(--kladd-lock-h) * var(--kladd-eff, var(--kladd-css, 1)))) !important;
+      gap: calc(0.25rem * max(0.85, var(--kladd-eff, var(--kladd-css, 1))));
+      padding-left: 0.1rem;
+      padding-right: 0.1rem;
+    }
+    html[data-kladd-sized] body .container.in-game #scratchpad-card .scratch-lock .ui-ico-sm {
+      width: calc(14px * max(0.85, var(--kladd-eff, var(--kladd-css, 1))));
+      height: calc(14px * max(0.85, var(--kladd-eff, var(--kladd-css, 1))));
+    }
+    html[data-kladd-sized] body .container.in-game #scratchpad-card .scratch-pos {
+      font-size: calc(0.7rem * max(0.85, var(--kladd-eff, var(--kladd-css, 1))));
+    }
+
+    /* Reglaget i Inställningar */
+    .settings-kladd-size {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      min-width: 0;
+    }
+    .settings-kladd-size input[type="range"] {
+      flex: 1 1 auto;
+      min-width: 0;
+      width: 100%;
+      height: 44px;
+      margin: 0;
+      padding: 0;
+      accent-color: var(--accent);
+      cursor: pointer;
+      touch-action: none;
+      background: transparent;
+    }
+    .settings-kladd-size input[type="range"]:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+      border-radius: 8px;
+    }
+    .settings-kladd-size-value {
+      flex: 0 0 auto;
+      min-width: 3.4rem;
+      text-align: right;
+      font-weight: 800;
+      font-size: 0.92rem;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+    .settings-kladd-size-reset {
+      flex: 0 0 auto;
+      min-height: 40px;
+      padding: 0.35rem 0.7rem;
+    }
+    .settings-kladd-size-reset:disabled { opacity: 0.45; cursor: default; }
   </style>
   <script>(function(){var r=document.documentElement;try{var raw=localStorage.getItem("4bokstaver_settings_v1");if(!raw)return;var s=JSON.parse(raw);if(!s||typeof s!=="object"||s.showSideTab!==true)return;r.setAttribute("data-side-tab","1");var q=s.sideTabSections;if(q&&typeof q==="object"){if(q.myGuesses===false)r.setAttribute("data-qd-hide-my","1");if(q.opponentGuesses===false)r.setAttribute("data-qd-hide-opp","1");if(q.alphabet===false)r.setAttribute("data-qd-hide-alpha","1");}}catch(e){}})();</script>
 </head>
@@ -5969,6 +6072,57 @@
         </div>
       </div>
 
+  <script>
+    // ===== Storlek på kladdrutor: räknar ut faktisk skala (begränsad av tillgänglig bredd) =====
+    (function () {
+      var root = document.documentElement;
+      function num(cs, name, fb) { var v = parseFloat(cs.getPropertyValue(name)); return isFinite(v) && v > 0 ? v : fb; }
+      function update() {
+        if (!root.hasAttribute("data-kladd-sized")) {
+          if (root.style.getPropertyValue("--kladd-eff")) root.style.removeProperty("--kladd-eff");
+          return;
+        }
+        var card = document.getElementById("scratchpad-card");
+        var slots = card && card.querySelector(".scratch-slots");
+        var row = slots && slots.parentElement;
+        if (!row) return;
+        var s = num(root.style, "--kladd-css", 1);
+        var eff = s;
+        if (s > 1) {
+          var cs = getComputedStyle(card);
+          var rem = parseFloat(getComputedStyle(root).fontSize) || 16;
+          var base = num(cs, "--kladd-base", 19) * rem;
+          var W = row.clientWidth;
+          if (!(W > 0)) return; // dold vy: behåll senaste värdet
+          // Vid förstoring får raden växa ut i kortets sidopadding (minus en liten marginal), aldrig utanför kortet.
+          var pad = parseFloat(cs.getPropertyValue("--kladd-pad")) || 0;
+          var d0 = Math.min(W, base);
+          eff = Math.min(s, (W + pad) / d0);
+        }
+        var v = eff.toFixed(4);
+        if (root.style.getPropertyValue("--kladd-eff") !== v) root.style.setProperty("--kladd-eff", v);
+      }
+      window.__updateKladdSize = update;
+      function start() {
+        update();
+        var card = document.getElementById("scratchpad-card");
+        if (card && typeof ResizeObserver === "function") {
+          var ro = new ResizeObserver(function () { update(); });
+          ro.observe(card);
+          var rows = document.getElementById("scratch-rows");
+          if (rows) ro.observe(rows);
+        }
+        window.addEventListener("resize", update);
+        window.addEventListener("orientationchange", update);
+        new MutationObserver(update).observe(root, { attributes: true, attributeFilter: ["data-layout", "data-text-size", "data-kladd-sized", "style"] });
+        var cont = document.querySelector(".container");
+        if (cont) new MutationObserver(update).observe(cont, { attributes: true, attributeFilter: ["class"] });
+      }
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
+      else start();
+    })();
+  </script>
+
       <div class="card" id="letter-card">
         <div class="alpha-head">
           <span class="alpha-head-title">Bokstäver</span>
@@ -6364,6 +6518,17 @@
             <button type="button" class="settings-seg-btn" data-kladd-rows="2" aria-pressed="false">2</button>
             <button type="button" class="settings-seg-btn" data-kladd-rows="3" aria-pressed="false">3</button>
             <button type="button" class="settings-seg-btn" data-kladd-rows="4" aria-pressed="false">4</button>
+          </div>
+        </div>
+        <div class="settings-row settings-row-stack" id="settings-row-kladd-size">
+          <div class="settings-row-info">
+            <label class="settings-row-label" for="opt-kladd-size">Storlek på kladdrutor</label>
+            <span class="settings-row-desc" id="desc-kladd-size">Gör de fyra rutorna i Kladd mindre eller större. 100 % är standardstorleken.</span>
+          </div>
+          <div class="settings-kladd-size">
+            <input type="range" id="opt-kladd-size" min="70" max="150" step="5" value="100" aria-describedby="desc-kladd-size" aria-valuetext="100 %">
+            <output class="settings-kladd-size-value" id="kladd-size-value" for="opt-kladd-size">100 %</output>
+            <button type="button" class="settings-seg-btn settings-kladd-size-reset" id="btn-kladd-size-reset" aria-label="Återställ storleken på kladdrutorna till standard (100 %)" disabled>Standard</button>
           </div>
         </div>
         <div class="settings-row settings-row-stack">
@@ -12997,7 +13162,7 @@
     })();
   </script>
 
-  <script>
+    <script>
     // ===== Settings & Accessibility Presets (stored under 4bokstaver_settings_v1) =====
     (function () {
       const SETTINGS_KEY = "4bokstaver_settings_v1";
@@ -13024,7 +13189,12 @@
         }
       };
 
-      const DEFAULTS = { preset: "custom", textSize: "normal", highContrast: false, showOpponentGuesses: true, plainScore: false, largeMobileMenu: false, sideBySideGuesses: false, kladdRows: 1, layoutMode: "normal" };
+      const DEFAULTS = { preset: "custom", textSize: "normal", highContrast: false, showOpponentGuesses: true, plainScore: false, largeMobileMenu: false, sideBySideGuesses: false, kladdRows: 1, kladdSize: 100, layoutMode: "normal" };
+
+      function normalizeKladdSize(v) {
+        if (typeof v !== "number" || !isFinite(v) || v < 70 || v > 150) return 100;
+        return Math.min(150, Math.max(70, Math.round(v / 5) * 5));
+      }
 
       function loadSettings() {
         try {
@@ -13044,6 +13214,8 @@
             sideBySideGuesses: typeof parsed.sideBySideGuesses === "boolean" ? parsed.sideBySideGuesses : parsed.preset === "young",
             // Antal kladdrader (1–4), oberoende av snabbval och textstorlek
             kladdRows: [1, 2, 3, 4].indexOf(Number(parsed.kladdRows)) >= 0 ? Number(parsed.kladdRows) : 1,
+            // Storlek på kladdrutor (70–150 %, steg 5). Saknat eller ogiltigt värde = 100 %
+            kladdSize: normalizeKladdSize(parsed.kladdSize),
             // Bakåtkompatibelt: sparad "elder"/"young" utan layoutMode får sin tidigare layoutstil
             layoutMode: (parsed.layoutMode === "compact" || parsed.layoutMode === "normal" || parsed.layoutMode === "large")
               ? parsed.layoutMode
@@ -13134,6 +13306,27 @@
       const doneBtn = document.getElementById("btn-settings-done");
       const presetBtns = overlay ? Array.from(overlay.querySelectorAll(".settings-preset-btn")) : [];
       const sizeBtns = overlay ? Array.from(overlay.querySelectorAll(".settings-seg-btn[data-text-size]")) : [];
+      const kladdSizeInput = document.getElementById("opt-kladd-size");
+      const kladdSizeValue = document.getElementById("kladd-size-value");
+      const kladdSizeReset = document.getElementById("btn-kladd-size-reset");
+      function applyKladdSizeToDOM(pct) {
+        const root = document.documentElement;
+        if (pct === 100) {
+          root.removeAttribute("data-kladd-sized");
+          root.style.removeProperty("--kladd-css");
+        } else {
+          root.style.setProperty("--kladd-css", String(pct / 100));
+          root.setAttribute("data-kladd-sized", "1");
+        }
+        if (typeof window.__updateKladdSize === "function") window.__updateKladdSize();
+        if (kladdSizeInput) {
+          if (Number(kladdSizeInput.value) !== pct) kladdSizeInput.value = String(pct);
+          kladdSizeInput.setAttribute("aria-valuetext", pct + " %");
+        }
+        if (kladdSizeValue) kladdSizeValue.textContent = pct + " %";
+        if (kladdSizeReset) kladdSizeReset.disabled = pct === 100;
+      }
+
       const kladdRowBtns = overlay ? Array.from(overlay.querySelectorAll(".settings-seg-btn[data-kladd-rows]")) : [];
       const layoutBtns = overlay ? Array.from(overlay.querySelectorAll(".settings-seg-btn[data-layout-mode]")) : [];
       const optSideTab = document.getElementById("opt-show-side-tab");
@@ -13217,6 +13410,7 @@
           b.setAttribute("aria-pressed", active ? "true" : "false");
         });
         if (typeof window.__applyKladdRowCount === "function") window.__applyKladdRowCount(kr);
+        applyKladdSizeToDOM(normalizeKladdSize(s.kladdSize));
 
         decorateAllHistory();
         applySideTabToDOM(s);
@@ -13262,6 +13456,17 @@
           if (p) updateSettings(p, b.dataset.preset);
         });
       });
+
+      if (kladdSizeInput) {
+        const onSlide = () => {
+          const pct = normalizeKladdSize(Number(kladdSizeInput.value));
+          if (pct !== normalizeKladdSize(settings.kladdSize)) updateSettings({ kladdSize: pct });
+          else applyKladdSizeToDOM(pct);
+        };
+        kladdSizeInput.addEventListener("input", onSlide);
+        kladdSizeInput.addEventListener("change", onSlide);
+      }
+      if (kladdSizeReset) kladdSizeReset.addEventListener("click", () => updateSettings({ kladdSize: 100 }));
 
       kladdRowBtns.forEach((b) => {
         b.addEventListener("click", () => {
