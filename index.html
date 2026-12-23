@@ -2627,6 +2627,12 @@
       min-width: 0;
       flex: 1;
     }
+    .settings-account { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border, rgba(127,127,127,0.25)); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .settings-account-title { align-self: flex-start; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.7; }
+    .prof-logout-wrap { margin-top: 18px; display: flex; justify-content: center; }
+    .logout-labeled-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 9px 22px; border-radius: 12px; border: 1.5px solid var(--danger-border); background: transparent; color: var(--danger-text); font: inherit; font-weight: 700; font-size: 0.95rem; cursor: pointer; transition: background 0.15s, color 0.15s; }
+    .logout-labeled-btn:hover, .logout-labeled-btn:focus-visible { background: var(--danger-soft); }
+    .settings-account.hidden, .prof-logout-wrap.hidden { display: none; }
     .player-logout-ico-btn {
       width: 30px;
       height: 30px;
@@ -5263,6 +5269,11 @@
         </div>
       </div>
 
+      <div class="settings-account hidden" id="settings-account">
+        <div class="settings-account-title">Konto</div>
+        <button type="button" class="logout-labeled-btn" id="btn-settings-logout"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg> Logga ut</button>
+      </div>
+
       <div class="settings-footer">
         <span class="settings-saved-note">Sparas automatiskt på den här enheten.</span>
         <button type="button" class="btn-primary settings-done-btn" id="btn-settings-done">Klar</button>
@@ -5332,6 +5343,9 @@
       <div class="prof-stats" id="prof-stats"></div>
       <div class="prof-sec-title">Senaste matcher</div>
       <div id="prof-matches-wrap"></div>
+      <div class="prof-logout-wrap hidden" id="prof-logout-wrap">
+        <button type="button" class="logout-labeled-btn" id="btn-prof-logout"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg> Logga ut</button>
+      </div>
     </div>
   </div>
 
@@ -7503,6 +7517,9 @@
         });
       }
       function renderBadge() {
+        const settingsAccount = document.getElementById("settings-account");
+        if (settingsAccount) settingsAccount.classList.toggle("hidden", !currentUser);
+        if (!currentUser) { const plw = document.getElementById("prof-logout-wrap"); if (plw) plw.classList.add("hidden"); }
         const frTop = document.getElementById("btn-friends-top");
         if (frTop) frTop.classList.toggle("hidden", !currentUser);
         badge.textContent = "";
@@ -7527,14 +7544,6 @@
           nm.textContent = playerName;
           nm.title = playerName;
 
-          const b = document.createElement("button");
-          b.type = "button";
-          b.id = "logout-btn";
-          b.className = "player-logout-ico-btn player-change-btn";
-          b.title = "Logga ut";
-          b.setAttribute("aria-label", "Logga ut");
-          b.innerHTML = '<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>';
-          b.addEventListener("click", (e) => { e.stopPropagation(); doLogout(); });
 
           badge.onclick = () => {
             if (window.innerWidth < 640 && playerPopover) playerPopover.classList.toggle("hidden");
@@ -7542,7 +7551,6 @@
           badge.appendChild(av);
           badge.appendChild(chev);
           badge.appendChild(nm);
-          badge.appendChild(b);
 
           if (playerPopover) {
             const sub = document.createElement("div");
@@ -7747,6 +7755,19 @@
         if (typeof window.__mgRefreshList === "function") window.__mgRefreshList();
       }
 
+      const btnSettingsLogout = document.getElementById("btn-settings-logout");
+      if (btnSettingsLogout) btnSettingsLogout.addEventListener("click", () => {
+        const so = document.getElementById("settings-overlay");
+        if (so) so.classList.add("hidden");
+        doLogout();
+      });
+      const btnProfLogout = document.getElementById("btn-prof-logout");
+      if (btnProfLogout) btnProfLogout.addEventListener("click", () => {
+        if (typeof closeProfileModal === "function") closeProfileModal();
+        else { const po = document.getElementById("profile-overlay"); if (po) po.classList.add("hidden"); }
+        doLogout();
+      });
+
       if (authForm) authForm.addEventListener("submit", submitAuth);
       btnNameSkip.addEventListener("click", () => {
         if (!openedManually && !pendingAfterNameAction) {
@@ -7938,6 +7959,8 @@
         }
         profSeen.appendChild(document.createTextNode(rel ? (rel === "Just nu" ? "Online just nu" : "Senast sedd: " + rel) : ""));
 
+        const profLogoutWrap = document.getElementById("prof-logout-wrap");
+        if (profLogoutWrap) profLogoutWrap.classList.toggle("hidden", !(isMe && currentUser));
         if (isMe) {
           profActions.classList.add("hidden");
         } else {
