@@ -6077,7 +6077,58 @@
     (function () {
       var root = document.documentElement;
       function num(cs, name, fb) { var v = parseFloat(cs.getPropertyValue(name)); return isFinite(v) && v > 0 ? v : fb; }
+      var maxPct = 150;
+      window.__kladdSizeMax = 150;
+      // Största förstoring som får plats: tillgänglig bredd / standardbredd.
+      function measureMax() {
+        var card = document.getElementById("scratchpad-card");
+        var slots = card && card.querySelector(".scratch-slots");
+        var row = slots && slots.parentElement;
+        if (!row) return null;
+        var cont = document.querySelector(".container");
+        var gs = document.getElementById("game-screen");
+        var visible = !!(cont && cont.classList.contains("in-game") && gs && !gs.classList.contains("hidden") && row.clientWidth > 0);
+        var hadIn = false, hadHidden = false, prev = null;
+        if (!visible) {
+          if (!cont || !gs) return null;
+          hadIn = cont.classList.contains("in-game"); hadHidden = gs.classList.contains("hidden"); prev = gs.getAttribute("style");
+          cont.classList.add("in-game"); gs.classList.remove("hidden");
+          gs.style.setProperty("visibility", "hidden", "important");
+          gs.style.setProperty("pointer-events", "none", "important");
+        }
+        var res = null;
+        try {
+          var W = row.clientWidth;
+          if (W > 0) {
+            var cs = getComputedStyle(card);
+            var rem = parseFloat(getComputedStyle(root).fontSize) || 16;
+            var base = num(cs, "--kladd-base", 19) * rem;
+            var pad = parseFloat(cs.getPropertyValue("--kladd-pad")) || 0;
+            var d0 = Math.min(W, base);
+            var fit = (W + pad) / d0 * 100;
+            res = Math.max(100, Math.min(150, Math.floor(fit / 5 + 1e-6) * 5));
+          }
+        } finally {
+          if (!visible) {
+            if (prev === null) gs.removeAttribute("style"); else gs.setAttribute("style", prev);
+            if (hadHidden) gs.classList.add("hidden");
+            if (!hadIn) cont.classList.remove("in-game");
+          }
+        }
+        return res;
+      }
+      function refreshMax() {
+        var m = measureMax();
+        if (m === null) return;
+        if (m !== maxPct) {
+          maxPct = m;
+          window.__kladdSizeMax = m;
+          if (typeof window.__onKladdSizeMax === "function") window.__onKladdSizeMax();
+        }
+      }
+      window.__refreshKladdSizeMax = refreshMax;
       function update() {
+        refreshMax();
         if (!root.hasAttribute("data-kladd-sized")) {
           if (root.style.getPropertyValue("--kladd-eff")) root.style.removeProperty("--kladd-eff");
           return;
@@ -6087,17 +6138,22 @@
         var row = slots && slots.parentElement;
         if (!row) return;
         var s = num(root.style, "--kladd-css", 1);
+        // Sparat värde över det som får plats: använd max, men ändra inte det sparade värdet.
+        if (s * 100 > maxPct + 1e-6) s = maxPct / 100;
         var eff = s;
         if (s > 1) {
           var cs = getComputedStyle(card);
           var rem = parseFloat(getComputedStyle(root).fontSize) || 16;
           var base = num(cs, "--kladd-base", 19) * rem;
           var W = row.clientWidth;
-          if (!(W > 0)) return; // dold vy: behåll senaste värdet
-          // Vid förstoring får raden växa ut i kortets sidopadding (minus en liten marginal), aldrig utanför kortet.
-          var pad = parseFloat(cs.getPropertyValue("--kladd-pad")) || 0;
-          var d0 = Math.min(W, base);
-          eff = Math.min(s, (W + pad) / d0);
+          if (!(W > 0)) {
+            eff = s; // dold vy
+          } else {
+            // Vid förstoring får raden växa ut i kortets sidopadding (minus en liten marginal), aldrig utanför kortet.
+            var pad = parseFloat(cs.getPropertyValue("--kladd-pad")) || 0;
+            var d0 = Math.min(W, base);
+            eff = Math.min(s, (W + pad) / d0);
+          }
         }
         var v = eff.toFixed(4);
         if (root.style.getPropertyValue("--kladd-eff") !== v) root.style.setProperty("--kladd-eff", v);
@@ -13335,14 +13391,20 @@
           root.style.setProperty("--kladd-css", String(pct / 100));
           root.setAttribute("data-kladd-sized", "1");
         }
+        if (typeof window.__refreshKladdSizeMax === "function") window.__refreshKladdSizeMax();
+        var maxPct = typeof window.__kladdSizeMax === "number" ? window.__kladdSizeMax : 150;
+        var shown = Math.min(pct, maxPct);
+        if (shown !== 100 && shown !== pct) root.style.setProperty("--kladd-css", String(shown / 100));
         if (typeof window.__updateKladdSize === "function") window.__updateKladdSize();
         if (kladdSizeInput) {
-          if (Number(kladdSizeInput.value) !== pct) kladdSizeInput.value = String(pct);
-          kladdSizeInput.setAttribute("aria-valuetext", pct + " %");
+          if (Number(kladdSizeInput.max) !== maxPct) kladdSizeInput.max = String(maxPct);
+          if (Number(kladdSizeInput.value) !== shown) kladdSizeInput.value = String(shown);
+          kladdSizeInput.setAttribute("aria-valuetext", shown + " %");
         }
-        if (kladdSizeValue) kladdSizeValue.textContent = pct + " %";
+        if (kladdSizeValue) kladdSizeValue.textContent = shown + " %";
         if (kladdSizeReset) kladdSizeReset.disabled = pct === 100;
       }
+      window.__onKladdSizeMax = function () { applyKladdSizeToDOM(normalizeKladdSize(settings.kladdSize)); };
 
       const kladdRowBtns = overlay ? Array.from(overlay.querySelectorAll(".settings-seg-btn[data-kladd-rows]")) : [];
       const layoutBtns = overlay ? Array.from(overlay.querySelectorAll(".settings-seg-btn[data-layout-mode]")) : [];
@@ -13477,7 +13539,9 @@
       if (kladdSizeInput) {
         const onSlide = () => {
           const pct = normalizeKladdSize(Number(kladdSizeInput.value));
-          if (pct !== normalizeKladdSize(settings.kladdSize)) updateSettings({ kladdSize: pct });
+          const saved = normalizeKladdSize(settings.kladdSize);
+          const maxPct = typeof window.__kladdSizeMax === "number" ? window.__kladdSizeMax : 150;
+          if (pct !== saved && !(saved > maxPct && pct >= maxPct)) updateSettings({ kladdSize: pct });
           else applyKladdSizeToDOM(pct);
         };
         kladdSizeInput.addEventListener("input", onSlide);
