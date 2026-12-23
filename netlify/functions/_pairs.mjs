@@ -269,13 +269,14 @@ export async function generateUniqueRoomCode(gamesStore) {
  * Create a newly accepted match between host and guest (both joined=true, status="setup").
  * Also writes live-index if timeControl === "blitz10" && isLive === true.
  */
-export async function createAcceptedPairMatch(gamesStore, { hostSlug, hostName, guestSlug, guestName, timeControl = "normal", isLive = false, now = new Date().toISOString() }) {
+export async function createAcceptedPairMatch(gamesStore, { hostSlug, hostName, guestSlug, guestName, timeControl = "normal", isLive = false, unranked = false, now = new Date().toISOString() }) {
   const tc = timeControl === "blitz10" ? "blitz10" : "normal";
   const live = tc === "blitz10" && isLive === true;
   const turnTimeLimitMs = tc === "blitz10" ? BLITZ_TIMEOUT_MS : NORMAL_TIMEOUT_MS;
   const matchIdFor = (roomCode) => "m-" + roomCode + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
   const buildGame = (roomCode) => ({
     isLive: live,
+    unranked: unranked === true,
     roomCode,
     matchId: matchIdFor(roomCode),
     timeControl: tc,
