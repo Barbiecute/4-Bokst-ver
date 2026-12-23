@@ -166,10 +166,78 @@
           el.textContent = window.fmtRatingDelta(d);
           el.title = "Glicko-2-rating: " + r.ratingBefore + " → " + r.ratingAfter;
         });
-        if (missing && typeof window.__sbReload === "function" && Date.now() - ratingReloadAt > 20000) {
+        const missingBd = window.paintRatingBreakdowns(root);
+        if ((missing || missingBd) && typeof window.__sbReload === "function" && Date.now() - ratingReloadAt > 12000) {
           ratingReloadAt = Date.now();
-          setTimeout(() => window.__sbReload(), 1200);
+          setTimeout(() => window.__sbReload(), 900);
         }
+      };
+      window.paintRatingBreakdowns = function (root) {
+        let missing = false;
+        (root || document).querySelectorAll("[data-rating-breakdown-match]").forEach((el) => {
+          const matchId = el.dataset.ratingBreakdownMatch;
+          const entry = matchId ? window.__matchRatings[matchId] : null;
+          if (!entry) {
+            missing = true;
+            if (!el.dataset.rbPainted) {
+              el.textContent = "";
+              const p = document.createElement("div");
+              p.className = "result-rating-pending";
+              p.textContent = "Beräknar ny rating…";
+              el.appendChild(p);
+            }
+            return;
+          }
+          const me = el.dataset.ratingMe || window.__mySlug || "";
+          const key = (me && entry[me]) ? me : (el.dataset.ratingOpp ? Object.keys(entry).find((k) => k !== el.dataset.ratingOpp) : Object.keys(entry)[0]);
+          const r = key ? entry[key] : null;
+          if (!r) { missing = true; return; }
+          el.dataset.rbPainted = "1";
+          el.textContent = "";
+
+          const d = Number(r.ratingDelta) || 0;
+          const head = document.createElement("div");
+          head.className = "result-rating-head";
+          const transition = document.createElement("span");
+          transition.className = "result-rating-transition";
+          transition.textContent = r.ratingBefore + " → " + r.ratingAfter;
+          const deltaPill = document.createElement("span");
+          deltaPill.className = "rt-delta " + (d > 0 ? "rt-up" : (d < 0 ? "rt-down" : "rt-even"));
+          deltaPill.textContent = window.fmtRatingDelta(d);
+          head.appendChild(transition);
+          head.appendChild(deltaPill);
+          el.appendChild(head);
+
+          const rb = r.ratingBreakdown || { baseDelta: d, under7Bonus: 0, marginBonus: 0, marginGuesses: 0, forfeitPenalty: 0, totalDelta: d };
+          const rows = document.createElement("div");
+          rows.className = "result-rating-rows";
+          const addRow = (label, val, extraClass) => {
+            const row = document.createElement("div");
+            row.className = "result-rating-row" + (extraClass ? " " + extraClass : "");
+            const l = document.createElement("span");
+            l.className = "rb-label";
+            l.textContent = label;
+            const v = document.createElement("span");
+            const n = Math.round(Number(val) || 0);
+            v.className = "rb-val " + (n > 0 ? "rb-pos" : (n < 0 ? "rb-neg" : "rb-even"));
+            v.textContent = window.fmtRatingDelta(n);
+            row.appendChild(l);
+            row.appendChild(v);
+            rows.appendChild(row);
+          };
+
+          addRow("Matchresultat (Glicko-2)", rb.baseDelta);
+          if (rb.under7Bonus > 0) addRow("Under 7 gissningar", rb.under7Bonus);
+          if (rb.marginBonus > 0) {
+            const mLabel = rb.marginGuesses ? ("Stor vinst (" + rb.marginGuesses + " gissningars marginal)") : "Stor vinst";
+            addRow(mLabel, rb.marginBonus);
+          }
+          if (rb.forfeitPenalty < 0) addRow("Gav upp", rb.forfeitPenalty);
+          const hasMod = (rb.under7Bonus || 0) !== 0 || (rb.marginBonus || 0) !== 0 || (rb.forfeitPenalty || 0) !== 0;
+          if (hasMod) addRow("Totalt", rb.totalDelta != null ? rb.totalDelta : d, "is-total");
+          el.appendChild(rows);
+        });
+        return missing;
       };
       // Paint one countdown element: data-turn-deadline + optional data-prefix
       window.paintTurnTimer = function (el) {
@@ -920,7 +988,8 @@
     /* Victory & Match Result Popup */
     .result-modal {
       position: relative;
-      overflow: hidden;
+      overflow-x: hidden;
+      overflow-y: auto;
       border: 1.5px solid rgba(250, 204, 21, 0.45);
       background: radial-gradient(circle at 50% 0%, rgba(250, 204, 21, 0.14), transparent 55%), var(--surface);
       text-align: center;
@@ -938,23 +1007,67 @@
       inset: 0;
       pointer-events: none;
       overflow: hidden;
+      z-index: 3;
     }
-    .confetti-dot {
+    .confetti-dot,
+    .confetti-piece {
       position: absolute;
-      top: -10px;
-      width: 8px;
-      height: 8px;
+      top: -14px;
+      left: var(--cf-x, 50%);
+      width: var(--cf-w, 8px);
+      height: var(--cf-h, 8px);
       border-radius: 2px;
       opacity: 0;
-      animation: confettiFall 2.4s ease-out forwards;
+      will-change: transform, opacity;
+      animation: confettiFlutter var(--cf-dur, 2.6s) cubic-bezier(0.22, 0.61, 0.36, 1) var(--cf-delay, 0s) forwards;
     }
-    @keyframes confettiFall {
-      0% { transform: translateY(0) rotate(0deg); opacity: 1; }
-      80% { opacity: 0.9; }
-      100% { transform: translateY(340px) rotate(540deg); opacity: 0; }
+    .confetti-piece.cf-circle { border-radius: 999px; }
+    .confetti-piece.cf-ribbon { border-radius: 2px; }
+    .confetti-piece.cf-rect { border-radius: 2px; }
+    @keyframes confettiFlutter {
+      0% {
+        transform: translate3d(0, 0, 0) rotateZ(0deg) rotateX(0deg) scale(0.7);
+        opacity: 0;
+      }
+      8% {
+        opacity: 1;
+        transform: translate3d(calc(var(--cf-drift, 0px) * 0.15), 26px, 0) rotateZ(calc(var(--cf-rot, 540deg) * 0.12)) rotateX(90deg) scale(1);
+      }
+      45% {
+        opacity: 0.96;
+        transform: translate3d(calc(var(--cf-drift, 0px) * -0.55), 185px, 0) rotateZ(calc(var(--cf-rot, 540deg) * 0.5)) rotateX(270deg) scale(1);
+      }
+      80% {
+        opacity: 0.85;
+        transform: translate3d(calc(var(--cf-drift, 0px) * 0.85), 340px, 0) rotateZ(calc(var(--cf-rot, 540deg) * 0.85)) rotateX(450deg) scale(0.95);
+      }
+      100% {
+        transform: translate3d(var(--cf-drift, 0px), 440px, 0) rotateZ(var(--cf-rot, 540deg)) rotateX(600deg) scale(0.8);
+        opacity: 0;
+      }
+    }
+    @keyframes trophyWinPop {
+      0% { transform: scale(0.45) rotate(-10deg); opacity: 0; }
+      55% { transform: scale(1.18) rotate(5deg); opacity: 1; }
+      78% { transform: scale(0.94) rotate(-2deg); }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    @keyframes trophyDrawPop {
+      0% { transform: scale(0.82); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .result-modal.is-win .result-trophy {
+      animation: trophyWinPop 0.65s cubic-bezier(0.22, 1.25, 0.36, 1) both;
+      filter: drop-shadow(0 0 18px rgba(250, 204, 21, 0.65));
+    }
+    .result-modal.is-draw .result-trophy {
+      animation: trophyDrawPop 0.4s ease-out both;
     }
     @media (prefers-reduced-motion: reduce) {
-      .confetti-dot { animation: none; display: none; }
+      .confetti-dot,
+      .confetti-piece { animation: none !important; display: none !important; }
+      .result-modal.is-win .result-trophy,
+      .result-modal.is-draw .result-trophy { animation: none !important; }
     }
     .result-trophy {
       font-size: 3rem;
@@ -3632,6 +3745,65 @@
     [data-theme="dark"] .rt-delta.rt-up { color: #34D399; }
     [data-theme="dark"] .rt-delta.rt-down { color: #FB7185; }
     .result-rating-hero.rt-delta { font-size: 1.05rem; padding: 0.3rem 0.9rem; }
+    .result-rating-card {
+      width: 100%;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0.6rem 0.8rem;
+      text-align: left;
+      margin-top: 0.2rem;
+    }
+    .result-rating-pending {
+      text-align: center;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      font-weight: 600;
+    }
+    .result-rating-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+    .result-rating-transition {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+    .result-rating-rows {
+      display: flex;
+      flex-direction: column;
+      gap: 0.26rem;
+      margin-top: 0.5rem;
+      padding-top: 0.45rem;
+      border-top: 1px solid var(--border);
+    }
+    .result-rating-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 0.6rem;
+      font-size: 0.8rem;
+      line-height: 1.35;
+    }
+    .result-rating-row .rb-label { color: var(--text-muted); font-weight: 500; }
+    .result-rating-row .rb-val { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .result-rating-row .rb-pos { color: #047857; }
+    .result-rating-row .rb-neg { color: #BE123C; }
+    .result-rating-row .rb-even { color: var(--text-muted); }
+    [data-theme="dark"] .result-rating-row .rb-pos { color: #34D399; }
+    [data-theme="dark"] .result-rating-row .rb-neg { color: #FB7185; }
+    .result-rating-row.is-total {
+      margin-top: 0.18rem;
+      padding-top: 0.35rem;
+      border-top: 1px dashed var(--border);
+      font-size: 0.84rem;
+    }
+    .result-rating-row.is-total .rb-label { color: var(--text); font-weight: 700; }
     .sb-info-btn { width: 1.45rem; height: 1.45rem; border-radius: 999px; border: 1px solid var(--border, rgba(148,163,184,.4)); background: transparent; color: inherit; font-weight: 800; font-size: 0.8rem; cursor: pointer; margin-left: 0.35rem; line-height: 1; padding: 0; vertical-align: middle; }
     .sb-info-btn[aria-expanded="true"] { background: var(--accent-soft, rgba(59,130,246,.15)); }
     .sb-info { margin: 0 0 0.75rem; padding: 0.65rem 0.8rem; border-radius: 0.75rem; font-size: 0.82rem; line-height: 1.45; background: var(--accent-soft, rgba(59,130,246,.12)); border: 1px solid var(--accent-border, rgba(59,130,246,.35)); }
@@ -8221,19 +8393,46 @@
       }
 
       // ----- Feature 4: Gorgeous Victory & Match Result Popup -----
-      function spawnConfetti() {
-        resConfetti.textContent = "";
-        const colors = ["#facc15", "#3b82f6", "#22c55e", "#f472b6", "#a78bfa", "#38bdf8"];
-        for (let i = 0; i < 24; i++) {
-          const d = document.createElement("span");
-          d.className = "confetti-dot";
-          d.style.left = (4 + Math.random() * 92) + "%";
-          d.style.background = colors[i % colors.length];
-          d.style.animationDelay = (Math.random() * 0.65) + "s";
-          d.style.width = (6 + Math.floor(Math.random() * 5)) + "px";
-          d.style.height = (6 + Math.floor(Math.random() * 6)) + "px";
-          resConfetti.appendChild(d);
+      let confettiCleanupTimer = null;
+      function clearConfetti() {
+        if (confettiCleanupTimer) {
+          clearTimeout(confettiCleanupTimer);
+          confettiCleanupTimer = null;
         }
+        resConfetti.textContent = "";
+      }
+      function spawnConfetti() {
+        clearConfetti();
+        try {
+          if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+        } catch (e) {}
+        const colors = ["#facc15", "#3b82f6", "#22c55e", "#f472b6", "#a78bfa", "#38bdf8", "#fb923c", "#34d399"];
+        const shapes = ["cf-rect", "cf-ribbon", "cf-circle", "cf-rect"];
+        const frag = document.createDocumentFragment();
+        const count = 48;
+        for (let i = 0; i < count; i++) {
+          const d = document.createElement("span");
+          const shape = shapes[i % shapes.length];
+          d.className = "confetti-piece " + shape;
+          const isWave2 = i >= 28;
+          const w = shape === "cf-ribbon" ? (4 + Math.floor(Math.random() * 3)) : (6 + Math.floor(Math.random() * 5));
+          const h = shape === "cf-circle" ? w : (shape === "cf-ribbon" ? (12 + Math.floor(Math.random() * 7)) : (6 + Math.floor(Math.random() * 6)));
+          const drift = Math.round((Math.random() - 0.5) * 96);
+          const rot = Math.round((Math.random() > 0.5 ? 1 : -1) * (360 + Math.random() * 540));
+          const dur = (2.1 + Math.random() * 1.15).toFixed(2) + "s";
+          const delay = (isWave2 ? (0.45 + Math.random() * 0.7) : (Math.random() * 0.45)).toFixed(2) + "s";
+          d.style.background = colors[i % colors.length];
+          d.style.setProperty("--cf-x", (3 + Math.random() * 94).toFixed(1) + "%");
+          d.style.setProperty("--cf-w", w + "px");
+          d.style.setProperty("--cf-h", h + "px");
+          d.style.setProperty("--cf-drift", drift + "px");
+          d.style.setProperty("--cf-rot", rot + "deg");
+          d.style.setProperty("--cf-dur", dur);
+          d.style.setProperty("--cf-delay", delay);
+          frag.appendChild(d);
+        }
+        resConfetti.appendChild(frag);
+        confettiCleanupTimer = setTimeout(clearConfetti, 4500);
       }
 
       function buildShareText(ctx) {
@@ -8270,7 +8469,7 @@
         btnResSave.innerHTML = '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg> Spara resultat';
         resPills.textContent = "";
         resOppLine.textContent = "";
-        resModalBox.classList.remove("is-draw", "is-loss");
+        resModalBox.classList.remove("is-win", "is-draw", "is-loss");
 
         function renderGoldenWord(word) {
           resWord.textContent = "";
@@ -8297,6 +8496,7 @@
           const oppFirst = String(ctx.oppName || "Motspelaren").trim().split(/\s+/)[0];
 
           if (me.outcome === "win") {
+            resModalBox.classList.add("is-win");
             resTitle.textContent = "Du vann!";
             resSub.textContent = "Snyggt spelat mot " + (ctx.oppName || "motspelaren") + "!";
             spawnConfetti();
@@ -8304,12 +8504,12 @@
             resModalBox.classList.add("is-draw");
             resTitle.textContent = "Oavgjort!";
             resSub.textContent = "Jämn match mot " + (ctx.oppName || "motspelaren") + "!";
-            resConfetti.textContent = "";
+            clearConfetti();
           } else {
             resModalBox.classList.add("is-loss");
             resTitle.textContent = "Matchen är slut";
             resSub.textContent = (ctx.oppName || "Motspelaren") + " tog hem den här rundan.";
-            resConfetti.textContent = "";
+            clearConfetti();
           }
 
           renderGoldenWord(ctx.word);
@@ -8317,14 +8517,17 @@
           const opG = ctx.oppSolved ? ctx.oppGuesses : "Gav upp";
           resScoreLine.textContent = "Du " + myG + " – " + oppFirst + " " + opG;
 
-          const hero = window.ratingBadge(ctx.matchId, ctx.oppSlug || null, (typeof currentUser !== "undefined" && currentUser && currentUser.slug) || (playerName ? slugOf(playerName) : null));
-          hero.classList.add("result-rating-hero");
-          resPills.appendChild(hero);
-          const bd = document.createElement("div");
-          bd.className = "result-points-breakdown";
-          bd.textContent = "Glicko-2-rating uppdateras på topplistan";
-          resPills.appendChild(bd);
-          if (typeof window.__sbReload === "function") setTimeout(() => window.__sbReload(), 1500);
+          const mySlugForRating = (typeof currentUser !== "undefined" && currentUser && currentUser.slug) || (playerName ? slugOf(playerName) : null);
+          const ratingCard = document.createElement("div");
+          ratingCard.className = "result-rating-card";
+          ratingCard.dataset.ratingBreakdownMatch = String(ctx.matchId || "");
+          if (ctx.oppSlug) ratingCard.dataset.ratingOpp = String(ctx.oppSlug);
+          if (mySlugForRating) ratingCard.dataset.ratingMe = String(mySlugForRating);
+          resPills.appendChild(ratingCard);
+          window.paintRatingBreakdowns(resPills);
+          if (typeof window.__sbReload === "function" && (!ctx.matchId || !window.__matchRatings[ctx.matchId])) {
+            setTimeout(() => window.__sbReload(), 900);
+          }
 
           resOppLine.textContent = me.outcome === "win" ? oppFirst + " tappar rating" : (me.outcome === "draw" ? "Oavgjort – ratingen justeras mot " + oppFirst + "s nivå" : oppFirst + " vinner rating");
         } else if (ctx.mode === "bot-duel") {
@@ -8332,6 +8535,7 @@
           const myG = ctx.mySolved ? ctx.myGuesses : "Gav upp";
           const botG = ctx.botSolved ? ctx.botGuesses : "ej löst";
           if (ctx.outcome === "win") {
+            resModalBox.classList.add("is-win");
             resTitle.textContent = "Du vann över datorn!";
             resSub.textContent = "Snyggt! Du knäckte datorns ord först.";
             spawnConfetti();
@@ -8340,13 +8544,13 @@
             resModalBox.classList.add("is-draw");
             resTitle.textContent = "Oavgjort!";
             resSub.textContent = "Jämnt skägg – ni knäckte orden lika snabbt.";
-            resConfetti.textContent = "";
+            clearConfetti();
             resScoreLine.textContent = "Oavgjort " + ctx.myGuesses + " – " + ctx.botGuesses;
           } else {
             resModalBox.classList.add("is-loss");
             resTitle.textContent = "Datorn vann!";
             resSub.textContent = ctx.gaveUp ? "Du gav upp – datorns ord var:" : "Datorn knäckte ditt ord " + (ctx.myWord || "") + ". Ta revansch!";
-            resConfetti.textContent = "";
+            clearConfetti();
             resScoreLine.textContent = "Du " + myG + " – Datorn " + botG;
           }
           const badge = document.createElement("span");
@@ -8355,6 +8559,7 @@
           resPills.appendChild(badge);
           resOppLine.textContent = "Svårighetsgrad: " + ({ easy: "Lätt", medium: "Medel", hard: "Svår" })[ctx.difficulty || "medium"];
         } else {
+          resModalBox.classList.add("is-win");
           renderGoldenWord(ctx.word);
           resTitle.textContent = "Du vann!";
           resSub.textContent = ctx.mode === "local" ? "Snyggt jobbat på samma enhet!" : "Du överlistade datorn!";
@@ -8381,11 +8586,16 @@
                 body: JSON.stringify({
                   action: "match",
                   matchId: ctx.matchId,
-                  playerA: { name: playerName, guesses: ctx.myGuesses, solved: ctx.mySolved },
-                  playerB: { name: ctx.oppName || "Motspelare", guesses: ctx.oppGuesses, solved: ctx.oppSolved }
+                  playerA: { name: playerName, guesses: ctx.myGuesses, solved: ctx.mySolved, gaveUp: !!ctx.myGaveUp },
+                  playerB: { name: ctx.oppName || "Motspelare", guesses: ctx.oppGuesses, solved: ctx.oppSolved, gaveUp: !!ctx.oppGaveUp }
                 })
               });
               if (!res.ok) throw new Error("HTTP " + res.status);
+              const savedData = await res.json().catch(() => null);
+              if (savedData && savedData.matchRatings && ctx.matchId) {
+                window.__matchRatings[ctx.matchId] = savedData.matchRatings;
+                window.paintRatingBadges(document);
+              }
               btnResSave.textContent = "✅ Resultatet sparat!";
               loadBoard();
             } catch (e) {
@@ -8450,11 +8660,12 @@
       });
 
       btnResAgain.addEventListener("click", () => {
+        clearConfetti();
         resOverlay.classList.add("hidden");
         if (typeof newGame === "function") newGame();
       });
-      btnResClose.addEventListener("click", () => resOverlay.classList.add("hidden"));
-      resOverlay.addEventListener("click", (e) => { if (e.target === resOverlay) resOverlay.classList.add("hidden"); });
+      btnResClose.addEventListener("click", () => { clearConfetti(); resOverlay.classList.add("hidden"); });
+      resOverlay.addEventListener("click", (e) => { if (e.target === resOverlay) { clearConfetti(); resOverlay.classList.add("hidden"); } });
 
       // ----- Board loading & lifecycle -----
       let lastState = "loading";
@@ -8506,6 +8717,7 @@
         if (e.key === "Escape") {
           sbOverlay.classList.add("hidden");
           closeProfileModal();
+          clearConfetti();
           resOverlay.classList.add("hidden");
         }
       });
@@ -10242,9 +10454,12 @@
                   myName: getMyName() || "Du",
                   myGuesses: (gg.me.guesses || []).length,
                   mySolved: !!gg.me.solved,
+                  myGaveUp: !!gg.me.gaveUp,
                   oppName: (gg.opponent && gg.opponent.name) || "Motspelare",
+                  oppSlug: (gg.opponent && gg.opponent.slug) || null,
                   oppGuesses: (gg.opponent.guesses || []).length,
-                  oppSolved: !!gg.opponent.solved
+                  oppSolved: !!gg.opponent.solved,
+                  oppGaveUp: !!(gg.opponent && gg.opponent.gaveUp)
                 });
               }
             };
@@ -10280,6 +10495,7 @@
                 myGuesses,
                 mySolved: iSolved,
                 oppName: opponentName,
+                oppSlug: (g.opponent && g.opponent.slug) || null,
                 oppGuesses: opponentGuesses,
                 oppSolved: opponentSolved,
                 myGaveUp: iGaveUp,

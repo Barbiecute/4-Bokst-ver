@@ -113,6 +113,51 @@ export function calculateMatchPoints(guessesA, solvedA, guessesB, solvedB, gaveU
   return { a, b };
 }
 
+export const RATING_UNDER7_BONUS = 2;
+export const RATING_MARGIN_CAP = 4;
+export const RATING_FORFEIT_PENALTY = -4;
+export const RATING_FLOOR = 100;
+
+/**
+ * Marginal-but-clear rating modifiers applied on top of Glicko-2 in buildBoard():
+ * - Under 7 guesses (<= 6, solved): +2
+ * - Big win margin (both solved, winner won by >= 2 guesses): +1 per extra guess margin, capped at +4
+ *   (2-guess margin = +1, 3 = +2, 4 = +3, 5+ = +4)
+ * - Forfeit (!solved && gaveUp): -4
+ */
+export function calculateRatingModifiers(playerA, playerB) {
+  const a = { under7Bonus: 0, marginBonus: 0, marginGuesses: 0, forfeitPenalty: 0 };
+  const b = { under7Bonus: 0, marginBonus: 0, marginGuesses: 0, forfeitPenalty: 0 };
+  const sA = !!(playerA && playerA.solved);
+  const sB = !!(playerB && playerB.solved);
+  const gA = sA ? Math.max(1, Math.min(999, Math.floor(Number(playerA.guesses) || 1))) : 0;
+  const gB = sB ? Math.max(1, Math.min(999, Math.floor(Number(playerB.guesses) || 0))) : 0;
+  const gaveUpA = !sA && !!(playerA && playerA.gaveUp);
+  const gaveUpB = !sB && !!(playerB && playerB.gaveUp);
+
+  if (sA && gA <= 6) a.under7Bonus = RATING_UNDER7_BONUS;
+  if (sB && gB <= 6) b.under7Bonus = RATING_UNDER7_BONUS;
+
+  if (sA && sB && gA !== gB) {
+    const diff = Math.abs(gA - gB);
+    if (diff >= 2) {
+      const bonus = Math.min(RATING_MARGIN_CAP, diff - 1);
+      if (gA < gB) {
+        a.marginBonus = bonus;
+        a.marginGuesses = diff;
+      } else {
+        b.marginBonus = bonus;
+        b.marginGuesses = diff;
+      }
+    }
+  }
+
+  if (gaveUpA) a.forfeitPenalty = RATING_FORFEIT_PENALTY;
+  if (gaveUpB) b.forfeitPenalty = RATING_FORFEIT_PENALTY;
+
+  return { a, b };
+}
+
 async function listAll(store, prefix) {
   const keys = [];
   for await (const page of store.list({ prefix, paginate: true })) {
@@ -203,6 +248,7 @@ export async function buildBoard(store) {
       ratingBefore: rt ? rt.ratingBefore : null,
       ratingAfter: rt ? rt.ratingAfter : null,
       ratingDelta: rt ? rt.ratingDelta : null,
+      ratingBreakdown: rt ? rt.ratingBreakdown : null,
     });
   }
 
@@ -227,15 +273,38 @@ export async function buildBoard(store) {
       const eB = ensurePlayer(B.slug, B.name, m.createdAt);
       const before = { a: eA._g, b: eB._g };
       const res = rateMatch(before.a, before.b, outcomeScore(A.outcome));
-      eA._g = res.a;
-      eB._g = res.b;
-      const mk = (b, a) => {
-        const rb = Math.round(b.rating);
-        const ra = Math.round(a.rating);
-        return { ratingBefore: rb, ratingAfter: ra, ratingDelta: ra - rb, rdAfter: Math.round(a.rd) };
+      const mods = calculateRatingModifiers(A, B);
+      const applyMod = (beforeSide, afterSide, mod) => {
+        const modSum = mod.under7Bonus + mod.marginBonus + mod.forfeitPenalty;
+        const adjusted = { ...afterSide, rating: Math.max(RATING_FLOOR, afterSide.rating + modSum) };
+        const ratingBefore = Math.round(beforeSide.rating);
+        const ratingAfter = Math.round(adjusted.rating);
+        const totalDelta = ratingAfter - ratingBefore;
+        const baseDelta = totalDelta - modSum;
+        return {
+          state: adjusted,
+          rt: {
+            ratingBefore,
+            ratingAfter,
+            ratingDelta: totalDelta,
+            rdAfter: Math.round(adjusted.rd),
+            ratingBreakdown: {
+              baseDelta,
+              under7Bonus: mod.under7Bonus,
+              marginBonus: mod.marginBonus,
+              marginGuesses: mod.marginGuesses,
+              forfeitPenalty: mod.forfeitPenalty,
+              totalDelta,
+            },
+          },
+        };
       };
-      rtA = mk(before.a, res.a);
-      rtB = mk(before.b, res.b);
+      const outA = applyMod(before.a, res.a, mods.a);
+      const outB = applyMod(before.b, res.b, mods.b);
+      eA._g = outA.state;
+      eB._g = outB.state;
+      rtA = outA.rt;
+      rtB = outB.rt;
       if (m.matchId) matchRatings[m.matchId] = { [A.slug]: rtA, [B.slug]: rtB };
     }
     applySide(A, B, m.matchId, m.createdAt, rtA);
@@ -398,15 +467,29 @@ export default async (req) => {
         const mkey = "matches/" + matchId;
         const existing = await store.get(mkey, { type: "json" }).catch(() => null);
         if (existing) {
-          return json({ ok: true, alreadySaved: true, match: existing });
+          const board = await buildBoard(store).catch(() => null);
+          const matchRating = (board && board.matchRatings && board.matchRatings[matchId]) || null;
+          const myRt = (matchRating && matchRating[sessionUser.slug]) || null;
+          return json({
+            ok: true,
+            alreadySaved: true,
+            match: existing,
+            matchRatings: matchRating,
+            ratingBefore: myRt ? myRt.ratingBefore : null,
+            ratingAfter: myRt ? myRt.ratingAfter : null,
+            ratingDelta: myRt ? myRt.ratingDelta : null,
+            ratingBreakdown: myRt ? myRt.ratingBreakdown : null,
+          });
         }
 
         const solvedA = !!rawA.solved;
         const solvedB = !!rawB.solved;
+        const gaveUpA = !solvedA && !!rawA.gaveUp;
+        const gaveUpB = !solvedB && !!rawB.gaveUp;
         const guessesA = solvedA ? Math.max(1, Math.min(999, Math.floor(Number(rawA.guesses) || 1))) : Math.max(0, Math.min(999, Math.floor(Number(rawA.guesses) || 0)));
         const guessesB = solvedB ? Math.max(1, Math.min(999, Math.floor(Number(rawB.guesses) || 1))) : Math.max(0, Math.min(999, Math.floor(Number(rawB.guesses) || 0)));
 
-        const scored = calculateMatchPoints(guessesA, solvedA, guessesB, solvedB);
+        const scored = calculateMatchPoints(guessesA, solvedA, guessesB, solvedB, gaveUpA, gaveUpB);
 
         const record = {
           matchId,
@@ -416,6 +499,7 @@ export default async (req) => {
             name: finalNameA,
             guesses: guessesA,
             solved: solvedA,
+            gaveUp: gaveUpA,
             points: scored.a.total,
             outcome: scored.a.outcome,
             breakdown: scored.a,
@@ -425,6 +509,7 @@ export default async (req) => {
             name: finalNameB,
             guesses: guessesB,
             solved: solvedB,
+            gaveUp: gaveUpB,
             points: scored.b.total,
             outcome: scored.b.outcome,
             breakdown: scored.b,
@@ -437,7 +522,20 @@ export default async (req) => {
           slugB !== slugA ? upsertProfile(store, slugB, finalNameB, now) : Promise.resolve(),
         ]);
 
-        return json({ ok: true, alreadySaved: false, match: record });
+        const board = await buildBoard(store).catch(() => null);
+        const matchRating = (board && board.matchRatings && board.matchRatings[matchId]) || null;
+        const myRt = (matchRating && matchRating[sessionUser.slug]) || null;
+
+        return json({
+          ok: true,
+          alreadySaved: false,
+          match: record,
+          matchRatings: matchRating,
+          ratingBefore: myRt ? myRt.ratingBefore : null,
+          ratingAfter: myRt ? myRt.ratingAfter : null,
+          ratingDelta: myRt ? myRt.ratingDelta : null,
+          ratingBreakdown: myRt ? myRt.ratingBreakdown : null,
+        });
       }
 
       if (action === "challenge") {
