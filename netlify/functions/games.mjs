@@ -162,6 +162,7 @@ export function spectatorView(game, avatars = {}, nowMs = Date.now()) {
     roomCode: game.roomCode,
     matchId: game.matchId || null,
     isLive: true,
+    unranked: game.unranked === true,
     liveStartedAt: game.liveStartedAt || null,
     spectator: true,
     timeControl: cleanTimeControl(game.timeControl),
@@ -220,6 +221,7 @@ async function listLiveMatches(store, canView = null) {
       turnDeadlineAt: t.turnDeadlineAt,
       status: g.status,
       isLive: true,
+      unranked: g.unranked === true,
       liveStartedAt: g.liveStartedAt || null,
       timeControl: cleanTimeControl(g.timeControl),
       startedAt: g.startedAt || null,
@@ -660,6 +662,7 @@ export function sanitizeGameForPlayer(game, slug) {
     forfeitBy: game.forfeitBy ? (game.forfeitBy === role ? "me" : "opponent") : null,
     turnStartedAt: game.turnStartedAt || null,
     isLive: isLiveGame(game),
+    unranked: game.unranked === true,
     liveStartedAt: game.liveStartedAt || null,
     liveRequestBy: game.status === "playing" && !isLiveGame(game) ? (game.liveRequestBy || null) : null,
     liveRequestAt: game.status === "playing" && !isLiveGame(game) ? (game.liveRequestAt || null) : null,
@@ -828,6 +831,7 @@ function summarizeGameForPlayer(game, role) {
     finishedReason: game.finishedReason || null,
     forfeitBy: game.forfeitBy ? (game.forfeitBy === role ? "me" : "opponent") : null,
     isLive: isLiveGame(game),
+    unranked: game.unranked === true,
     ...turnTiming(game),
   };
 }
@@ -847,6 +851,8 @@ async function listAllKeys(store, prefix) {
 async function recordFinishedMatch(game) {
   try {
     if (!game || game.status !== "finished" || !game.matchId) return;
+    // Unranked ("Orankad") matches never reach the scoreboard: no points, no wins, no Glicko-2 rating.
+    if (game.unranked === true) return;
     const host = game.host;
     const guest = game.guest;
     if (!host || !host.slug || !guest || !guest.slug) return;
@@ -1002,9 +1008,12 @@ export default async (req) => {
         const turnTimeLimitMs = timeControl === "blitz10" ? BLITZ_TURN_TIMEOUT_MS : TURN_TIMEOUT_MS;
         // Live is opt-in and only possible for Snabbmatch.
         const isLive = timeControl === "blitz10" && wantsLive(body);
+        // "Orankad match": opt-in per challenge, default false (ranked) for full backward compatibility.
+        const unranked = body.unranked === true;
 
         const game = {
           isLive,
+          unranked,
           roomCode,
           matchId,
           timeControl,
