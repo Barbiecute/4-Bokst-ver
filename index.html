@@ -5107,7 +5107,9 @@
     .spec-chat .spec-chat-row .chat-msg { max-width: 100%; min-width: 0; }
     .spec-chat .chat-msg { white-space: pre-wrap; }
     .spec-chat-login { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; flex-wrap: wrap; margin-top: 0.6rem; padding: 0.55rem 0.75rem; border-radius: 12px; border: 1px dashed var(--border); background: var(--surface2); color: var(--text-muted); font-size: 0.88rem; }
-    .spec-chat-login.hidden, .spec-chat .chat-form.hidden { display: none; }
+    .spec-chat-login.hidden, .spec-chat .chat-form.hidden, .spec-chat-notice.hidden { display: none; }
+    .spec-chat-notice { margin-top: 0.45rem; padding: 0.45rem 0.7rem; border-radius: 10px; border: 1px solid var(--warning-border); background: var(--warning-soft); color: var(--warning-text); font-size: 0.82rem; font-weight: 600; line-height: 1.35; }
+    html[data-contrast="high"] .spec-chat-notice { border-width: 2px; }
     .spec-chat-login span { flex: 1 1 12rem; min-width: 0; }
     .spec-chat-login .btn-primary { flex: none; padding: 0.5rem 0.85rem; font-size: 0.86rem; }
     html[data-contrast="high"] .spec-chat .chat-msg.opp { border-width: 2px; border-color: var(--text); }
@@ -5903,6 +5905,7 @@
           <div class="chat-messages" id="spec-chat-messages" role="log" aria-live="polite" aria-label="Åskådarchatt">
             <p class="chat-empty">Inga meddelanden ännu – säg hej till övriga åskådare!</p>
           </div>
+          <div class="spec-chat-notice hidden" id="spec-chat-notice" role="status" aria-live="polite"></div>
           <div class="chat-form" id="spec-chat-form">
             <textarea class="chat-input" id="spec-chat-input" maxlength="500" rows="1" placeholder="Skriv ett meddelande..." autocomplete="off" enterkeyhint="send" aria-label="Skriv till de andra åskådarna"></textarea>
             <button type="button" class="btn-primary chat-send-btn" id="btn-spec-chat-send">Skicka</button>
@@ -13353,6 +13356,19 @@
           else scMessages.scrollTop = prevTop;
         });
       }
+      const scNotice = $("spec-chat-notice");
+      let scNoticeTimer = null;
+      function scClearNotice() {
+        if (scNoticeTimer) { clearTimeout(scNoticeTimer); scNoticeTimer = null; }
+        if (scNotice) { scNotice.textContent = ""; scNotice.classList.add("hidden"); }
+      }
+      function scShowNotice(msg, ms) {
+        if (!scNotice) return;
+        if (scNoticeTimer) { clearTimeout(scNoticeTimer); scNoticeTimer = null; }
+        scNotice.textContent = msg;
+        scNotice.classList.remove("hidden");
+        scNoticeTimer = setTimeout(scClearNotice, ms || 5500);
+      }
       function scToast(title, sub) {
         if (typeof window.__turnToast === "function") {
           try { window.__turnToast({ info: true, icon: "💬", title, sub }); return; } catch (e) {}
@@ -13364,6 +13380,7 @@
         if (!scLoggedIn()) { scSyncLoginState(); return; }
         const text = scInput.value.trim();
         if (!text) return;
+        scClearNotice();
         scSending = true;
         if (scSend) scSend.disabled = true;
         const room = specRoom;
@@ -13377,18 +13394,29 @@
           const d = await res.json().catch(() => null);
           if (room !== specRoom) return;
           if (res.ok && d && d.ok) {
+            scClearNotice();
             scInput.value = "";
             scGrow();
             scStick = true;
             scLastList = Array.isArray(d.spectatorChat) ? d.spectatorChat : scLastList;
             scRender(scLastList, true);
           } else if (res.status === 401) {
-            scToast("Du behöver logga in", "Logga in för att chatta med andra åskådare.");
+            const msg = "Logga in för att chatta med andra åskådare.";
+            scShowNotice(msg);
+            scToast("Du behöver logga in", msg);
+          } else if (res.status === 429) {
+            const msg = (d && d.error) || "Vänta en kort stund innan du skickar igen.";
+            scShowNotice(msg, Math.max(4500, ((d && d.retryAfterSec) || 4) * 1000));
+            scToast("Vänta lite", msg);
           } else {
-            scToast("Kunde inte skicka", (d && d.error) || "Försök igen om en liten stund.");
+            const msg = (d && d.error) || "Försök igen om en liten stund.";
+            scShowNotice(msg);
+            scToast("Kunde inte skicka", msg);
           }
         } catch (e) {
-          scToast("Kunde inte skicka", "Nätverksfel. Kontrollera anslutningen och försök igen.");
+          const msg = "Nätverksfel. Kontrollera anslutningen och försök igen.";
+          scShowNotice(msg);
+          scToast("Kunde inte skicka", msg);
         } finally {
           scSending = false;
           if (scSend) scSend.disabled = false;

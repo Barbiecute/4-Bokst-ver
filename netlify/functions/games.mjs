@@ -211,8 +211,15 @@ async function listLiveMatches(store) {
 // That way spectator messages can never contend with or overwrite game moves, the players' private
 // match chat (g.chat) or pair chat, and the two chats can never leak into each other.
 const LIVE_CHAT_PREFIX = "live-chat/";
+const LIVE_CHAT_RL_PREFIX = "live-chat-rl/";
+const LIVE_CHAT_LOCK_PREFIX = "live-chat-lock/";
+const LIVE_CHAT_LOCK_TTL_MS = 8 * 1000;
 export const SPECTATOR_CHAT_MAX_LEN = 500; // same limit as the players' match chat
 export const SPECTATOR_CHAT_MAX_MESSAGES = 100;
+export const SPECTATOR_CHAT_COOLDOWN_MS = 3 * 1000;       // min 3s between messages per user
+export const SPECTATOR_CHAT_WINDOW_MS = 60 * 1000;        // 60s rolling window
+export const SPECTATOR_CHAT_MAX_PER_MINUTE = 10;          // max 10 messages/min per user across all Live rooms
+export const SPECTATOR_CHAT_DUP_WINDOW_MS = 60 * 1000;    // no identical consecutive message within 60s
 
 function cleanSpectatorMessage(m) {
   if (!m || typeof m !== "object" || typeof m.text !== "string") return null;
@@ -240,6 +247,121 @@ function cleanSpectatorChatText(raw) {
   text = text.normalize("NFC").replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f-\u009f]/g, "").replace(/[ \t]+/g, " ").replace(/\n{3,}/g, "\n\n").trim();
   return [...text].slice(0, SPECTATOR_CHAT_MAX_LEN).join("").trim();
 }
+function normalizeForDupCheck(text) {
+  return String(text || "").normalize("NFC").toLocaleLowerCase("sv-SE").replace(/\s+/g, " ").trim();
+}
+function sleepMs(ms) {
+  return new Promise((r) => setTimeout(r, ms));
+}
+async function withBlobLock(store, lockKey, fn, { maxAttempts = 12 } = {}) {
+  const token = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 10);
+  let acquired = false;
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    const nowMs = Date.now();
+    let res;
+    try {
+      res = await store.setJSON(lockKey, { token, acquiredAt: nowMs, expiresAt: nowMs + LIVE_CHAT_LOCK_TTL_MS }, { onlyIfNew: true });
+    } catch (e) {
+      res = { modified: false };
+    }
+    if (res && res.modified === true) { acquired = true; break; }
+    try {
+      const existing = await store.get(lockKey, { type: "json" }).catch(() => null);
+      if (existing && Number.isFinite(existing.expiresAt) && existing.expiresAt <= Date.now()) {
+        await store.delete(lockKey).catch(() => {});
+        continue;
+      }
+    } catch (e) {}
+    await sleepMs(20 + Math.floor(Math.random() * 35));
+  }
+  if (!acquired) {
+    const err = new Error("LOCK_BUSY");
+    err.code = "LOCK_BUSY";
+    throw err;
+  }
+  try {
+    return await fn();
+  } finally {
+    try {
+      const cur = await store.get(lockKey, { type: "json" }).catch(() => null);
+      if (cur && cur.token === token) await store.delete(lockKey).catch(() => {});
+    } catch (e) {}
+  }
+}
+function rateLimitJson(error, retryAfterSec, code = "RATE_LIMITED") {
+  const sec = Math.max(1, Math.ceil(Number(retryAfterSec) || 1));
+  return new Response(JSON.stringify({ ok: false, code, retryAfterSec: sec, error }), {
+    status: 429,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      "retry-after": String(sec),
+    },
+  });
+}
+// Server-side per-user rate limit across ALL Live rooms (never exposed in any public response).
+async function checkAndRecordSpectatorRateLimit(store, userSlug, text) {
+  const rlKey = LIVE_CHAT_RL_PREFIX + userSlug;
+  const lockKey = LIVE_CHAT_LOCK_PREFIX + "u-" + userSlug;
+  const norm = normalizeForDupCheck(text);
+  try {
+    return await withBlobLock(store, lockKey, async () => {
+      const nowMs = Date.now();
+      const prev = await store.get(rlKey, { type: "json" }).catch(() => null);
+      const rawTimes = prev && Array.isArray(prev.times) ? prev.times : [];
+      const times = rawTimes.filter((t) => Number.isFinite(t) && nowMs - t < SPECTATOR_CHAT_WINDOW_MS);
+      const lastAt = prev && Number.isFinite(prev.lastAt) ? prev.lastAt : (times.length ? times[times.length - 1] : 0);
+      const lastNorm = prev && typeof prev.lastNorm === "string" ? prev.lastNorm : "";
+
+      // 1. Cooldown between messages (3s)
+      if (lastAt && nowMs - lastAt < SPECTATOR_CHAT_COOLDOWN_MS) {
+        const waitSec = Math.ceil((SPECTATOR_CHAT_COOLDOWN_MS - (nowMs - lastAt)) / 1000);
+        return {
+          allowed: false,
+          code: "RATE_LIMITED",
+          retryAfterSec: waitSec,
+          error: "Vänta " + waitSec + " sek innan du skickar nästa meddelande.",
+        };
+      }
+      // 2. Rolling per-minute cap (max 10 per 60s across all Live rooms)
+      if (times.length >= SPECTATOR_CHAT_MAX_PER_MINUTE) {
+        const oldest = times[0];
+        const waitSec = Math.max(1, Math.ceil((SPECTATOR_CHAT_WINDOW_MS - (nowMs - oldest)) / 1000));
+        return {
+          allowed: false,
+          code: "RATE_LIMITED",
+          retryAfterSec: waitSec,
+          error: "Du skickar lite för snabbt – vänta en stund och försök igen.",
+        };
+      }
+      // 3. Duplicate guard (no identical consecutive message within 60s)
+      if (lastNorm && lastNorm === norm && lastAt && nowMs - lastAt < SPECTATOR_CHAT_DUP_WINDOW_MS) {
+        const waitSec = Math.max(1, Math.ceil((SPECTATOR_CHAT_DUP_WINDOW_MS - (nowMs - lastAt)) / 1000));
+        return {
+          allowed: false,
+          code: "DUPLICATE_MESSAGE",
+          retryAfterSec: waitSec,
+          error: "Du skickade precis samma meddelande. Skriv något nytt eller vänta en stund.",
+        };
+      }
+
+      // Reserve slot atomically under the user lock
+      const nextTimes = times.concat([nowMs]).slice(-SPECTATOR_CHAT_MAX_PER_MINUTE);
+      await store.setJSON(rlKey, { times: nextTimes, lastAt: nowMs, lastNorm: norm });
+      return { allowed: true };
+    });
+  } catch (e) {
+    if (e && e.code === "LOCK_BUSY") {
+      return {
+        allowed: false,
+        code: "RATE_LIMITED",
+        retryAfterSec: 3,
+        error: "Lugna dig lite – skicka ett meddelande i taget.",
+      };
+    }
+    throw e;
+  }
+}
 // POST { action: "spectator_chat", roomCode, text } – caller identity comes ONLY from the session cookie.
 async function handleSpectatorChatPost(store, body, sessionUser, now) {
   const roomCode = cleanRoomCode(body && body.roomCode);
@@ -249,6 +371,13 @@ async function handleSpectatorChatPost(store, body, sessionUser, now) {
   // Allowed while the match is played AND after it has finished, so spectators can react to the result.
   const text = cleanSpectatorChatText(body && body.text);
   if (!text) return json({ ok: false, error: "Skriv ett meddelande." }, 400);
+
+  // Enforce per-user spam limits across all Live rooms using sessionUser.slug only.
+  const rl = await checkAndRecordSpectatorRateLimit(store, sessionUser.slug, text);
+  if (!rl.allowed) {
+    return rateLimitJson(rl.error, rl.retryAfterSec, rl.code);
+  }
+
   const avatar = await getAvatarsFor([sessionUser.slug]).then((a) => a[sessionUser.slug] || null).catch(() => null);
   const message = {
     id: Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 7),
@@ -259,10 +388,21 @@ async function handleSpectatorChatPost(store, body, sessionUser, now) {
     at: now,
   };
   const key = LIVE_CHAT_PREFIX + roomCode;
-  const existing = await loadSpectatorChat(store, roomCode);
-  const messages = existing.concat([message]).slice(-SPECTATOR_CHAT_MAX_MESSAGES);
-  await store.setJSON(key, { roomCode, messages, updatedAt: now });
-  return json({ ok: true, message, spectatorChat: messages, serverTime: new Date().toISOString() });
+  const roomLockKey = LIVE_CHAT_LOCK_PREFIX + "r-" + roomCode;
+  try {
+    const messages = await withBlobLock(store, roomLockKey, async () => {
+      const existing = await loadSpectatorChat(store, roomCode);
+      const next = existing.concat([message]).slice(-SPECTATOR_CHAT_MAX_MESSAGES);
+      await store.setJSON(key, { roomCode, messages: next, updatedAt: now });
+      return next;
+    }, { maxAttempts: 20 });
+    return json({ ok: true, message, spectatorChat: messages, serverTime: new Date().toISOString() });
+  } catch (e) {
+    if (e && e.code === "LOCK_BUSY") {
+      return json({ ok: false, error: "Många skriver samtidigt just nu. Försök igen om ett ögonblick." }, 429);
+    }
+    throw e;
+  }
 }
 
 async function handlePublicLiveGet(store, url) {
