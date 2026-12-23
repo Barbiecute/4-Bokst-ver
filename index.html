@@ -61,10 +61,93 @@
         return '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">' + p.svg + '</svg>';
       };
       // Fill a circular element with a player's avatar (preset / uploaded image / initials fallback)
+      // Avatars that were thrown away when a list was rebuilt by polling. If the same avatar is
+      // drawn again straight away, the already loaded element is reused, so a picture never has to
+      // load again (and never blinks or falls back to initials if that reload fails).
+      var avPool = [];
+      function avKeyFor(who, avatar, name) {
+        if (typeof avatar === "string" && avatar.indexOf("preset:") === 0 && P[avatar.slice(7)]) return "p:" + avatar;
+        if (typeof avatar === "string" && (avatar.indexOf("/api/avatar") === 0 || avatar.indexOf("data:image/") === 0)) return "i:" + avatar;
+        return "n:" + (Array.from(name)[0] || "?").toUpperCase() + ":" + (who.initialsBg || initialColor(who.slug || name));
+      }
+      function avShown(el) {
+        if (el.classList.contains("av-img")) { var im = el.querySelector("img"); return !!(im && im.complete && im.naturalWidth > 0); }
+        if (el.classList.contains("av-preset")) return !!el.querySelector("svg");
+        if (el.classList.contains("av-initials")) return !!el.textContent.trim();
+        return false;
+      }
+      function avRememberDetached(node) {
+        if (!node || node.nodeType !== 1) return;
+        var list = [];
+        if (node.classList && node.classList.contains("av")) list.push(node);
+        if (node.querySelectorAll) { var q = node.querySelectorAll(".av"); for (var i = 0; i < q.length; i++) list.push(q[i]); }
+        var now = Date.now();
+        for (var j = 0; j < list.length; j++) {
+          var a = list[j];
+          if (!a.__avKey || !avShown(a)) continue;
+          a.__avDetachedAt = now;
+          avPool.push(a);
+        }
+        if (avPool.length > 80) avPool.splice(0, avPool.length - 80);
+      }
+      function avTakePooled(el, key, name) {
+        var now = Date.now();
+        for (var i = avPool.length - 1; i >= 0; i--) {
+          var a = avPool[i];
+          if (a.isConnected || now - a.__avDetachedAt > 15000) { avPool.splice(i, 1); continue; }
+          if (a.__avKey !== key || (a.getAttribute("data-name") || "") !== (name || "")) continue;
+          if (!avShown(a)) { avPool.splice(i, 1); continue; }
+          avPool.splice(i, 1);
+          el.textContent = "";
+          el.classList.remove("av-preset", "av-img", "av-initials");
+          ["av-preset", "av-img", "av-initials"].forEach(function (c) { if (a.classList.contains(c)) el.classList.add(c); });
+          el.style.background = a.style.background;
+          while (a.firstChild) el.appendChild(a.firstChild);
+          var im = el.querySelector("img");
+          if (im) im.onerror = a.__avOnError || null;
+          el.__avOnError = a.__avOnError;
+          return true;
+        }
+        return false;
+      }
+      // Collect synchronously, before the old nodes are gone and the new ones are drawn.
+      try {
+        [[Node.prototype, "textContent"], [Element.prototype, "innerHTML"]].forEach(function (pair) {
+          var d = Object.getOwnPropertyDescriptor(pair[0], pair[1]);
+          if (!d || !d.set) return;
+          Object.defineProperty(pair[0], pair[1], {
+            configurable: true, enumerable: d.enumerable, get: d.get,
+            set: function (v) {
+              if ((v === "" || v === null) && this.querySelector && this.querySelector(".av")) { try { avRememberDetached(this); } catch (e) {} }
+              return d.set.call(this, v);
+            }
+          });
+        });
+      } catch (e) {}
+      try {
+        new MutationObserver(function (muts) {
+          for (var i = 0; i < muts.length; i++) {
+            var rn = muts[i].removedNodes;
+            for (var j = 0; j < rn.length; j++) avRememberDetached(rn[j]);
+          }
+        }).observe(document, { childList: true, subtree: true });
+      } catch (e) {}
       window.avatarFill = function (el, who) {
         if (!el) return el;
         who = who || {};
         var avatar = who.avatar !== undefined && who.avatar !== null ? who.avatar : window.avatarOf(who.slug, null);
+        var nm0 = String(who.name || who.slug || "?").trim();
+        var key0 = avKeyFor(who, avatar, nm0);
+        el.classList.add("av");
+        // Same avatar already shown here: leave it alone.
+        if (el.__avKey === key0 && (el.getAttribute("data-name") || "") === (nm0 || "") && avShown(el)) return el;
+        // Same avatar was just removed by a re-render: reuse it instead of loading it again.
+        if (avTakePooled(el, key0, nm0)) {
+          el.__avKey = key0;
+          if (nm0) el.setAttribute("data-name", nm0); else el.removeAttribute("data-name");
+          return el;
+        }
+        el.__avKey = key0;
         el.textContent = "";
         el.classList.add("av");
         el.classList.remove("av-preset", "av-img", "av-initials");
@@ -89,7 +172,12 @@
           img.decoding = "async";
           img.loading = "lazy";
           img.src = avatar;
-          img.onerror = initials;
+          img.onerror = function () {
+            initials();
+            // Showed initials because the picture failed to load: allow a retry on the next render.
+            el.__avKey = null;
+          };
+          el.__avOnError = img.onerror;
           el.appendChild(img);
         } else {
           initials();
@@ -10199,7 +10287,7 @@
           window.__matchRatings = data.matchRatings || {};
           try { window.__mySlug = (currentUser && currentUser.slug) || (playerName ? slugOf(playerName) : "") || ""; } catch (e) {}
           setTimeout(() => window.paintRatingBadges(document), 0);
-          data.players.forEach((pl) => rememberAvatar(pl.slug, pl.avatar || null));
+          data.players.forEach((pl) => { if (pl.avatar !== undefined) rememberAvatar(pl.slug, pl.avatar); });
           if (currentUser && currentUser.slug && Object.prototype.hasOwnProperty.call(window.__avatars, currentUser.slug) && currentUser.avatar !== window.__avatars[currentUser.slug] && !avatarSaving) {
             currentUser.avatar = window.__avatars[currentUser.slug];
             renderBadge();

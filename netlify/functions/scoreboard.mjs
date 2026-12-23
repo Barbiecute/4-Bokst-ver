@@ -1,6 +1,6 @@
 import { getStore } from "@netlify/blobs";
 import { getSessionUser, isAccountProtected } from "./_auth.mjs";
-import { getAllAvatars } from "./_avatar.mjs";
+import { getAllAvatars, avatarValue } from "./_avatar.mjs";
 import { sendChallengeEmail } from "./_notifications.mjs";
 import { withMatchLock, isMatchLockBusyError, MATCH_LOCK_BUSY_MSG } from "./_matchlock.mjs";
 import { canonicalPairKey, withPairLock, findOngoingMatchForPair, setActivePairRef, createAcceptedPairMatch } from "./_pairs.mjs";
@@ -473,7 +473,7 @@ export default async (req) => {
       }
 
       const [players, avatars] = await Promise.all([buildBoard(store), getAllAvatars()]);
-      for (const p of players) p.avatar = avatars[p.slug] || null;
+      for (const p of players) p.avatar = avatarValue(avatars, p.slug);
       return json({ ok: true, players, matchRatings: players.matchRatings || {}, ratingSystem: "glicko2", serverTime: new Date().toISOString() });
     } catch (e) {
       console.error("scoreboard GET failed", e);

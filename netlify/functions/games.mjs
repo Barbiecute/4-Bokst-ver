@@ -1,7 +1,7 @@
 import { getStore } from "@netlify/blobs";
 import { getSessionUser, isAccountProtected } from "./_auth.mjs";
 import { calculateMatchPoints } from "./scoreboard.mjs";
-import { getAvatarsFor } from "./_avatar.mjs";
+import { getAvatarsFor, avatarValue } from "./_avatar.mjs";
 import { getFriendsStore } from "./_friends.mjs";
 import { withPairLock, findOngoingMatchForPair, setActivePairRef, clearActivePairRef, isUnansweredInvite, createRoomIfAbsent } from "./_pairs.mjs";
 import { acquireMatchLock, MATCH_LOCK_BUSY_MSG } from "./_matchlock.mjs";
@@ -151,7 +151,7 @@ export function spectatorView(game, avatars = {}, nowMs = Date.now()) {
   const side = (p, n) => ({
     slug: p.slug || null,
     name: p.name || null,
-    avatar: (p.slug && avatars[p.slug]) || null,
+    avatar: p.slug ? avatarValue(avatars, p.slug) : null,
     guesses: spectatorGuesses(p.guesses),
     guessesCount: (p.guesses || []).length,
     solved: !!p.solved,
@@ -201,7 +201,7 @@ async function listLiveMatches(store, canView = null) {
     out.push(game);
   }
   out.sort((a, b) => String(b.liveStartedAt || b.startedAt || b.createdAt || "").localeCompare(String(a.liveStartedAt || a.startedAt || a.createdAt || "")));
-  const av = await getAvatarsFor(out.flatMap((g) => [g.host && g.host.slug, g.guest && g.guest.slug])).catch(() => ({}));
+  const av = await getAvatarsFor(out.flatMap((g) => [g.host && g.host.slug, g.guest && g.guest.slug])).catch(() => null);
   return out.map((g) => {
     const t = turnTiming(g, nowMs);
     return {
@@ -211,8 +211,8 @@ async function listLiveMatches(store, canView = null) {
       player2: (g.guest && g.guest.name) || null,
       player1Slug: (g.host && g.host.slug) || null,
       player2Slug: (g.guest && g.guest.slug) || null,
-      player1Avatar: (g.host && g.host.slug && av[g.host.slug]) || null,
-      player2Avatar: (g.guest && g.guest.slug && av[g.guest.slug]) || null,
+      player1Avatar: avatarValue(av, g.host && g.host.slug),
+      player2Avatar: avatarValue(av, g.guest && g.guest.slug),
       guessesCount1: ((g.host && g.host.guesses) || []).length,
       guessesCount2: ((g.guest && g.guest.guesses) || []).length,
       solved1: !!(g.host && g.host.solved),
@@ -529,7 +529,7 @@ async function handlePublicLiveGet(store, url, viewer = null) {
     if (!(await canViewLiveMatch(viewerSlug, game))) return json({ ok: false, code: "FRIENDS_ONLY", error: LIVE_FRIENDS_ONLY_MSG }, 403);
     if (game.status === "playing") await enforceTurnTimeout(store, game);
     if (game.status === "finished") await syncLiveIndex(store, game);
-    const av = await getAvatarsFor([game.host && game.host.slug, game.guest && game.guest.slug]).catch(() => ({}));
+    const av = await getAvatarsFor([game.host && game.host.slug, game.guest && game.guest.slug]).catch(() => null);
     // Spectator chat is only returned to viewers who may watch the match.
     const spectatorChat = await loadSpectatorChat(store, room);
     return json({ ok: true, match: spectatorView(game, av), spectatorChat, serverTime: new Date().toISOString() });
@@ -965,8 +965,8 @@ export default async (req) => {
         const safe = await gameViewForPlayer(store, game, playerSlug);
         if (!safe) return json({ ok: false, error: "Du är inte med i denna match." }, 403);
         const av = await getAvatarsFor([safe.me && safe.me.slug, safe.opponent && safe.opponent.slug]);
-        if (safe.me) safe.me.avatar = av[safe.me.slug] || null;
-        if (safe.opponent) safe.opponent.avatar = (safe.opponent.slug && av[safe.opponent.slug]) || null;
+        if (safe.me) safe.me.avatar = avatarValue(av, safe.me.slug);
+        if (safe.opponent) safe.opponent.avatar = avatarValue(av, safe.opponent.slug);
         return json({ ok: true, game: safe, serverTime: new Date().toISOString() });
       }
 
@@ -998,7 +998,7 @@ export default async (req) => {
           return String(b.updatedAt || "").localeCompare(String(a.updatedAt || ""));
         });
         const oppAv = await getAvatarsFor(summaries.map((x) => x.opponentSlug));
-        for (const x of summaries) x.opponentAvatar = (x.opponentSlug && oppAv[x.opponentSlug]) || null;
+        for (const x of summaries) x.opponentAvatar = avatarValue(oppAv, x.opponentSlug);
         return json({ ok: true, games: summaries, serverTime: new Date().toISOString() });
       }
 
