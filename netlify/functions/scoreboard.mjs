@@ -411,6 +411,7 @@ export default async (req) => {
         const record = {
           matchId,
           createdAt: now,
+          timeControl: body && body.timeControl === "blitz10" ? "blitz10" : "normal",
           playerA: {
             slug: slugA,
             name: finalNameA,
