@@ -4299,6 +4299,34 @@
       html[data-side-by-side="1"] .container.in-game .game-col-right #empty-opponent-history { font-size: 0.78rem; padding: 0.6rem 0 !important; }
     }
 
+    /* ===== Gissningslistor bredvid varandra: rubriker och rader alltid på samma linje =====
+       Motståndarens rubrik (avatar + namn) kan bli två eller fler rader medan "Dina gissningar" är en rad.
+       Med subgrid delar de två korten samma radspår, så rubrikraden blir lika hög i båda korten och
+       kolumnrubriken (GISSNING / RÄTT · PLATS) och alla gissningsrader hamnar på exakt samma höjd. */
+    @media (max-width: 900px) {
+      @supports (grid-template-rows: subgrid) {
+        html[data-side-by-side="1"]:not([data-hide-opponent="1"]) .container.in-game .game-col-right:has(> #opponent-history-card:not(.hidden)) {
+          grid-template-rows: auto auto auto auto;
+          row-gap: 0;
+        }
+        html[data-side-by-side="1"]:not([data-hide-opponent="1"]) .container.in-game .game-col-right:has(> #opponent-history-card:not(.hidden)) > #history-card,
+        html[data-side-by-side="1"]:not([data-hide-opponent="1"]) .container.in-game .game-col-right > #opponent-history-card:not(.hidden) {
+          display: grid;
+          grid-template-columns: minmax(0, 1fr);
+          grid-template-rows: subgrid;
+          grid-row: 1 / span 4;
+          align-content: start;
+        }
+        html[data-side-by-side="1"]:not([data-hide-opponent="1"]) .container.in-game .game-col-right:has(> #opponent-history-card:not(.hidden)) > #history-card > label,
+        html[data-side-by-side="1"]:not([data-hide-opponent="1"]) .container.in-game .game-col-right > #opponent-history-card:not(.hidden) > label {
+          align-self: center;
+        }
+        html[data-side-by-side="1"]:not([data-hide-opponent="1"]) .container.in-game .game-col-right:has(> #opponent-history-card:not(.hidden)) > #chat-card:not(.hidden) {
+          margin-top: 0.4rem;
+        }
+      }
+    }
+
     /* ===== Elder preset: Vänner + Inställningar bredvid spelarikonen (mobil/surfplatta) ===== */
     @media (max-width: 900px) {
       html[data-layout="large"] .player-bar {
