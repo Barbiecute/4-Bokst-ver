@@ -5091,6 +5091,64 @@
       .spec-player { padding: 0.35rem 0.4rem; font-size: 0.88rem; }
       .live-now-players .ln-name { max-width: 7.5rem; }
     }
+    /* ===== Interactive strike-through on own guess tiles (shared state with alphabet) ===== */
+    button.guess-tile.guess-tile-btn {
+      padding: 0;
+      margin: 0;
+      min-width: 0;
+      min-height: 0;
+      font-family: var(--font-display);
+      font-weight: 700;
+      cursor: pointer;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition: background 0.14s, color 0.14s, border-color 0.14s, transform 0.1s;
+    }
+    button.guess-tile.guess-tile-btn:hover:not(:disabled) {
+      border-color: var(--accent);
+    }
+    button.guess-tile.guess-tile-btn:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    html[data-contrast="high"] button.guess-tile.guess-tile-btn:focus-visible {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
+    button.guess-tile.guess-tile-btn.is-eliminated {
+      background: #FEE2E2 !important;
+      color: #991B1B !important;
+      border-color: #FCA5A5 !important;
+      box-shadow: none !important;
+      text-decoration: line-through;
+      text-decoration-thickness: 2px;
+    }
+    [data-theme="dark"] button.guess-tile.guess-tile-btn.is-eliminated {
+      background: #4C1620 !important;
+      color: #FCA5A5 !important;
+      border-color: #9F1239 !important;
+      box-shadow: none !important;
+    }
+    html[data-contrast="high"] button.guess-tile.guess-tile-btn.is-eliminated {
+      border-width: 2px;
+      text-decoration-thickness: 2.5px;
+    }
+    button.guess-tile.guess-tile-btn:disabled {
+      cursor: default;
+      opacity: 1;
+    }
+    .alpha-hint {
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin: 0.5rem 0 0;
+      text-align: center;
+      line-height: 1.35;
+    }
+    html[data-layout="compact"] .container.in-game .alpha-hint {
+      font-size: 0.7rem;
+      margin-top: 0.3rem;
+    }
   </style>
   <script>(function(){var r=document.documentElement;try{var raw=localStorage.getItem("4bokstaver_settings_v1");if(!raw)return;var s=JSON.parse(raw);if(!s||typeof s!=="object"||s.showSideTab!==true)return;r.setAttribute("data-side-tab","1");var q=s.sideTabSections;if(q&&typeof q==="object"){if(q.myGuesses===false)r.setAttribute("data-qd-hide-my","1");if(q.opponentGuesses===false)r.setAttribute("data-qd-hide-opp","1");if(q.alphabet===false)r.setAttribute("data-qd-hide-alpha","1");}}catch(e){}})();</script>
 </head>
@@ -5461,6 +5519,7 @@
           </div>
         </div>
         <div class="letter-grid" id="letter-grid"></div>
+        <p class="alpha-hint">Tips: Tryck på en bokstav i dina gissningar för att stryka över den.</p>
       </div>
 
       </div>
@@ -5568,7 +5627,7 @@
           <li><strong>B</strong> = hur många av dessa bokstäver sitter på <em>exakt rätt plats</em></li>
         </ul>
         <p>Poängen <strong>4–4</strong> betyder att du hittat ordet!</p>
-        <p><strong>Bokstavshjälp:</strong> Klicka på bokstäverna i alfabetet för att markera dem: <strong>gul</strong> = kanske, <strong>grön</strong> = finns säkert i ordet, <strong>röd</strong> = finns inte.</p>
+        <p><strong>Bokstavshjälp:</strong> Klicka på bokstäverna i alfabetet för att markera dem: <strong>gul</strong> = kanske, <strong>grön</strong> = finns säkert i ordet, <strong>röd</strong> = finns inte. Du kan också trycka direkt på en bokstav i dina egna gissningar för att stryka över den.</p>
         <p><strong>Kladd:</strong> Använd de 4 rutorna för att testa kombinationer och lås fast bokstäver du redan vet sitter på rätt plats.</p>
         <div class="example">
           Hemligt: BARN<br>
@@ -6089,6 +6148,7 @@
             // normal -> maybe (yellow)
             btn.classList.add("maybe");
           }
+          syncGuessTileMarks();
         });
         letterGrid.appendChild(btn);
       });
@@ -6119,6 +6179,7 @@
           if (btn) { btn.classList.remove("maybe", "confirmed"); btn.classList.add("eliminated"); }
         });
       });
+      syncGuessTileMarks();
       return changed;
     }
     window.__enforceZeroZero = enforceZeroZero;
@@ -6140,6 +6201,7 @@
             btn.classList.add("eliminated");
           }
         }
+        syncGuessTileMarks();
         return;
       }
 
@@ -6162,6 +6224,7 @@
       letterGrid.querySelectorAll(".letter-btn").forEach(btn => {
         btn.classList.remove("eliminated", "used", "maybe", "confirmed");
       });
+      syncGuessTileMarks();
     }
 
     buildLetterGrid();
@@ -6529,14 +6592,129 @@
     }
 
 
-    function renderGuessTiles(container, word) {
+    function isOngoingOwnMatch() {
+      if (mode === "online") {
+        const ctx = typeof window.__getOnlineMatchContext === "function" ? window.__getOnlineMatchContext() : null;
+        return !!(ctx && ctx.status === "playing");
+      }
+      if (mode === "bot-duel") return !!(typeof bot !== "undefined" && bot && !bot.ended);
+      if (mode === "computer" || mode === "twoplayer") return !gameOver;
+      return false;
+    }
+
+    function currentOwnGuesses() {
+      if (mode === "online") {
+        const ctx = typeof window.__getOnlineMatchContext === "function" ? window.__getOnlineMatchContext() : null;
+        return (ctx && Array.isArray(ctx.myGuesses)) ? ctx.myGuesses : [];
+      }
+      const rows = [];
+      if (historyList) {
+        historyList.querySelectorAll(".history-item").forEach((row) => {
+          const tiles = row.querySelectorAll(".guess-tile");
+          const word = Array.from(tiles).map((t) => t.dataset.letter || t.textContent || "").join("");
+          const scEl = row.querySelector(".score");
+          const scoreText = scEl ? (scEl.dataset.rawScore || scEl.textContent || "") : "";
+          if (word) rows.push({ word, scoreText });
+        });
+      }
+      return rows;
+    }
+
+    function isZeroZeroLetter(ch) {
+      const target = String(ch || "").normalize("NFC").toLocaleUpperCase("sv-SE");
+      if (!target) return false;
+      return currentOwnGuesses().some((g) => {
+        if (!g || !g.word) return false;
+        const sc = g.scoreText != null ? g.scoreText : (Number.isFinite(g.right) ? g.right + "-" + (g.rightPlace || 0) : (Number.isFinite(g.total) ? g.total + "-" + (g.exact || 0) : ""));
+        return parseScore(sc).total === 0 && guessLetters(g.word).includes(target);
+      });
+    }
+
+    function isMaybeLetterFromGuesses(ch) {
+      const target = String(ch || "").normalize("NFC").toLocaleUpperCase("sv-SE");
+      if (!target) return false;
+      return currentOwnGuesses().some((g) => {
+        if (!g || !g.word) return false;
+        const sc = g.scoreText != null ? g.scoreText : (Number.isFinite(g.right) ? g.right + "-" + (g.rightPlace || 0) : (Number.isFinite(g.total) ? g.total + "-" + (g.exact || 0) : ""));
+        const sp = parseScore(sc);
+        return sp.total > 0 && !(sp.total === 4 && sp.exact === 4) && guessLetters(g.word).includes(target);
+      });
+    }
+
+    function applyGuessTileVisual(btn, ch, ongoing) {
+      const isElim = eliminated.has(ch);
+      const lockedZero = isElim && isZeroZeroLetter(ch);
+      btn.classList.toggle("is-eliminated", isElim);
+      btn.setAttribute("aria-pressed", isElim ? "true" : "false");
+      btn.setAttribute("aria-label", lockedZero
+        ? (ch + " är utesluten från 0–0-gissning")
+        : (isElim ? (ch + " är överstruken, tryck för att ta bort") : ("Stryk över " + ch + " (uteslut bokstav)")));
+      btn.disabled = !ongoing;
+      btn.tabIndex = ongoing ? 0 : -1;
+    }
+
+    function syncGuessTileMarks() {
+      if (!historyList) return;
+      const ongoing = isOngoingOwnMatch();
+      historyList.querySelectorAll("button.guess-tile-btn").forEach((btn) => {
+        const ch = btn.dataset.letter;
+        if (!ch) return;
+        applyGuessTileVisual(btn, ch, ongoing);
+      });
+    }
+
+    function toggleGuessLetterExcluded(ch) {
+      if (!isOngoingOwnMatch()) return;
+      const L = String(ch || "").normalize("NFC").toLocaleUpperCase("sv-SE");
+      if (!LETTERS.includes(L)) return;
+      const btn = letterGrid ? letterGrid.querySelector('[data-letter="' + L + '"]') : null;
+      if (eliminated.has(L)) {
+        // 0-0 letters are permanently excluded by existing logic: never let a tap clear them.
+        if (isZeroZeroLetter(L)) {
+          syncGuessTileMarks();
+          return;
+        }
+        eliminated.delete(L);
+        confirmed.delete(L);
+        if (btn) {
+          btn.classList.remove("eliminated", "confirmed", "maybe");
+          if (isMaybeLetterFromGuesses(L)) btn.classList.add("maybe");
+        }
+      } else {
+        confirmed.delete(L);
+        eliminated.add(L);
+        if (btn) {
+          btn.classList.remove("maybe", "confirmed");
+          btn.classList.add("eliminated");
+        }
+      }
+      syncGuessTileMarks();
+      if (typeof window.__saveActiveOnlineNotes === "function") window.__saveActiveOnlineNotes();
+    }
+
+    function renderGuessTiles(container, word, opts) {
       container.textContent = "";
       container.className = "guess-word guess-word-tiles";
-      [...String(word || "").toUpperCase()].forEach((ch) => {
-        const t = document.createElement("span");
-        t.className = "guess-tile";
-        t.textContent = ch;
-        container.appendChild(t);
+      const interactive = !!(opts && opts.interactive);
+      const ongoing = interactive ? isOngoingOwnMatch() : false;
+      [...String(word || "").normalize("NFC").toLocaleUpperCase("sv-SE")].forEach((ch) => {
+        if (interactive && LETTERS.includes(ch)) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "guess-tile guess-tile-btn";
+          btn.dataset.letter = ch;
+          btn.textContent = ch;
+          // Prevent mouse/touch focus theft from guess input and avoid mobile keyboard jumps
+          btn.addEventListener("mousedown", (e) => { e.preventDefault(); });
+          btn.addEventListener("click", () => { toggleGuessLetterExcluded(ch); });
+          applyGuessTileVisual(btn, ch, ongoing);
+          container.appendChild(btn);
+        } else {
+          const t = document.createElement("span");
+          t.className = "guess-tile";
+          t.textContent = ch;
+          container.appendChild(t);
+        }
       });
     }
 
@@ -6710,7 +6888,7 @@
       item.className = "history-item" + (isPerfect ? " is-perfect" : "");
 
       const wordSpan = document.createElement("span");
-      renderGuessTiles(wordSpan, guess);
+      renderGuessTiles(wordSpan, guess, { interactive: isOngoingOwnMatch() && !isPerfect });
 
       const scoreSpan = document.createElement("span");
       scoreSpan.className = "score" + (isPerfect ? " perfect" : (scoreText.startsWith("4") || scoreText.startsWith("3") ? " good" : ""));
@@ -7972,6 +8150,7 @@
     function botEnd(outcome) {
       bot.ended = true;
       gameOver = true;
+      syncGuessTileMarks();
       revealingGuess = false;
       setGuessControlsLocked(true);
       const word = secret.toUpperCase();
@@ -10084,6 +10263,8 @@
       // Persisted with the notes so a player's later manual edits are never re-overridden.
       let appliedGuesses = [];
       let notesSavePending = false;
+      window.__getOnlineMatchContext = () => activeServerState ? { status: activeServerState.status, myGuesses: (activeServerState.me && activeServerState.me.guesses) || [] } : null;
+      window.__saveActiveOnlineNotes = () => { if (mode === "online" && activeServerRoom) saveGameNotes(activeServerRoom); };
       function guessKey(g) { return String((g && g.word) || "").normalize("NFC").toLocaleUpperCase("sv-SE") + "|" + String((g && g.scoreText) || ""); }
       function applyPendingGuesses(list, roomCode) {
         let changed = false;
@@ -10203,6 +10384,7 @@
         // Replay every landed guess not yet auto-marked (other device/tab, interrupted reveal, legacy notes
         // without appliedGuesses). markLettersFromGuess never overrides red/green; 0-0 letters are always red.
         if (Array.isArray(fallbackGuesses)) applyPendingGuesses(fallbackGuesses, loadedNotesKey ? roomCode : null);
+        syncGuessTileMarks();
       }
 
       function hookNoteAutoSave() {
@@ -11228,7 +11410,7 @@
           visibleList.forEach((item) => {
             const row = document.createElement("div");
             row.className = "history-item" + (item.isPerfect ? " is-perfect" : "");
-            const w = document.createElement("span"); renderGuessTiles(w, item.word);
+            const w = document.createElement("span"); renderGuessTiles(w, item.word, { interactive: g.status === "playing" && !item.isPerfect });
             const sc = document.createElement("span");
             sc.className = "score" + (item.isPerfect ? " perfect" : (item.scoreText.startsWith("4") || item.scoreText.startsWith("3") ? " good" : ""));
             sc.textContent = item.scoreText;
@@ -11289,7 +11471,7 @@
             emptyHistory.classList.add("hidden");
             const row = document.createElement("div");
             row.className = "history-item" + (perfect ? " is-perfect" : "");
-            const w = document.createElement("span"); renderGuessTiles(w, newest.word);
+            const w = document.createElement("span"); renderGuessTiles(w, newest.word, { interactive: !finished && !perfect });
             const sc = document.createElement("span");
             sc.className = "score" + (perfect ? " perfect" : (String(newest.scoreText).startsWith("4") || String(newest.scoreText).startsWith("3") ? " good" : ""));
             sc.textContent = newest.scoreText;
