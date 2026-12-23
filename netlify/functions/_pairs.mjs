@@ -50,9 +50,31 @@ function isTimedOut(game, nowMs = Date.now()) {
   return nowMs >= deadline;
 }
 
+/**
+ * True ONLY for an unanswered direct invite ("ghost" match created before acceptance):
+ * - not finished, cancelled, or playing
+ * - not a random-matchmaking game (created with both players)
+ * - has an invited guest (guest.slug set) whose `joined` is explicitly `false`
+ *   (missing `joined` is treated as joined for backwards compatibility)
+ * - guest shows no activity (no secret, no guesses, not solved, not gaveUp)
+ */
+export function isUnansweredInvite(game) {
+  if (!game || typeof game !== "object") return false;
+  if (game.status === "finished" || game.status === "cancelled" || game.status === "playing") return false;
+  if (game.random === true) return false;
+  const guest = game.guest;
+  if (!guest || !guest.slug) return false;
+  if (guest.joined !== false) return false;
+  if (guest.secret) return false;
+  if (Array.isArray(guest.guesses) && guest.guesses.length > 0) return false;
+  if (guest.solved || guest.gaveUp) return false;
+  return true;
+}
+
 export function isOngoingGameForPair(game, pairKey, nowMs = Date.now()) {
   if (!game || !game.roomCode) return false;
   if (game.status === "finished" || game.status === "cancelled") return false;
+  if (isUnansweredInvite(game)) return false;
   if (gamePairKey(game) !== pairKey) return false;
   const ts = Date.parse(game.updatedAt || game.createdAt || "");
   if (Number.isFinite(ts) && ts < nowMs - MAX_AGE_MS) return false;
@@ -174,7 +196,7 @@ export async function findOngoingMatchForPair(gamesStore, slugA, slugB, { exclud
 
 export async function setActivePairRef(gamesStore, game) {
   const pk = gamePairKey(game);
-  if (!pk || !game || !game.roomCode || game.status === "finished") return;
+  if (!pk || !game || !game.roomCode || game.status === "finished" || isUnansweredInvite(game)) return;
   await gamesStore.setJSON("pair-active/" + pk, {
     roomCode: game.roomCode,
     matchId: game.matchId || null,
