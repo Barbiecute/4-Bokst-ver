@@ -71,6 +71,161 @@ export function applyTurnTimeoutIfExpired(game, nowMs = Date.now()) {
   return true;
 }
 
+// ----- Live spectator mode for Snabbmatch ---------------------------------------------
+// A Snabbmatch becomes "Live" only when the player who starts it opts in (isLive: true).
+// Active live matches are indexed under "live-matches/<roomCode>" in the games store so the
+// public list never has to scan all rooms. Finished / stale entries are pruned lazily on list.
+const LIVE_PREFIX = "live-matches/";
+// A live index entry whose game has not been updated for this long is treated as stale.
+const LIVE_STALE_MS = 2 * BLITZ_TURN_TIMEOUT_MS + 5 * 60 * 1000;
+export function isLiveGame(game) {
+  return !!(game && game.isLive === true && cleanTimeControl(game.timeControl) === "blitz10");
+}
+function wantsLive(body) {
+  return !!(body && (body.isLive === true || body.live === true));
+}
+async function syncLiveIndex(store, game) {
+  if (!isLiveGame(game) || !game.roomCode) return;
+  const k = LIVE_PREFIX + game.roomCode;
+  try {
+    if (game.status === "playing" && game.guest && game.guest.slug) {
+      await store.setJSON(k, { roomCode: game.roomCode, matchId: game.matchId || null, updatedAt: game.updatedAt || null });
+    } else {
+      await store.delete(k).catch(() => {});
+    }
+  } catch (e) { console.error("live index sync failed", e); }
+}
+async function saveGame(store, key, game) {
+  await store.setJSON(key, game);
+  await syncLiveIndex(store, game);
+}
+
+function spectatorGuesses(list) {
+  // Only the public guess log: word + RÄTT / PLATS. Never anything else from the stored guess.
+  return (list || []).map(logGuess).filter(Boolean).map(({ word, right, rightPlace, at }) => ({ word, right, rightPlace, at }));
+}
+function spectatorOutcome(game) {
+  if (!game || game.status !== "finished") return null;
+  const h = game.host || {}, g = game.guest || {};
+  if (game.forfeitBy === "host") return { winner: "player2", reason: game.finishedReason || "forfeit" };
+  if (game.forfeitBy === "guest") return { winner: "player1", reason: game.finishedReason || "forfeit" };
+  if (h.gaveUp && !g.gaveUp) return { winner: "player2", reason: "forfeit" };
+  if (g.gaveUp && !h.gaveUp) return { winner: "player1", reason: "forfeit" };
+  const hs = !!h.solved, gs = !!g.solved;
+  if (hs && !gs) return { winner: "player1", reason: "solved" };
+  if (gs && !hs) return { winner: "player2", reason: "solved" };
+  if (hs && gs) {
+    const a = (h.guesses || []).length, b = (g.guesses || []).length;
+    if (a < b) return { winner: "player1", reason: "fewer_guesses" };
+    if (b < a) return { winner: "player2", reason: "fewer_guesses" };
+    return { winner: null, reason: "draw" };
+  }
+  return { winner: null, reason: game.finishedReason || "draw" };
+}
+// CRITICAL ANTI-CHEAT for spectators: builds a brand-new object with an explicit allow-list of
+// fields. Secret words (host/guest .secret, secretWord, ...) are only copied once the match is
+// finished. Match chat and pair chat are never included.
+export function spectatorView(game, avatars = {}, nowMs = Date.now()) {
+  const finished = game.status === "finished";
+  const h = game.host || {}, g = game.guest || {};
+  const timing = turnTiming(game, nowMs);
+  const side = (p, n) => ({
+    slug: p.slug || null,
+    name: p.name || null,
+    avatar: (p.slug && avatars[p.slug]) || null,
+    guesses: spectatorGuesses(p.guesses),
+    guessesCount: (p.guesses || []).length,
+    solved: !!p.solved,
+    gaveUp: !!p.gaveUp,
+    secretWord: finished && p.secret ? String(p.secret).toUpperCase() : null,
+    role: n,
+  });
+  return {
+    roomCode: game.roomCode,
+    matchId: game.matchId || null,
+    isLive: true,
+    spectator: true,
+    timeControl: "blitz10",
+    status: game.status,
+    turn: game.turn === "guest" ? "guest" : "host",
+    turnDeadline: timing.turnDeadline,
+    turnDeadlineAt: timing.turnDeadlineAt,
+    turnRemainingMs: timing.turnRemainingMs,
+    turnTimeLimitMs: timing.turnTimeLimitMs,
+    createdAt: game.createdAt || null,
+    startedAt: game.startedAt || null,
+    updatedAt: game.updatedAt || null,
+    finishedAt: game.finishedAt || null,
+    finishedReason: game.finishedReason || null,
+    forfeitBy: game.forfeitBy || null,
+    player1: side(h, "host"),
+    player2: side(g, "guest"),
+    result: spectatorOutcome(game),
+  };
+}
+async function listLiveMatches(store) {
+  const keys = await listAllKeys(store, LIVE_PREFIX);
+  const nowMs = Date.now();
+  const out = [];
+  for (const k of keys) {
+    const room = k.slice(LIVE_PREFIX.length);
+    const game = await store.get("games/" + room, { type: "json" }).catch(() => null);
+    if (!game || !isLiveGame(game)) { await store.delete(k).catch(() => {}); continue; }
+    if (game.status === "playing" && await enforceTurnTimeout(store, game, nowMs)) { /* finished by timeout -> removed from index */ }
+    if (game.status !== "playing" || !(game.guest && game.guest.slug)) { await store.delete(k).catch(() => {}); continue; }
+    const upd = Date.parse(game.updatedAt || game.createdAt || "");
+    if (isFinite(upd) && upd < nowMs - LIVE_STALE_MS) { await store.delete(k).catch(() => {}); continue; }
+    out.push(game);
+  }
+  out.sort((a, b) => String(b.startedAt || b.createdAt || "").localeCompare(String(a.startedAt || a.createdAt || "")));
+  const av = await getAvatarsFor(out.flatMap((g) => [g.host && g.host.slug, g.guest && g.guest.slug])).catch(() => ({}));
+  return out.map((g) => {
+    const t = turnTiming(g, nowMs);
+    return {
+      roomCode: g.roomCode,
+      matchId: g.matchId || null,
+      player1: (g.host && g.host.name) || null,
+      player2: (g.guest && g.guest.name) || null,
+      player1Slug: (g.host && g.host.slug) || null,
+      player2Slug: (g.guest && g.guest.slug) || null,
+      player1Avatar: (g.host && g.host.slug && av[g.host.slug]) || null,
+      player2Avatar: (g.guest && g.guest.slug && av[g.guest.slug]) || null,
+      guessesCount1: ((g.host && g.host.guesses) || []).length,
+      guessesCount2: ((g.guest && g.guest.guesses) || []).length,
+      solved1: !!(g.host && g.host.solved),
+      solved2: !!(g.guest && g.guest.solved),
+      turn: g.turn === "guest" ? "guest" : "host",
+      turnDeadline: t.turnDeadline,
+      turnDeadlineAt: t.turnDeadlineAt,
+      status: g.status,
+      isLive: true,
+      timeControl: "blitz10",
+      startedAt: g.startedAt || null,
+      updatedAt: g.updatedAt || null,
+    };
+  });
+}
+async function handlePublicLiveGet(store, url) {
+  const action = url.searchParams.get("action");
+  const spectateRoom = url.searchParams.get("spectate");
+  if (action === "list_live" || url.searchParams.get("live") === "1") {
+    const matches = await listLiveMatches(store);
+    return json({ ok: true, matches, serverTime: new Date().toISOString() });
+  }
+  if (spectateRoom !== null || action === "spectate") {
+    const room = cleanRoomCode(spectateRoom !== null ? spectateRoom : url.searchParams.get("room"));
+    if (room.length < 4) return json({ ok: false, error: "Ogiltig rumskod." }, 400);
+    const game = await store.get("games/" + room, { type: "json" }).catch(() => null);
+    // Only matches whose players opted into Live can be watched. Others look like "not found".
+    if (!game || !isLiveGame(game)) return json({ ok: false, error: "Den här matchen är inte en live-match." }, 404);
+    if (game.status === "playing") await enforceTurnTimeout(store, game);
+    if (game.status === "finished") await syncLiveIndex(store, game);
+    const av = await getAvatarsFor([game.host && game.host.slug, game.guest && game.guest.slug]).catch(() => ({}));
+    return json({ ok: true, match: spectatorView(game, av), serverTime: new Date().toISOString() });
+  }
+  return null;
+}
+
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
     status,
@@ -196,6 +351,7 @@ export function sanitizeGameForPlayer(game, slug) {
     finishedAt: game.finishedAt || null,
     forfeitBy: game.forfeitBy ? (game.forfeitBy === role ? "me" : "opponent") : null,
     turnStartedAt: game.turnStartedAt || null,
+    isLive: isLiveGame(game),
     ...turnTiming(game),
     role,
     isMyTurn: game.status === "playing" && !me.solved && !me.gaveUp && (game.turn === role || !!opp.solved || !!opp.gaveUp),
@@ -358,6 +514,7 @@ function summarizeGameForPlayer(game, role) {
     finishedAt: game.finishedAt || null,
     finishedReason: game.finishedReason || null,
     forfeitBy: game.forfeitBy ? (game.forfeitBy === role ? "me" : "opponent") : null,
+    isLive: isLiveGame(game),
     ...turnTiming(game),
   };
 }
@@ -412,7 +569,7 @@ async function recordFinishedMatch(game) {
 
 async function enforceTurnTimeout(store, game, nowMs = Date.now()) {
   if (!applyTurnTimeoutIfExpired(game, nowMs)) return false;
-  try { await store.setJSON("games/" + game.roomCode, game); } catch (e) { console.error("timeout persist failed", e); }
+  try { await saveGame(store, "games/" + game.roomCode, game); } catch (e) { console.error("timeout persist failed", e); }
   await recordFinishedMatch(game);
   return true;
 }
@@ -423,6 +580,12 @@ export default async (req) => {
   if (req.method === "GET") {
     try {
       const url = new URL(req.url);
+      // Public Live spectator endpoints (no login required): ?action=list_live and ?spectate=ROOM
+      if (url.searchParams.get("action") === "list_live" || url.searchParams.get("live") === "1"
+          || url.searchParams.has("spectate") || url.searchParams.get("action") === "spectate") {
+        const res = await handlePublicLiveGet(store, url);
+        if (res) return res;
+      }
       const roomParam = cleanRoomCode(url.searchParams.get("room"));
       const requestedSlug = slugify(url.searchParams.get("player"));
       const sessionUser = await getSessionUser(req);
@@ -517,8 +680,11 @@ export default async (req) => {
         const matchId = String(body.matchId || ("m-" + roomCode + "-" + Date.now().toString(36))).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 80);
         const timeControl = cleanTimeControl(body.timeControl);
         const turnTimeLimitMs = timeControl === "blitz10" ? BLITZ_TURN_TIMEOUT_MS : TURN_TIMEOUT_MS;
+        // Live is opt-in and only possible for Snabbmatch.
+        const isLive = timeControl === "blitz10" && wantsLive(body);
 
         const game = {
+          isLive,
           roomCode,
           matchId,
           timeControl,
@@ -540,7 +706,7 @@ export default async (req) => {
             archived: false,
           },
         };
-        await store.setJSON("games/" + roomCode, game);
+        await saveGame(store, "games/" + roomCode, game);
         return json({ ok: true, game: await gameViewForPlayer(store, game, hostSlug) });
       }
 
@@ -564,7 +730,7 @@ export default async (req) => {
           game.host.name = playerName;
           game.host.archived = false;
           game.updatedAt = now;
-          await store.setJSON(key, game);
+          await saveGame(store, key, game);
           return json({ ok: true, game: await gameViewForPlayer(store, game, playerSlug) });
         }
         if (game.guest && game.guest.slug && game.guest.slug !== playerSlug) {
@@ -584,7 +750,7 @@ export default async (req) => {
           game.status = (game.host.secret && game.guest.secret) ? "playing" : "setup";
         }
         game.updatedAt = now;
-        await store.setJSON(key, game);
+        await saveGame(store, key, game);
         return json({ ok: true, game: await gameViewForPlayer(store, game, playerSlug) });
       }
 
@@ -604,6 +770,7 @@ export default async (req) => {
         if (role === "guest") me.joined = true;
         if (game.host.secret && game.guest && game.guest.secret) {
           game.status = "playing";
+          if (!game.startedAt) game.startedAt = now;
           game.turn = "host";
           game.turnStartedAt = now;
           game.turnDeadline = Date.parse(now) + gameTurnTimeoutMs(game);
@@ -611,7 +778,7 @@ export default async (req) => {
           game.status = "setup";
         }
         game.updatedAt = now;
-        await store.setJSON(key, game);
+        await saveGame(store, key, game);
         return json({ ok: true, game: await gameViewForPlayer(store, game, playerSlug) });
       }
 
@@ -654,7 +821,7 @@ export default async (req) => {
           game.turnDeadline = null;
         }
         game.updatedAt = now;
-        await store.setJSON(key, game);
+        await saveGame(store, key, game);
         if (game.status === "finished") await recordFinishedMatch(game);
         return json({ ok: true, game: await gameViewForPlayer(store, game, playerSlug) });
       }
@@ -669,7 +836,7 @@ export default async (req) => {
         game.finishedReason = opp && opp.solved ? "solved_then_gave_up" : "forfeit";
         game.forfeitBy = role;
         game.updatedAt = now;
-        await store.setJSON(key, game);
+        await saveGame(store, key, game);
         if (game.status === "finished") await recordFinishedMatch(game);
         return json({ ok: true, game: await gameViewForPlayer(store, game, playerSlug) });
       }
@@ -689,7 +856,7 @@ export default async (req) => {
         });
         if (game.chat.length > 100) game.chat = game.chat.slice(-100);
         game.updatedAt = now;
-        await store.setJSON(key, game);
+        await saveGame(store, key, game);
         // Also keep the message in the per-opponent log so it survives into later matches.
         await appendPairChat(store, game, game.chat[game.chat.length - 1]);
         return json({ ok: true, game: await gameViewForPlayer(store, game, playerSlug) });
@@ -709,7 +876,7 @@ export default async (req) => {
         game.updatedAt = now;
         // Only hide the game from THIS player's list. Never delete the game document,
         // so results/history can never be lost for the scoreboard or the opponent.
-        await store.setJSON(key, game);
+        await saveGame(store, key, game);
         return json({ ok: true, archived: true });
       }
 

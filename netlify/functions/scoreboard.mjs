@@ -554,6 +554,15 @@ export default async (req) => {
         }
         const id = Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 8);
         const timeControl = body && body.timeControl === "blitz10" ? "blitz10" : "normal";
+        // Live spectator mode is opt-in and only for Snabbmatch.
+        // The room itself is the source of truth: only a Snabbmatch room created as Live is announced as Live.
+        let isLive = false;
+        if (timeControl === "blitz10") {
+          try {
+            const room = await getStore({ name: "games", consistency: "strong" }).get("games/" + roomCode, { type: "json" });
+            isLive = !!(room && room.isLive === true && room.timeControl === "blitz10" && room.host && room.host.slug === fromSlug);
+          } catch (e) { isLive = false; }
+        }
         const ch = {
           id,
           fromName,
@@ -561,6 +570,7 @@ export default async (req) => {
           toSlug,
           roomCode,
           timeControl,
+          isLive,
           createdAt: now,
           expiresAt: new Date(Date.now() + CHALLENGE_TTL_MS).toISOString(),
         };

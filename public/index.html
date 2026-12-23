@@ -5011,6 +5011,86 @@
       min-width: 0 !important; max-width: 280px !important; margin: 0 !important;
     }
     .game-bottom-actions button.hidden { display: none !important; }
+    /* ===== Live-läge för Snabbmatch (åskådare) ===== */
+    .live-opt { display: flex; align-items: flex-start; gap: 0.55rem; margin: 0.1rem 0 0.85rem; padding: 0.55rem 0.7rem; border-radius: 12px; border: 1.5px solid rgba(239, 68, 68, 0.45); background: rgba(239, 68, 68, 0.08); color: var(--text); font-size: 0.9rem; line-height: 1.3; cursor: pointer; text-align: left; }
+    .live-opt.hidden { display: none; }
+    .live-opt input { width: 1.15rem; height: 1.15rem; margin: 0.1rem 0 0; accent-color: #EF4444; flex-shrink: 0; cursor: pointer; }
+    .live-opt strong { color: #F87171; }
+    .live-opt small { display: block; color: var(--text-muted); font-size: 0.76rem; margin-top: 0.1rem; }
+    .live-opt-mm { margin: -0.25rem 0 0.85rem; }
+    .live-badge { display: inline-flex; align-items: center; gap: 0.28rem; padding: 0.12rem 0.5rem; border-radius: 999px; background: rgba(239, 68, 68, 0.16); border: 1px solid rgba(239, 68, 68, 0.55); color: #F87171; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.04em; white-space: nowrap; vertical-align: middle; }
+    .live-badge::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%; background: #EF4444; animation: livePulse 1.6s ease-out infinite; }
+    .live-badge.live-done::before { animation: none; background: #94A3B8; }
+    .live-badge.live-done { color: var(--text-muted); border-color: var(--border); background: var(--surface2); }
+    @keyframes livePulse { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.6); } 100% { box-shadow: 0 0 0 6px rgba(239, 68, 68, 0); } }
+    @media (prefers-reduced-motion: reduce) { .live-badge::before { animation: none; } }
+    .live-badge.hidden, .live-now-card.hidden, #spectator-screen.hidden { display: none; }
+    .turn-bar .live-badge { flex-shrink: 0; }
+    .challenge-banner .live-badge { margin-left: 0.35rem; }
+
+    .live-now-card { margin-top: 0.9rem; padding: 0.85rem 0.9rem; border-radius: 16px; border: 1.5px solid rgba(239, 68, 68, 0.4); background: var(--surface, rgba(255,255,255,0.03)); }
+    .live-now-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.55rem; }
+    .live-now-title { font-family: var(--font-display); font-weight: 700; font-size: 1.02rem; color: var(--text); display: flex; align-items: center; gap: 0.4rem; }
+    .live-now-list { display: flex; flex-direction: column; gap: 0.5rem; }
+    .live-now-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.35rem 0.7rem; padding: 0.55rem 0.65rem; border-radius: 12px; background: var(--surface2); border: 1px solid var(--border); }
+    .live-now-players { display: flex; align-items: center; gap: 0.4rem; min-width: 0; font-weight: 700; color: var(--text); flex-wrap: wrap; row-gap: 0.25rem; }
+    .live-now-players .live-badge { flex-shrink: 0; }
+    .live-now-players .ln-vs { flex-shrink: 0; }
+    .live-now-players .ln-p { display: inline-flex; align-items: center; gap: 0.35rem; min-width: 0; max-width: 100%; }
+    .live-now-players .av { width: 28px; height: 28px; font-size: 0.78rem; flex-shrink: 0; }
+    .live-now-players .ln-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 11rem; }
+    .live-now-players .ln-vs { color: var(--text-muted); font-weight: 600; font-size: 0.82rem; }
+    .live-now-meta { grid-column: 1; display: flex; flex-wrap: wrap; gap: 0.3rem 0.8rem; font-size: 0.82rem; color: var(--text-muted); }
+    .live-now-meta .ln-timer { font-variant-numeric: tabular-nums; font-weight: 700; color: #FBBF24; }
+    .live-now-watch { grid-column: 2; grid-row: 1 / span 2; }
+
+    #spectator-screen { display: block; }
+    .spec-head { display: flex; align-items: center; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.7rem; }
+    .spec-back { flex-shrink: 0; }
+    .spec-title { font-family: var(--font-display); font-weight: 700; font-size: 1.1rem; color: var(--text); display: flex; align-items: center; gap: 0.45rem; }
+    .spec-status { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; padding: 0.55rem 0.8rem; border-radius: 12px; background: var(--surface2); border: 1px solid var(--border); margin-bottom: 0.7rem; font-size: 0.92rem; color: var(--text); }
+    .spec-status .spec-turn { font-weight: 700; }
+    .spec-status .spec-timer { font-variant-numeric: tabular-nums; font-weight: 800; color: #FBBF24; font-size: 1.05rem; }
+    .spec-players { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 0.5rem; margin-bottom: 0.7rem; }
+    .spec-player { display: flex; align-items: center; gap: 0.45rem; min-width: 0; padding: 0.45rem 0.55rem; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface2); }
+    .spec-player.spec-p2 { flex-direction: row-reverse; text-align: right; }
+    .spec-player .av { width: 34px; height: 34px; flex-shrink: 0; }
+    .spec-player .sp-name { font-weight: 700; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .spec-player.spec-on-turn { border-color: #F59E0B; box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.22); }
+    .spec-vs { color: var(--text-muted); font-weight: 700; font-size: 0.85rem; }
+    .spec-result { margin-bottom: 0.7rem; padding: 0.75rem 0.9rem; border-radius: 14px; border: 1.5px solid rgba(16, 185, 129, 0.5); background: rgba(16, 185, 129, 0.1); color: var(--text); text-align: center; }
+    .spec-result.hidden { display: none; }
+    .spec-result .sr-title { font-family: var(--font-display); font-weight: 800; font-size: 1.1rem; margin-bottom: 0.3rem; }
+    .spec-result .sr-words { display: flex; justify-content: center; flex-wrap: wrap; gap: 0.4rem 1.2rem; font-size: 0.92rem; }
+    .spec-result .sr-words b { letter-spacing: 0.1em; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; }
+    .spec-note { text-align: center; color: var(--text-muted); font-size: 0.8rem; margin: 0.6rem 0 0; }
+    .spec-lists { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 0.6rem; align-items: start; }
+    .spec-lists .card { margin: 0; min-width: 0; }
+    .spec-lists .card.history { max-height: none; overflow: visible; }
+    .spec-lists .spec-label { display: flex; align-items: center; gap: 0.35rem; margin-bottom: 0.45rem; font-weight: 700; color: var(--text); min-width: 0; }
+    .spec-lists .spec-label .sl-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+    .spec-lists .spec-label .sl-count { color: var(--text-muted); font-weight: 600; font-size: 0.8rem; white-space: nowrap; }
+    .spec-lists .history-col-head { display: flex; justify-content: space-between; }
+    .spec-empty { text-align: center; color: var(--text-muted); padding: 0.8rem 0; font-size: 0.86rem; }
+    .spec-empty.hidden { display: none; }
+    @supports (grid-template-rows: subgrid) {
+      .spec-lists { grid-template-rows: auto auto 1fr; row-gap: 0; }
+      .spec-lists .card.history { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: subgrid; grid-row: 1 / span 3; align-content: start; }
+    }
+    @media (max-width: 640px) {
+      .spec-lists { column-gap: 0.4rem; }
+      .spec-lists .card { padding: 0.6rem 0.4rem; }
+      .spec-lists .history-item { padding: 0.35rem 0.1rem; gap: 0.2rem; min-width: 0; }
+      .spec-lists .history-item.opponent-guess { padding-left: 0.2rem; }
+      .spec-lists .guess-word-tiles { gap: 0.18rem; }
+      .spec-lists .guess-tile { width: 25px; height: 28px; font-size: 0.86rem; border-radius: 7px; }
+      .spec-lists .history-item .score { font-size: 0.82rem; }
+      .spec-lists .history-col-head { font-size: 0.66rem; }
+      .spec-lists .spec-label { font-size: 0.86rem; }
+      .spec-player .av { width: 28px; height: 28px; }
+      .spec-player { padding: 0.35rem 0.4rem; font-size: 0.88rem; }
+      .live-now-players .ln-name { max-width: 7.5rem; }
+    }
   </style>
   <script>(function(){var r=document.documentElement;try{var raw=localStorage.getItem("4bokstaver_settings_v1");if(!raw)return;var s=JSON.parse(raw);if(!s||typeof s!=="object"||s.showSideTab!==true)return;r.setAttribute("data-side-tab","1");var q=s.sideTabSections;if(q&&typeof q==="object"){if(q.myGuesses===false)r.setAttribute("data-qd-hide-my","1");if(q.opponentGuesses===false)r.setAttribute("data-qd-hide-opp","1");if(q.alphabet===false)r.setAttribute("data-qd-hide-alpha","1");}}catch(e){}})();</script>
 </head>
@@ -5082,6 +5162,14 @@
           </div>
 
           <!-- Active Games (start screen) -->
+          <!-- Live just nu: publika Live-snabbmatcher som alla i appen kan titta på -->
+          <div class="live-now-card hidden" id="live-now-card" aria-live="polite">
+            <div class="live-now-head">
+              <div class="live-now-title"><span class="live-badge">LIVE</span> Live just nu</div>
+            </div>
+            <div class="live-now-list" id="live-now-list"></div>
+          </div>
+
           <div class="ag-card hidden" id="active-games-card">
             <div class="sb-head">
               <div class="sb-title"><span class="sb-title-ico"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg></span> Dina matcher</div>
@@ -5123,6 +5211,7 @@
           </button>
         </div>
       </div>
+      <label class="live-opt  hidden" id="live-online-wrap"><input type="checkbox" id="live-online"><span><strong>🔴 Live-match</strong> (alla i appen kan titta)<small>Bara för Snabbmatch. Åskådare ser gissningarna men inte de hemliga orden förrän matchen är slut.</small></span></label>
       <div class="btn-row" style="margin-bottom:1rem">
         <button class="btn-primary" id="btn-create-lobby">Skapa lobby</button>
       </div>
@@ -5134,7 +5223,7 @@
       </div>
       </div>
       <div id="lobby-info" class="hidden" style="margin-top:1rem; text-align:center">
-        <div style="margin-bottom:0.5rem"><span id="lobby-tc-badge" class="blitz-badge hidden">⚡ Snabbmatch · 10 min/drag</span></div>
+        <div style="margin-bottom:0.5rem"><span id="lobby-tc-badge" class="blitz-badge hidden">⚡ Snabbmatch · 10 min/drag</span> <span id="lobby-live-badge" class="live-badge hidden" title="Live-match: alla i appen kan titta">LIVE</span></div>
         <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:0.5rem">Dela denna kod eller länk med din vän:</p>
         <div id="room-code-display" style="font-size:2rem; font-weight:700; letter-spacing:0.25em; color:#93c5fd"></div>
         <div class="btn-row" style="margin-top:0.75rem; justify-content:center; flex-wrap:wrap; gap:0.5rem">
@@ -5211,6 +5300,7 @@
     <div id="game-screen" class="hidden">
       <div class="turn-bar st-info" id="turn-bar">
         <div class="status info" id="game-status">Börja gissa!</div>
+        <span class="live-badge hidden" id="game-live-badge" title="Live-match: alla i appen kan titta på matchen">LIVE</span>
         <span class="turn-timer hidden" id="turn-timer" title="Den som inte gissar inom 48 timmar ger automatiskt upp matchen"></span>
         <div class="guess-count" id="guess-count">Gissningar: 0</div>
       </div>
@@ -5421,6 +5511,36 @@
       <p class="game-bottom-hint hidden" id="game-bottom-hint" aria-live="polite"></p>
     </div>
 
+    <!-- Live spectator view (read-only) -->
+    <div id="spectator-screen" class="hidden" aria-live="polite">
+      <div class="spec-head">
+        <button type="button" class="btn-secondary spec-back" id="btn-spec-back">← Tillbaka</button>
+        <div class="spec-title"><span class="live-badge" id="spec-live-badge">LIVE</span> · Snabbmatch</div>
+      </div>
+      <div class="spec-players">
+        <div class="spec-player" id="spec-p1"><span class="av" id="spec-p1-av" aria-hidden="true"></span><span class="sp-name" id="spec-p1-name">Spelare 1</span></div>
+        <span class="spec-vs">vs</span>
+        <div class="spec-player spec-p2" id="spec-p2"><span class="av" id="spec-p2-av" aria-hidden="true"></span><span class="sp-name" id="spec-p2-name">Spelare 2</span></div>
+      </div>
+      <div class="spec-status" id="spec-status"><span class="spec-turn" id="spec-turn">Laddar matchen…</span><span class="spec-timer" id="spec-timer"></span></div>
+      <div class="spec-result hidden" id="spec-result"></div>
+      <div class="spec-lists" id="spec-lists">
+        <div class="card history" id="spec-list-1">
+          <div class="spec-label"><span class="sl-name" id="spec-l1-name">Spelare 1</span><span class="sl-count" id="spec-l1-count"></span></div>
+          <div class="history-col-head"><span>Gissning</span><span>Rätt · Plats</span></div>
+          <div id="spec-l1-rows"></div>
+          <p class="spec-empty" id="spec-l1-empty">Inga gissningar än</p>
+        </div>
+        <div class="card history" id="spec-list-2">
+          <div class="spec-label"><span class="sl-name" id="spec-l2-name">Spelare 2</span><span class="sl-count" id="spec-l2-count"></span></div>
+          <div class="history-col-head"><span>Gissning</span><span>Rätt · Plats</span></div>
+          <div id="spec-l2-rows"></div>
+          <p class="spec-empty" id="spec-l2-empty">Inga gissningar än</p>
+        </div>
+      </div>
+      <p class="spec-note" id="spec-note">👀 Du tittar live. De hemliga orden visas när matchen är slut.</p>
+    </div>
+
     <!-- Help -->
     <div class="help-section">
       <button class="help-toggle" id="help-toggle">Så här spelar du ▾</button>
@@ -5544,6 +5664,7 @@
           <button type="button" class="tc-opt" data-tc="blitz10" role="radio" aria-checked="false"><strong>⚡ Snabbmatch (10 min)</strong></button>
         </div>
       </div>
+      <label class="live-opt  hidden" id="live-friends-wrap"><input type="checkbox" id="live-friends"><span><strong>🔴 Live-match</strong> (alla i appen kan titta)<small>Bara för Snabbmatch. Åskådare ser gissningarna men inte de hemliga orden förrän matchen är slut.</small></span></label>
       <div class="prof-sec-title">Dina vänner</div>
       <div class="fr-list" id="friends-list"></div>
     </div>
@@ -5592,6 +5713,7 @@
             </span>
           </button>
         </div>
+        <label class="live-opt live-opt-mm" id="live-mm-wrap"><input type="checkbox" id="live-mm"><span><strong>🔴 Live-match</strong> (alla i appen kan titta)<small>Bara för Snabbmatch. Åskådare ser gissningarna men inte de hemliga orden förrän matchen är slut.</small></span></label>
         <button type="button" class="btn-secondary" id="btn-mm-choose-cancel">Avbryt</button>
       </div>
       <div id="mm-wait-view" class="hidden">
@@ -5849,6 +5971,7 @@
       <div class="prof-actions" id="prof-actions">
         <button type="button" class="btn-challenge" id="btn-prof-challenge">⚔️ Utmana</button>
         <button type="button" class="btn-challenge-blitz" id="btn-prof-challenge-blitz">⚡ Snabbmatch (10 min)</button>
+        <label class="live-opt " id="live-prof-wrap"><input type="checkbox" id="live-prof"><span><strong>🔴 Live-match</strong> (alla i appen kan titta)<small>Bara för Snabbmatch. Åskådare ser gissningarna men inte de hemliga orden förrän matchen är slut.</small></span></label>
         <button type="button" class="btn-secondary btn-prof-friend hidden" id="btn-prof-friend">+ Vän</button>
       </div>
       <div class="prof-stats" id="prof-stats"></div>
@@ -7578,6 +7701,7 @@
         const btn = e.target.closest("[data-tc]");
         if (!btn) return;
         selectedOnlineTimeControl = btn.getAttribute("data-tc") === "blitz10" ? "blitz10" : "normal";
+        if (typeof window.__liveSyncToggles === "function") window.__liveSyncToggles();
         onlineTcToggle.querySelectorAll("[data-tc]").forEach((b) => {
           const active = b === btn;
           b.classList.toggle("active", active);
@@ -7585,7 +7709,7 @@
         });
       });
     }
-    document.getElementById("btn-create-lobby").addEventListener("click", () => startOnlineAsHost({ timeControl: selectedOnlineTimeControl }));
+    document.getElementById("btn-create-lobby").addEventListener("click", () => startOnlineAsHost({ timeControl: selectedOnlineTimeControl, isLive: selectedOnlineTimeControl === "blitz10" && !!(document.getElementById("live-online") || {}).checked }));
     document.getElementById("btn-copy-code").addEventListener("click", () => {
       if (currentRoomCode) copyText(currentRoomCode, "Koden är kopierad!");
     });
@@ -8774,7 +8898,7 @@
             closeProfileModal();
             sbOverlay.classList.add("hidden");
             if (typeof showOnlineScreen === "function") showOnlineScreen();
-            if (typeof startOnlineAsHost === "function") startOnlineAsHost({ challengeTarget: target, timeControl: "blitz10" });
+            if (typeof startOnlineAsHost === "function") startOnlineAsHost({ challengeTarget: target, timeControl: "blitz10", isLive: !!(document.getElementById("live-prof") || {}).checked });
           };
           if (!playerName) {
             closeProfileModal();
@@ -8828,6 +8952,16 @@
         chTitle.appendChild(makeAvatar({ slug: ch.fromSlug, name: ch.fromName }, "av-sm ch-av"));
         chTitle.appendChild(document.createTextNode(" " + ch.fromName + " utmanar dig!"));
         chSub.textContent = (ch.timeControl === "blitz10" ? "⚡ Snabbmatch (10 min) · " : "") + "Rumskod: " + ch.roomCode;
+        const oldLive = chSub.querySelector(".live-badge");
+        if (oldLive) oldLive.remove();
+        if (ch.isLive === true && ch.timeControl === "blitz10") {
+          const lb = document.createElement("span");
+          lb.className = "live-badge";
+          lb.textContent = "LIVE";
+          lb.title = "Live-match: alla i appen kan titta";
+          chSub.appendChild(document.createTextNode(" · "));
+          chSub.appendChild(lb);
+        }
         chBanner.classList.remove("hidden");
         if (typeof window.__turnNotifSetChallenges === "function") window.__turnNotifSetChallenges(1);
         if (isNew && !notifiedChallengeIds.has(ch.id)) {
@@ -9424,6 +9558,7 @@
           const btn = e.target.closest("[data-tc]");
           if (!btn) return;
           selectedFriendsTimeControl = btn.getAttribute("data-tc") === "blitz10" ? "blitz10" : "normal";
+          if (typeof window.__liveSyncToggles === "function") window.__liveSyncToggles();
           friendsTcToggle.querySelectorAll("[data-tc]").forEach((b) => {
             const active = b === btn;
             b.classList.toggle("active", active);
@@ -9432,14 +9567,15 @@
         });
       }
       window.__challengePlayer = (t, tc) => launchChallenge(t, tc);
-      function launchChallenge(target, timeControl) {
+      function launchChallenge(target, timeControl, isLive) {
         const tc = timeControl === "blitz10" ? "blitz10" : "normal";
+        const live = tc === "blitz10" && isLive === true;
         const go = () => {
           closeProfileModal();
           sbOverlay.classList.add("hidden");
           document.getElementById("friends-overlay").classList.add("hidden");
           if (typeof showOnlineScreen === "function") showOnlineScreen();
-          if (typeof startOnlineAsHost === "function") startOnlineAsHost({ challengeTarget: target, timeControl: tc });
+          if (typeof startOnlineAsHost === "function") startOnlineAsHost({ challengeTarget: target, timeControl: tc, isLive: live });
         };
         requireLogin(go);
       }
@@ -9489,7 +9625,7 @@
         friends.forEach((f) => {
           if (f.avatar !== undefined) rememberAvatar(f.slug, f.avatar);
           const ch = document.createElement("button"); ch.type = "button"; ch.className = "btn-primary fr-challenge"; ch.textContent = "⚔️ Utmana";
-          ch.addEventListener("click", () => launchChallenge({ slug: f.slug, name: f.name }, selectedFriendsTimeControl));
+          ch.addEventListener("click", () => launchChallenge({ slug: f.slug, name: f.name }, selectedFriendsTimeControl, selectedFriendsTimeControl === "blitz10" && !!(document.getElementById("live-friends") || {}).checked));
           const rm = document.createElement("button"); rm.type = "button"; rm.className = "ag-arch-btn fr-remove"; rm.textContent = "×";
           rm.title = "Ta bort " + f.name + " som vän"; rm.setAttribute("aria-label", rm.title);
           rm.addEventListener("click", () => removeFriend(f.slug, f.name));
@@ -9620,6 +9756,7 @@
       const mmSub = document.getElementById("mm-sub");
       let mmTimer = null;
       let mmActiveMode = "normal";
+      let mmActiveLive = false;
       function mmToast(t) {
         const el = document.getElementById("mm-toast");
         el.textContent = t; el.classList.remove("hidden");
@@ -9635,9 +9772,9 @@
       function mmShowWait(tc) {
         mmActiveMode = tc === "blitz10" ? "blitz10" : "normal";
         const isBlitz = mmActiveMode === "blitz10";
-        if (mmWaitTitle) mmWaitTitle.textContent = isBlitz ? "⚡ Snabbmatch (10 min)" : "🎲 Vanlig match";
+        if (mmWaitTitle) mmWaitTitle.textContent = isBlitz ? (mmActiveLive ? "🔴 LIVE · ⚡ Snabbmatch (10 min)" : "⚡ Snabbmatch (10 min)") : "🎲 Vanlig match";
         if (mmText) mmText.textContent = isBlitz
-          ? "Letar efter en motståndare som också valt Snabbmatch (10 min)…"
+          ? (mmActiveLive ? "Letar efter en motståndare som också valt Live-snabbmatch… (alla i appen kan titta)" : "Letar efter en motståndare som också valt Snabbmatch (10 min)…")
           : "Letar efter en motståndare som också valt Vanlig match…";
         mmChooseView.classList.add("hidden");
         mmWaitView.classList.remove("hidden");
@@ -9665,7 +9802,10 @@
         if (btnN) btnN.disabled = true;
         if (btnB) btnB.disabled = true;
         try {
-          const d = await apiJSON("/api/matchmaking", { action: "join", timeControl: tc });
+          const liveBox = document.getElementById("live-mm");
+          const wantLive = tc === "blitz10" && !!(liveBox && liveBox.checked);
+          mmActiveLive = wantLive;
+          const d = await apiJSON("/api/matchmaking", { action: "join", timeControl: tc, isLive: wantLive });
           if (d.status === "matched") mmMatched(d);
           else {
             mmSub.textContent = "Du står först i kön – vi parar ihop er direkt när någon dyker upp.";
@@ -11009,6 +11149,8 @@
         activeServerRoom = g.roomCode;
         activeServerState = g;
         setTurnBarTimer(g);
+        const glb = document.getElementById("game-live-badge");
+        if (glb) glb.classList.toggle("hidden", !(g.isLive === true && g.timeControl === "blitz10"));
         mode = "online";
         currentRoomCode = g.roomCode;
         currentMatchId = g.matchId;
@@ -11313,6 +11455,7 @@
         const mid = "m-" + code + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
         const target = (opts && opts.challengeTarget) || null;
         const timeControl = (opts && opts.timeControl === "blitz10") ? "blitz10" : "normal";
+        const isLive = timeControl === "blitz10" && !!(opts && opts.isLive === true);
         pendingChallengeTarget = target;
         currentRoomCode = code;
         currentMatchId = mid;
@@ -11333,6 +11476,7 @@
               invitedSlug: target ? target.slug : null,
               invitedName: target ? target.name : null,
               timeControl: timeControl,
+              isLive: isLive,
             }),
           });
           const data = await res.json();
@@ -11347,6 +11491,8 @@
           document.getElementById("room-code-display").textContent = code;
           const lobbyTcBadge = document.getElementById("lobby-tc-badge");
           if (lobbyTcBadge) lobbyTcBadge.classList.toggle("hidden", timeControl !== "blitz10");
+          const lobbyLiveBadge = document.getElementById("lobby-live-badge");
+          if (lobbyLiveBadge) lobbyLiveBadge.classList.toggle("hidden", !isLive);
           document.getElementById("lobby-info").classList.remove("hidden");
           setOnlineActionsVisible(false);
           const copyBtn = document.getElementById("btn-copy-link");
@@ -12036,5 +12182,339 @@
       applySettingsToDOM(settings);
     })();
   </script>
+  <script>
+    // ===== Live-läge för Snabbmatch: "Live just nu" på startsidan + åskådarvy (read-only) =====
+    (function () {
+      const LIST_POLL_MS = 10000;
+      const SPEC_POLL_MS = 3000;
+      const $ = (id) => document.getElementById(id);
+      const modeScreen = $("mode-screen");
+      const card = $("live-now-card");
+      const list = $("live-now-list");
+      const spec = $("spectator-screen");
+      if (!modeScreen || !card || !list || !spec) return;
+
+      // --- Live toggles are only shown when Snabbmatch is selected ---
+      function tcOf(toggleId) {
+        const t = $(toggleId);
+        const a = t && t.querySelector(".tc-opt.active");
+        return a && a.getAttribute("data-tc") === "blitz10" ? "blitz10" : "normal";
+      }
+      window.__liveSyncToggles = function () {
+        const pairs = [["online-tc-toggle", "live-online-wrap", "live-online"], ["friends-tc-toggle", "live-friends-wrap", "live-friends"]];
+        for (const [tg, wrapId, boxId] of pairs) {
+          const wrap = $(wrapId);
+          if (!wrap) continue;
+          const blitz = tcOf(tg) === "blitz10";
+          wrap.classList.toggle("hidden", !blitz);
+          if (!blitz && $(boxId)) $(boxId).checked = false;
+        }
+      };
+      window.__liveSyncToggles();
+      // Safety net: also react to clicks on the match type toggles directly.
+      document.addEventListener("click", (e) => {
+        if (e.target && e.target.closest && e.target.closest("#online-tc-toggle [data-tc], #friends-tc-toggle [data-tc]")) {
+          setTimeout(window.__liveSyncToggles, 0);
+        }
+      });
+
+      let clockSkew = 0; // serverTime - clientTime
+      function mmss(deadlineMs) {
+        if (!Number.isFinite(deadlineMs)) return "";
+        const left = Math.max(0, Math.ceil((deadlineMs - (Date.now() + clockSkew)) / 1000));
+        return String(Math.floor(left / 60)).padStart(2, "0") + ":" + String(left % 60).padStart(2, "0");
+      }
+      function noteServerTime(iso) {
+        const t = Date.parse(iso || "");
+        if (isFinite(t)) clockSkew = t - Date.now();
+      }
+      function deadlineOf(m) {
+        if (Number.isFinite(m.turnDeadline)) return m.turnDeadline;
+        const t = Date.parse(m.turnDeadlineAt || "");
+        return isFinite(t) ? t : NaN;
+      }
+      function avatar(el, who) {
+        if (!el) return;
+        if (typeof window.avatarFill === "function") window.avatarFill(el, who);
+        else { el.classList.add("av"); el.textContent = (Array.from(String(who.name || "?"))[0] || "?").toUpperCase(); }
+      }
+      function guessesWord(n) { return n === 1 ? "gissning" : "gissningar"; }
+
+      // --- "Live just nu" on the start screen ---
+      let listTimer = null;
+      let listBusy = false;
+      let lastMatches = [];
+      function onStartScreen() {
+        return !modeScreen.classList.contains("hidden") && spec.classList.contains("hidden") && !document.hidden;
+      }
+      function renderList(matches) {
+        lastMatches = matches;
+        list.textContent = "";
+        for (const m of matches) {
+          const item = document.createElement("div");
+          item.className = "live-now-item";
+          item.setAttribute("data-room", m.roomCode);
+          const players = document.createElement("div");
+          players.className = "live-now-players";
+          const badge = document.createElement("span");
+          badge.className = "live-badge";
+          badge.textContent = "LIVE";
+          const a1 = document.createElement("span"); a1.className = "av";
+          avatar(a1, { slug: m.player1Slug, name: m.player1, avatar: m.player1Avatar });
+          const n1 = document.createElement("span"); n1.className = "ln-name"; n1.textContent = m.player1 || "Spelare 1";
+          const vs = document.createElement("span"); vs.className = "ln-vs"; vs.textContent = "vs";
+          const a2 = document.createElement("span"); a2.className = "av";
+          avatar(a2, { slug: m.player2Slug, name: m.player2, avatar: m.player2Avatar });
+          const n2 = document.createElement("span"); n2.className = "ln-name"; n2.textContent = m.player2 || "Spelare 2";
+          const g1 = document.createElement("span"); g1.className = "ln-p"; g1.append(a1, n1, vs);
+          const g2 = document.createElement("span"); g2.className = "ln-p"; g2.append(a2, n2);
+          players.append(badge, g1, g2);
+          const meta = document.createElement("div");
+          meta.className = "live-now-meta";
+          const total = (m.guessesCount1 || 0) + (m.guessesCount2 || 0);
+          const gc = document.createElement("span");
+          gc.textContent = (m.guessesCount1 || 0) + " – " + (m.guessesCount2 || 0) + " " + guessesWord(total);
+          const tm = document.createElement("span");
+          tm.className = "ln-timer";
+          tm.setAttribute("data-live-deadline", String(deadlineOf(m)));
+          const turnName = m.turn === "guest" ? m.player2 : m.player1;
+          tm.textContent = "⏱ " + mmss(deadlineOf(m));
+          tm.title = (turnName || "Spelaren") + " ska gissa";
+          meta.append(gc, tm);
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "btn-primary live-now-watch";
+          btn.textContent = "Titta live";
+          btn.addEventListener("click", () => openSpectator(m.roomCode));
+          item.append(players, meta, btn);
+          list.appendChild(item);
+        }
+        card.classList.toggle("hidden", matches.length === 0);
+      }
+      async function pollList() {
+        if (listBusy || !onStartScreen()) return;
+        listBusy = true;
+        try {
+          const res = await fetch("/api/games?action=list_live", { cache: "no-store", credentials: "same-origin" });
+          const d = await res.json().catch(() => null);
+          if (res.ok && d && d.ok && Array.isArray(d.matches)) {
+            noteServerTime(d.serverTime);
+            renderList(d.matches);
+          }
+        } catch (e) { /* offline: keep last list */ }
+        listBusy = false;
+      }
+      function startListPolling() {
+        if (listTimer) return;
+        pollList();
+        listTimer = setInterval(pollList, LIST_POLL_MS);
+      }
+      function stopListPolling() {
+        if (listTimer) { clearInterval(listTimer); listTimer = null; }
+      }
+      function syncListPolling() {
+        if (onStartScreen()) startListPolling(); else stopListPolling();
+      }
+      new MutationObserver(syncListPolling).observe(modeScreen, { attributes: true, attributeFilter: ["class"] });
+      new MutationObserver(syncListPolling).observe(spec, { attributes: true, attributeFilter: ["class"] });
+      document.addEventListener("visibilitychange", syncListPolling);
+
+      // --- Spectator view ---
+      let specRoom = null;
+      let specTimer = null;
+      let specBusy = false;
+      let specSeq = 0;
+      let specMatch = null;
+      const hiddenWhileSpectating = [];
+      function containerChildren() {
+        const c = spec.parentElement;
+        return c ? Array.from(c.children) : [];
+      }
+      function renderRows(n, p, opponentSide) {
+        const rows = $("spec-l" + n + "-rows");
+        const empty = $("spec-l" + n + "-empty");
+        const guesses = (p && Array.isArray(p.guesses)) ? p.guesses : [];
+        const sig = JSON.stringify(guesses.map((g) => [g.word, g.right, g.rightPlace]));
+        if (rows.getAttribute("data-sig") === sig) return;
+        rows.setAttribute("data-sig", sig);
+        rows.textContent = "";
+        // Newest first, like the players' own guess lists.
+        for (let i = guesses.length - 1; i >= 0; i--) {
+          const g = guesses[i];
+          const perfect = g.right === 4 && g.rightPlace === 4;
+          const item = document.createElement("div");
+          item.className = "history-item" + (opponentSide ? " opponent-guess" : "") + (perfect ? " is-perfect" : "");
+          const w = document.createElement("span");
+          w.className = "guess-word guess-word-tiles";
+          for (const ch of Array.from(String(g.word || "").toUpperCase())) {
+            const t = document.createElement("span");
+            t.className = "guess-tile";
+            t.textContent = ch;
+            w.appendChild(t);
+          }
+          const sc = document.createElement("span");
+          sc.className = "score" + (perfect ? " perfect" : ((g.right >= 3) ? " good" : ""));
+          sc.textContent = g.right + "-" + g.rightPlace;
+          item.append(w, sc);
+          rows.appendChild(item);
+        }
+        empty.classList.toggle("hidden", guesses.length > 0);
+        const cnt = $("spec-l" + n + "-count");
+        cnt.textContent = guesses.length ? ("(" + guesses.length + ")") : "";
+      }
+      function resultText(m) {
+        const p1 = (m.player1 && m.player1.name) || "Spelare 1";
+        const p2 = (m.player2 && m.player2.name) || "Spelare 2";
+        const r = m.result || {};
+        const winName = r.winner === "player1" ? p1 : (r.winner === "player2" ? p2 : null);
+        const loseName = r.winner === "player1" ? p2 : p1;
+        let title;
+        if (winName && (r.reason === "forfeit" || r.reason === "solved_then_gave_up")) title = "🏳 " + loseName + " gav upp – " + winName + " vann!";
+        else if (winName && (r.reason === "timeout_10m" || r.reason === "timeout_48h")) title = "⏱ " + loseName + " hann inte gissa i tid – " + winName + " vann!";
+        else if (winName) title = "🏆 " + winName + " vann!";
+        else title = "🤝 Oavgjort!";
+        return title;
+      }
+      function renderSpectator(m) {
+        specMatch = m;
+        const p1 = m.player1 || {}, p2 = m.player2 || {};
+        const finished = m.status === "finished";
+        $("spec-p1-name").textContent = p1.name || "Spelare 1";
+        $("spec-p2-name").textContent = p2.name || "Spelare 2";
+        avatar($("spec-p1-av"), { slug: p1.slug, name: p1.name, avatar: p1.avatar });
+        avatar($("spec-p2-av"), { slug: p2.slug, name: p2.name, avatar: p2.avatar });
+        $("spec-l1-name").textContent = p1.name || "Spelare 1";
+        $("spec-l2-name").textContent = p2.name || "Spelare 2";
+        renderRows(1, p1, false);
+        renderRows(2, p2, true);
+        const turnRole = m.turn === "guest" ? "guest" : "host";
+        const turnName = turnRole === "guest" ? p2.name : p1.name;
+        $("spec-p1").classList.toggle("spec-on-turn", !finished && turnRole === "host");
+        $("spec-p2").classList.toggle("spec-on-turn", !finished && turnRole === "guest");
+        const turnEl = $("spec-turn");
+        const timerEl = $("spec-timer");
+        const badge = $("spec-live-badge");
+        const res = $("spec-result");
+        const note = $("spec-note");
+        if (finished) {
+          turnEl.textContent = "Matchen är slut";
+          timerEl.textContent = "";
+          timerEl.removeAttribute("data-live-deadline");
+          badge.classList.add("live-done");
+          res.textContent = "";
+          const t = document.createElement("div");
+          t.className = "sr-title";
+          t.textContent = resultText(m);
+          const w = document.createElement("div");
+          w.className = "sr-words";
+          for (const p of [p1, p2]) {
+            const s = document.createElement("span");
+            s.appendChild(document.createTextNode((p.name || "Spelare") + "s hemliga ord: "));
+            const b = document.createElement("b");
+            b.textContent = p.secretWord || "–";
+            s.appendChild(b);
+            w.appendChild(s);
+          }
+          res.append(t, w);
+          res.classList.remove("hidden");
+          note.textContent = "Matchen är slut. Tack för att du tittade!";
+          stopSpecPolling();
+        } else {
+          badge.classList.remove("live-done");
+          res.classList.add("hidden");
+          note.textContent = "👀 Du tittar live. De hemliga orden visas när matchen är slut.";
+          if (m.status === "playing") {
+            turnEl.textContent = (turnName || "Spelaren") + " ska gissa";
+            const dl = deadlineOf(m);
+            timerEl.setAttribute("data-live-deadline", String(dl));
+            timerEl.textContent = "⏱ " + mmss(dl);
+          } else {
+            turnEl.textContent = "Väntar på att matchen ska börja…";
+            timerEl.textContent = "";
+            timerEl.removeAttribute("data-live-deadline");
+          }
+        }
+      }
+      async function pollSpectator() {
+        if (specBusy || !specRoom || spec.classList.contains("hidden")) return;
+        specBusy = true;
+        const seq = specSeq;
+        try {
+          const res = await fetch("/api/games?spectate=" + encodeURIComponent(specRoom), { cache: "no-store", credentials: "same-origin" });
+          const d = await res.json().catch(() => null);
+          if (seq !== specSeq) return;
+          if (res.ok && d && d.ok && d.match) {
+            noteServerTime(d.serverTime);
+            renderSpectator(d.match);
+          } else if (res.status === 404) {
+            $("spec-turn").textContent = "Den här live-matchen finns inte längre.";
+            $("spec-timer").textContent = "";
+            stopSpecPolling();
+          }
+        } catch (e) { /* retry on next tick */ }
+        specBusy = false;
+      }
+      function startSpecPolling() {
+        if (specTimer) return;
+        specTimer = setInterval(pollSpectator, SPEC_POLL_MS);
+      }
+      function stopSpecPolling() {
+        if (specTimer) { clearInterval(specTimer); specTimer = null; }
+      }
+      function openSpectator(room) {
+        specSeq++;
+        specRoom = room;
+        specMatch = null;
+        hiddenWhileSpectating.length = 0;
+        for (const el of containerChildren()) {
+          if (el === spec || el.classList.contains("hidden")) continue;
+          if (el.tagName === "SCRIPT" || el.tagName === "STYLE") continue;
+          el.classList.add("hidden");
+          hiddenWhileSpectating.push(el);
+        }
+        spec.classList.remove("hidden");
+        $("spec-turn").textContent = "Laddar matchen…";
+        $("spec-timer").textContent = "";
+        $("spec-result").classList.add("hidden");
+        $("spec-live-badge").classList.remove("live-done");
+        for (const n of [1, 2]) { $("spec-l" + n + "-rows").removeAttribute("data-sig"); }
+        stopListPolling();
+        pollSpectator();
+        startSpecPolling();
+        try { window.scrollTo({ top: 0, behavior: "auto" }); } catch (e) { window.scrollTo(0, 0); }
+      }
+      function closeSpectator() {
+        specSeq++;
+        stopSpecPolling();
+        specRoom = null;
+        spec.classList.add("hidden");
+        for (const el of hiddenWhileSpectating) el.classList.remove("hidden");
+        hiddenWhileSpectating.length = 0;
+        syncListPolling();
+      }
+      $("btn-spec-back").addEventListener("click", closeSpectator);
+      // If the app navigates somewhere else (e.g. 4BOK logo -> start), leave the spectator view cleanly.
+      document.addEventListener("click", (e) => {
+        if (spec.classList.contains("hidden")) return;
+        const t = e.target && e.target.closest && e.target.closest("#btn-brand-home, .brand-home-btn, #btn-games-top, #btn-scoreboard-top, #btn-friends-top");
+        if (t) closeSpectator();
+      }, true);
+      window.__liveSpectator = { open: openSpectator, close: closeSpectator, isOpen: () => !spec.classList.contains("hidden"), polling: () => !!specTimer, listPolling: () => !!listTimer };
+
+      // Tick countdowns every second
+      setInterval(() => {
+        document.querySelectorAll("[data-live-deadline]").forEach((el) => {
+          const dl = Number(el.getAttribute("data-live-deadline"));
+          if (!Number.isFinite(dl)) return;
+          el.textContent = "⏱ " + mmss(dl);
+        });
+      }, 1000);
+
+      syncListPolling();
+      // The start screen may be shown after login checks; poll once shortly after load too.
+      setTimeout(syncListPolling, 1500);
+    })();
+  </script>
+
 </body>
 </html>
