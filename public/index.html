@@ -3210,6 +3210,7 @@
         align-items: start;
       }
       .container.in-game #game-screen > .turn-bar,
+      .container.in-game #game-screen > #live-req-banner,
       .container.in-game #game-screen > .game-bottom-actions {
         grid-column: 1 / -1;
       }
@@ -4479,7 +4480,8 @@
       html[data-layout="compact"] .container.in-game #game-screen { display: grid !important; }
       html[data-layout="compact"] .container.in-game #game-screen > .turn-bar { grid-row: 1; grid-column: 1 / -1; }
       html[data-layout="compact"] .container.in-game #game-screen > #live-status { grid-row: 2; grid-column: 1 / -1; }
-      html[data-layout="compact"] .container.in-game #game-screen > .game-bottom-actions { grid-row: 4; grid-column: 1 / -1; }
+      html[data-layout="compact"] .container.in-game #game-screen > #live-req-banner { grid-row: 3; grid-column: 1 / -1; }
+      html[data-layout="compact"] .container.in-game #game-screen > .game-bottom-actions { grid-row: 5; grid-column: 1 / -1; }
       html[data-layout="compact"] .container.in-game #game-screen > #game-status, html[data-layout="compact"] .container.in-game #game-screen > #guess-count { grid-column: 1 / -1; }
       html[data-layout="compact"] .container.in-game .game-col-right { display: flex; flex-direction: column; gap: 0.4rem; }
       html[data-layout="compact"] .container.in-game .game-col-right > .card { margin-bottom: 0 !important; }
@@ -5029,6 +5031,122 @@
     .live-badge.hidden, .live-now-card.hidden, #spectator-screen.hidden { display: none; }
     .turn-bar .live-badge { flex-shrink: 0; }
     .challenge-banner .live-badge { margin-left: 0.35rem; }
+
+    /* Mid-match mutual "Gå live" opt-in */
+    .btn-go-live {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.32rem;
+      padding: 0.18rem 0.6rem;
+      border-radius: 999px;
+      background: rgba(239, 68, 68, 0.1);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      color: #DC2626;
+      font-family: inherit;
+      font-size: 0.76rem;
+      font-weight: 700;
+      line-height: 1.25;
+      white-space: nowrap;
+      cursor: pointer;
+      flex-shrink: 0;
+      min-height: 28px;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
+    }
+    .btn-go-live::before {
+      content: "";
+      width: 0.46rem;
+      height: 0.46rem;
+      border-radius: 50%;
+      background: #EF4444;
+      flex-shrink: 0;
+    }
+    .btn-go-live:hover:not(:disabled) { background: rgba(239, 68, 68, 0.18); border-color: rgba(239, 68, 68, 0.72); }
+    .btn-go-live:active:not(:disabled) { transform: scale(0.97); }
+    .btn-go-live:disabled { opacity: 0.6; cursor: default; }
+    .btn-go-live.hidden { display: none; }
+    [data-theme="dark"] .btn-go-live { color: #FCA5A5; background: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.5); }
+    [data-theme="dark"] .btn-go-live:hover:not(:disabled) { background: rgba(239, 68, 68, 0.25); }
+
+    .live-req-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem 0.75rem;
+      padding: 0.6rem 0.85rem;
+      margin: 0 0 0.7rem;
+      border-radius: 14px;
+      border: 1.5px solid rgba(239, 68, 68, 0.45);
+      background: rgba(239, 68, 68, 0.08);
+      color: var(--text);
+      font-size: 0.88rem;
+      line-height: 1.35;
+    }
+    .live-req-banner.hidden { display: none; }
+    [data-theme="dark"] .live-req-banner { background: rgba(239, 68, 68, 0.13); border-color: rgba(239, 68, 68, 0.5); }
+    .live-req-banner.live-req-sent {
+      border-color: var(--border);
+      background: var(--surface2);
+      padding: 0.45rem 0.75rem;
+      font-size: 0.84rem;
+    }
+    .live-req-banner.live-req-declined {
+      border-color: var(--border);
+      background: var(--surface2);
+      padding: 0.42rem 0.75rem;
+      font-size: 0.83rem;
+      color: var(--text-muted);
+    }
+    .live-req-text {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex: 1 1 12rem;
+      min-width: 0;
+    }
+    .live-req-dot {
+      width: 0.55rem;
+      height: 0.55rem;
+      border-radius: 50%;
+      background: #EF4444;
+      flex-shrink: 0;
+      animation: livePulse 1.6s ease-out infinite;
+    }
+    @media (prefers-reduced-motion: reduce) { .live-req-dot { animation: none; } }
+    .live-req-actions {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      flex-shrink: 0;
+    }
+    .live-req-actions button {
+      margin: 0;
+      padding: 0.38rem 0.78rem;
+      min-height: 36px;
+      font-size: 0.84rem;
+      border-radius: 10px;
+      white-space: nowrap;
+    }
+    .live-req-accept {
+      background: #DC2626 !important;
+      color: #FFFFFF !important;
+      border: 1px solid #B91C1C !important;
+      font-weight: 700;
+    }
+    .live-req-accept:hover:not(:disabled) { background: #B91C1C !important; }
+    .live-req-dismiss {
+      background: transparent !important;
+      border: 1px solid var(--border) !important;
+      color: var(--text-muted) !important;
+      padding: 0.2rem 0.55rem !important;
+      min-height: 28px !important;
+      font-size: 0.8rem !important;
+    }
+    .live-now-tc { font-weight: 600; color: var(--text-muted); }
+    @media (max-width: 520px) {
+      .live-req-banner.live-req-incoming .live-req-actions { width: 100%; }
+      .live-req-banner.live-req-incoming .live-req-actions button { flex: 1 1 0; }
+    }
 
     .live-now-card { margin-top: 0.9rem; padding: 0.85rem 0.9rem; border-radius: 16px; border: 1.5px solid rgba(239, 68, 68, 0.4); background: var(--surface, rgba(255,255,255,0.03)); }
     .live-now-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.55rem; }
@@ -5630,10 +5748,12 @@
       <div class="turn-bar st-info" id="turn-bar">
         <div class="status info" id="game-status">Börja gissa!</div>
         <span class="live-badge hidden" id="game-live-badge" title="Live-match: alla i appen kan titta på matchen">LIVE</span>
+        <button type="button" class="btn-go-live hidden" id="btn-go-live" title="Föreslå för motståndaren att göra matchen Live">Gå live</button>
         <span class="turn-timer hidden" id="turn-timer" title="Den som inte gissar inom 48 timmar ger automatiskt upp matchen"></span>
         <div class="guess-count" id="guess-count">Gissningar: 0</div>
       </div>
       <div id="live-status"></div>
+      <div class="live-req-banner hidden" id="live-req-banner" role="status" aria-live="polite"></div>
 
       <div class="game-col-left">
       <div class="card">
@@ -5845,7 +5965,7 @@
     <div id="spectator-screen" class="hidden" aria-live="polite">
       <div class="spec-head">
         <button type="button" class="btn-secondary spec-back" id="btn-spec-back">← Tillbaka</button>
-        <div class="spec-title"><span class="live-badge" id="spec-live-badge">LIVE</span> · Snabbmatch</div>
+        <div class="spec-title"><span class="live-badge" id="spec-live-badge">LIVE</span> · <span id="spec-tc-label">Snabbmatch</span></div>
       </div>
       <div class="spec-players">
         <div class="spec-player" id="spec-p1"><span class="av" id="spec-p1-av" aria-hidden="true"></span><span class="sp-name" id="spec-p1-name">Spelare 1</span></div>
@@ -8294,6 +8414,7 @@
       setupScreen.classList.add("hidden");
       gameScreen.classList.remove("hidden");
       resetHistory();
+      if (typeof window.__mgHideLiveControls === "function") window.__mgHideLiveControls();
       gameStatus.className = "status info";
       gameStatus.textContent = "Övningsmatch mot datorn (" + ({ easy: "Lätt", medium: "Medel", hard: "Svår" })[bot.diff] + "). Du börjar – gissa datorns ord!";
       bot.startedAt = Date.now();
@@ -11797,6 +11918,163 @@
         }
       }
 
+      let liveActionBusy = false;
+      let dismissedLiveDeclineKey = "";
+
+      function hideMidgameLiveControls() {
+        const glb = document.getElementById("game-live-badge");
+        if (glb) glb.classList.add("hidden");
+        const btn = document.getElementById("btn-go-live");
+        if (btn) { btn.classList.add("hidden"); btn.disabled = false; }
+        const ban = document.getElementById("live-req-banner");
+        if (ban) { ban.classList.add("hidden"); ban.textContent = ""; }
+      }
+      window.__mgHideLiveControls = hideMidgameLiveControls;
+
+      async function sendMidgameLiveAction(action) {
+        if (liveActionBusy || mode !== "online" || !activeServerRoom) return;
+        liveActionBusy = true;
+        const btn = document.getElementById("btn-go-live");
+        const ban = document.getElementById("live-req-banner");
+        if (btn) btn.disabled = true;
+        if (ban) ban.querySelectorAll("button").forEach((b) => { b.disabled = true; });
+        try {
+          const res = await fetch("/api/games", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action, roomCode: activeServerRoom, playerName: getMyName() }),
+          });
+          const data = await res.json().catch(() => null);
+          if (res.ok && data && data.ok && data.game) {
+            if (data.game.roomCode === activeServerRoom) applyServerGame(data.game, false);
+          } else {
+            const msg = (data && data.error) || "Kunde inte uppdatera Live-läget.";
+            setLiveStatus(msg, "online-wait");
+          }
+        } catch (e) {
+          setLiveStatus("Nätverksfel – försök igen.", "online-wait");
+        } finally {
+          liveActionBusy = false;
+          if (activeServerState && mode === "online") renderMidgameLiveUI(activeServerState);
+        }
+      }
+
+      const goLiveBtnEl = document.getElementById("btn-go-live");
+      if (goLiveBtnEl) {
+        goLiveBtnEl.addEventListener("click", () => {
+          dismissedLiveDeclineKey = "";
+          sendMidgameLiveAction("request_live");
+        });
+      }
+
+      function renderMidgameLiveUI(g) {
+        const btn = document.getElementById("btn-go-live");
+        const ban = document.getElementById("live-req-banner");
+        if (!btn || !ban) return;
+        if (!g || g.status !== "playing" || g.isLive === true) {
+          btn.classList.add("hidden");
+          ban.classList.add("hidden");
+          ban.textContent = "";
+          return;
+        }
+        const mySlug = g.me && g.me.slug;
+        const oppSlug = g.opponent && g.opponent.slug;
+        const oppName = (g.opponent && g.opponent.name) || "Motståndaren";
+        const reqBy = g.liveRequestBy || null;
+
+        if (reqBy && oppSlug && reqBy === oppSlug) {
+          btn.classList.add("hidden");
+          ban.className = "live-req-banner live-req-incoming";
+          ban.textContent = "";
+          const txt = document.createElement("span");
+          txt.className = "live-req-text";
+          const dot = document.createElement("span");
+          dot.className = "live-req-dot";
+          dot.setAttribute("aria-hidden", "true");
+          const msg = document.createElement("span");
+          msg.textContent = oppName + " vill göra matchen Live så att andra i appen kan titta.";
+          txt.append(dot, msg);
+
+          const acts = document.createElement("span");
+          acts.className = "live-req-actions";
+          const bAcc = document.createElement("button");
+          bAcc.type = "button";
+          bAcc.className = "live-req-accept";
+          bAcc.id = "btn-live-accept";
+          bAcc.textContent = "Ja, gå Live";
+          bAcc.disabled = liveActionBusy;
+          bAcc.addEventListener("click", () => sendMidgameLiveAction("accept_live"));
+          const bDec = document.createElement("button");
+          bDec.type = "button";
+          bDec.className = "btn-secondary live-req-decline";
+          bDec.id = "btn-live-decline";
+          bDec.textContent = "Nej tack";
+          bDec.disabled = liveActionBusy;
+          bDec.addEventListener("click", () => sendMidgameLiveAction("decline_live"));
+          acts.append(bAcc, bDec);
+          ban.append(txt, acts);
+          return;
+        }
+
+        if (reqBy && mySlug && reqBy === mySlug) {
+          btn.classList.add("hidden");
+          ban.className = "live-req-banner live-req-sent";
+          ban.textContent = "";
+          const txt = document.createElement("span");
+          txt.className = "live-req-text";
+          const dot = document.createElement("span");
+          dot.className = "live-req-dot";
+          dot.setAttribute("aria-hidden", "true");
+          const msg = document.createElement("span");
+          msg.textContent = "Live-förfrågan skickad – väntar på " + oppName;
+          txt.append(dot, msg);
+
+          const acts = document.createElement("span");
+          acts.className = "live-req-actions";
+          const bCan = document.createElement("button");
+          bCan.type = "button";
+          bCan.className = "btn-secondary live-req-cancel";
+          bCan.id = "btn-live-cancel";
+          bCan.textContent = "Ångra";
+          bCan.disabled = liveActionBusy;
+          bCan.addEventListener("click", () => sendMidgameLiveAction("cancel_live_request"));
+          acts.append(bCan);
+          ban.append(txt, acts);
+          return;
+        }
+
+        // Default: not live, no pending request -> show "Gå live" button
+        btn.classList.remove("hidden");
+        btn.disabled = liveActionBusy;
+
+        const decKey = (g.liveDeclinedBy && oppSlug && g.liveDeclinedBy === oppSlug && g.liveDeclinedAt)
+          ? (g.roomCode + ":" + g.liveDeclinedAt) : "";
+        if (decKey && decKey !== dismissedLiveDeclineKey) {
+          ban.className = "live-req-banner live-req-declined";
+          ban.textContent = "";
+          const txt = document.createElement("span");
+          txt.className = "live-req-text";
+          txt.textContent = oppName + " tackade nej till Live just nu.";
+          const acts = document.createElement("span");
+          acts.className = "live-req-actions";
+          const bDis = document.createElement("button");
+          bDis.type = "button";
+          bDis.className = "live-req-dismiss";
+          bDis.setAttribute("aria-label", "Stäng meddelande");
+          bDis.textContent = "OK";
+          bDis.addEventListener("click", () => {
+            dismissedLiveDeclineKey = decKey;
+            ban.classList.add("hidden");
+          });
+          acts.append(bDis);
+          ban.append(txt, acts);
+        } else {
+          ban.classList.add("hidden");
+          ban.textContent = "";
+        }
+      }
+
       function setTurnBarTimer(g) {
         const el = document.getElementById("turn-timer");
         if (!el) return;
@@ -11850,7 +12128,8 @@
         activeServerState = g;
         setTurnBarTimer(g);
         const glb = document.getElementById("game-live-badge");
-        if (glb) glb.classList.toggle("hidden", !(g.isLive === true && g.timeControl === "blitz10"));
+        if (glb) glb.classList.toggle("hidden", !(g.isLive === true));
+        renderMidgameLiveUI(g);
         mode = "online";
         currentRoomCode = g.roomCode;
         currentMatchId = g.matchId;
@@ -12346,6 +12625,7 @@
       }
 
       function leaveActiveServerView() {
+        hideMidgameLiveControls();
         beginServerRoomSwitch(null);
         activeServerRoom = null;
         activeServerState = null;
@@ -12928,6 +13208,17 @@
         const left = Math.max(0, Math.ceil((deadlineMs - (Date.now() + clockSkew)) / 1000));
         return String(Math.floor(left / 60)).padStart(2, "0") + ":" + String(left % 60).padStart(2, "0");
       }
+      function fmtLiveTimer(deadlineMs, tc) {
+        if (!Number.isFinite(deadlineMs)) return "";
+        if (tc === "blitz10") return mmss(deadlineMs);
+        const ms = deadlineMs - (Date.now() + clockSkew);
+        if (ms < 60000) return "< 1m kvar";
+        const totalMin = Math.floor(ms / 60000);
+        const h = Math.floor(totalMin / 60), m = totalMin % 60;
+        if (h >= 3) return h + "h kvar";
+        if (h >= 1) return h + "h " + m + "m kvar";
+        return m + "m kvar";
+      }
       function noteServerTime(iso) {
         const t = Date.parse(iso || "");
         if (isFinite(t)) clockSkew = t - Date.now();
@@ -12975,16 +13266,21 @@
           players.append(badge, g1, g2);
           const meta = document.createElement("div");
           meta.className = "live-now-meta";
+          const tc = m.timeControl === "blitz10" ? "blitz10" : "normal";
+          const tcTag = document.createElement("span");
+          tcTag.className = "live-now-tc";
+          tcTag.textContent = tc === "blitz10" ? "⚡ Snabbmatch" : "Vanlig match";
           const total = (m.guessesCount1 || 0) + (m.guessesCount2 || 0);
           const gc = document.createElement("span");
           gc.textContent = (m.guessesCount1 || 0) + " – " + (m.guessesCount2 || 0) + " " + guessesWord(total);
           const tm = document.createElement("span");
           tm.className = "ln-timer";
           tm.setAttribute("data-live-deadline", String(deadlineOf(m)));
+          tm.setAttribute("data-live-tc", tc);
           const turnName = m.turn === "guest" ? m.player2 : m.player1;
-          tm.textContent = "⏱ " + mmss(deadlineOf(m));
+          tm.textContent = "⏱ " + fmtLiveTimer(deadlineOf(m), tc);
           tm.title = (turnName || "Spelaren") + " ska gissa";
-          meta.append(gc, tm);
+          meta.append(tcTag, gc, tm);
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = "btn-primary live-now-watch";
@@ -13095,6 +13391,9 @@
         const turnName = turnRole === "guest" ? p2.name : p1.name;
         $("spec-p1").classList.toggle("spec-on-turn", !finished && turnRole === "host");
         $("spec-p2").classList.toggle("spec-on-turn", !finished && turnRole === "guest");
+        const tc = m.timeControl === "blitz10" ? "blitz10" : "normal";
+        const tcLabel = $("spec-tc-label");
+        if (tcLabel) tcLabel.textContent = tc === "blitz10" ? "Snabbmatch" : "Vanlig match";
         const turnEl = $("spec-turn");
         const timerEl = $("spec-timer");
         const badge = $("spec-live-badge");
@@ -13104,6 +13403,7 @@
           turnEl.textContent = "Matchen är slut";
           timerEl.textContent = "";
           timerEl.removeAttribute("data-live-deadline");
+          timerEl.removeAttribute("data-live-tc");
           badge.classList.add("live-done");
           res.textContent = "";
           const t = document.createElement("div");
@@ -13131,11 +13431,13 @@
             turnEl.textContent = (turnName || "Spelaren") + " ska gissa";
             const dl = deadlineOf(m);
             timerEl.setAttribute("data-live-deadline", String(dl));
-            timerEl.textContent = "⏱ " + mmss(dl);
+            timerEl.setAttribute("data-live-tc", tc);
+            timerEl.textContent = "⏱ " + fmtLiveTimer(dl, tc);
           } else {
             turnEl.textContent = "Väntar på att matchen ska börja…";
             timerEl.textContent = "";
             timerEl.removeAttribute("data-live-deadline");
+            timerEl.removeAttribute("data-live-tc");
           }
         }
       }
@@ -13210,7 +13512,8 @@
         document.querySelectorAll("[data-live-deadline]").forEach((el) => {
           const dl = Number(el.getAttribute("data-live-deadline"));
           if (!Number.isFinite(dl)) return;
-          el.textContent = "⏱ " + mmss(dl);
+          const tc = el.getAttribute("data-live-tc") || "blitz10";
+          el.textContent = "⏱ " + fmtLiveTimer(dl, tc);
         });
       }, 1000);
 

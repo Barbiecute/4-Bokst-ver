@@ -72,15 +72,21 @@ export function applyTurnTimeoutIfExpired(game, nowMs = Date.now()) {
   return true;
 }
 
-// ----- Live spectator mode for Snabbmatch ---------------------------------------------
-// A Snabbmatch becomes "Live" only when the player who starts it opts in (isLive: true).
-// Active live matches are indexed under "live-matches/<roomCode>" in the games store so the
-// public list never has to scan all rooms. Finished / stale entries are pruned lazily on list.
+// ----- Live spectator mode (Snabbmatch opt-in + mutual mid-match opt-in) --------------
+// A match becomes "Live" either when a Snabbmatch creator opts in (isLive: true) or when
+// both players agree mid-match via request_live + accept_live (works for both Snabbmatch
+// and Vanlig match). Active live matches are indexed under "live-matches/<roomCode>" in the
+// games store so the public list never has to scan all rooms. Finished / stale entries are
+// pruned lazily on list.
 const LIVE_PREFIX = "live-matches/";
 // A live index entry whose game has not been updated for this long is treated as stale.
-const LIVE_STALE_MS = 2 * BLITZ_TURN_TIMEOUT_MS + 5 * 60 * 1000;
+function liveStaleMs(game) {
+  return cleanTimeControl(game && game.timeControl) === "blitz10"
+    ? (2 * BLITZ_TURN_TIMEOUT_MS + 5 * 60 * 1000)
+    : (TURN_TIMEOUT_MS + 5 * 60 * 1000);
+}
 export function isLiveGame(game) {
-  return !!(game && game.isLive === true && cleanTimeControl(game.timeControl) === "blitz10");
+  return !!(game && game.isLive === true);
 }
 function wantsLive(body) {
   return !!(body && (body.isLive === true || body.live === true));
@@ -145,8 +151,9 @@ export function spectatorView(game, avatars = {}, nowMs = Date.now()) {
     roomCode: game.roomCode,
     matchId: game.matchId || null,
     isLive: true,
+    liveStartedAt: game.liveStartedAt || null,
     spectator: true,
-    timeControl: "blitz10",
+    timeControl: cleanTimeControl(game.timeControl),
     status: game.status,
     turn: game.turn === "guest" ? "guest" : "host",
     turnDeadline: timing.turnDeadline,
@@ -175,10 +182,10 @@ async function listLiveMatches(store) {
     if (game.status === "playing" && await enforceTurnTimeout(store, game, nowMs)) { /* finished by timeout -> removed from index */ }
     if (game.status !== "playing" || !(game.guest && game.guest.slug) || isUnansweredInvite(game)) { await store.delete(k).catch(() => {}); continue; }
     const upd = Date.parse(game.updatedAt || game.createdAt || "");
-    if (isFinite(upd) && upd < nowMs - LIVE_STALE_MS) { await store.delete(k).catch(() => {}); continue; }
+    if (isFinite(upd) && upd < nowMs - liveStaleMs(game)) { await store.delete(k).catch(() => {}); continue; }
     out.push(game);
   }
-  out.sort((a, b) => String(b.startedAt || b.createdAt || "").localeCompare(String(a.startedAt || a.createdAt || "")));
+  out.sort((a, b) => String(b.liveStartedAt || b.startedAt || b.createdAt || "").localeCompare(String(a.liveStartedAt || a.startedAt || a.createdAt || "")));
   const av = await getAvatarsFor(out.flatMap((g) => [g.host && g.host.slug, g.guest && g.guest.slug])).catch(() => ({}));
   return out.map((g) => {
     const t = turnTiming(g, nowMs);
@@ -200,7 +207,8 @@ async function listLiveMatches(store) {
       turnDeadlineAt: t.turnDeadlineAt,
       status: g.status,
       isLive: true,
-      timeControl: "blitz10",
+      liveStartedAt: g.liveStartedAt || null,
+      timeControl: cleanTimeControl(g.timeControl),
       startedAt: g.startedAt || null,
       updatedAt: g.updatedAt || null,
     };
@@ -353,6 +361,11 @@ export function sanitizeGameForPlayer(game, slug) {
     forfeitBy: game.forfeitBy ? (game.forfeitBy === role ? "me" : "opponent") : null,
     turnStartedAt: game.turnStartedAt || null,
     isLive: isLiveGame(game),
+    liveStartedAt: game.liveStartedAt || null,
+    liveRequestBy: game.status === "playing" && !isLiveGame(game) ? (game.liveRequestBy || null) : null,
+    liveRequestAt: game.status === "playing" && !isLiveGame(game) ? (game.liveRequestAt || null) : null,
+    liveDeclinedBy: game.status === "playing" && !isLiveGame(game) ? (game.liveDeclinedBy || null) : null,
+    liveDeclinedAt: game.status === "playing" && !isLiveGame(game) ? (game.liveDeclinedAt || null) : null,
     ...turnTiming(game),
     role,
     isMyTurn: game.status === "playing" && !me.solved && !me.gaveUp && (game.turn === role || !!opp.solved || !!opp.gaveUp),
@@ -954,6 +967,76 @@ export default async (req) => {
         game.updatedAt = now;
         await saveGame(store, key, game);
         if (game.status === "finished") { await clearActivePairRef(store, game); await recordFinishedMatch(game); }
+        return json({ ok: true, game: await gameViewForPlayer(store, game, playerSlug) });
+      }
+
+      if (action === "request_live") {
+        if (game.status === "playing") await enforceTurnTimeout(store, game);
+        if (game.status !== "playing") return json({ ok: false, error: "Matchen måste vara igång för att gå Live." }, 400);
+        if (!opp || !opp.slug) return json({ ok: false, error: "Motståndaren har inte gått med i matchen än." }, 400);
+        if (isLiveGame(game)) return json({ ok: false, error: "Matchen är redan Live." }, 400);
+        if (game.liveRequestBy && game.liveRequestBy === opp.slug) {
+          // Both players asked for Live -> mutual consent, activate immediately!
+          game.isLive = true;
+          game.liveStartedAt = now;
+          delete game.liveRequestBy;
+          delete game.liveRequestAt;
+          delete game.liveDeclinedBy;
+          delete game.liveDeclinedAt;
+        } else {
+          game.liveRequestBy = playerSlug;
+          game.liveRequestAt = now;
+          delete game.liveDeclinedBy;
+          delete game.liveDeclinedAt;
+        }
+        game.updatedAt = now;
+        await saveGame(store, key, game);
+        return json({ ok: true, game: await gameViewForPlayer(store, game, playerSlug) });
+      }
+
+      if (action === "accept_live") {
+        if (game.status === "playing") await enforceTurnTimeout(store, game);
+        if (game.status !== "playing") return json({ ok: false, error: "Matchen måste vara igång för att gå Live." }, 400);
+        if (isLiveGame(game)) return json({ ok: true, game: await gameViewForPlayer(store, game, playerSlug) });
+        if (!opp || !opp.slug || game.liveRequestBy !== opp.slug) {
+          return json({ ok: false, error: "Det finns ingen Live-förfrågan från motståndaren att godkänna." }, 400);
+        }
+        game.isLive = true;
+        game.liveStartedAt = now;
+        delete game.liveRequestBy;
+        delete game.liveRequestAt;
+        delete game.liveDeclinedBy;
+        delete game.liveDeclinedAt;
+        game.updatedAt = now;
+        await saveGame(store, key, game);
+        return json({ ok: true, game: await gameViewForPlayer(store, game, playerSlug) });
+      }
+
+      if (action === "decline_live") {
+        if (game.status !== "playing") return json({ ok: false, error: "Matchen är inte igång." }, 400);
+        if (isLiveGame(game)) return json({ ok: false, error: "Matchen är redan Live." }, 400);
+        if (!opp || !opp.slug || game.liveRequestBy !== opp.slug) {
+          return json({ ok: false, error: "Det finns ingen Live-förfrågan från motståndaren att avböja." }, 400);
+        }
+        delete game.liveRequestBy;
+        delete game.liveRequestAt;
+        game.liveDeclinedBy = playerSlug;
+        game.liveDeclinedAt = now;
+        game.updatedAt = now;
+        await saveGame(store, key, game);
+        return json({ ok: true, game: await gameViewForPlayer(store, game, playerSlug) });
+      }
+
+      if (action === "cancel_live_request") {
+        if (game.status !== "playing") return json({ ok: false, error: "Matchen är inte igång." }, 400);
+        if (isLiveGame(game)) return json({ ok: false, error: "Matchen är redan Live." }, 400);
+        if (game.liveRequestBy !== playerSlug) {
+          return json({ ok: false, error: "Du har ingen aktiv Live-förfrågan att ångra." }, 400);
+        }
+        delete game.liveRequestBy;
+        delete game.liveRequestAt;
+        game.updatedAt = now;
+        await saveGame(store, key, game);
         return json({ ok: true, game: await gameViewForPlayer(store, game, playerSlug) });
       }
 
