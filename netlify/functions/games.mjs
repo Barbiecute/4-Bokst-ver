@@ -4,6 +4,7 @@ import { calculateMatchPoints } from "./scoreboard.mjs";
 import { getAvatarsFor } from "./_avatar.mjs";
 import { getFriendsStore } from "./_friends.mjs";
 import { withPairLock, findOngoingMatchForPair, setActivePairRef, clearActivePairRef, isUnansweredInvite, createRoomIfAbsent } from "./_pairs.mjs";
+import { acquireMatchLock, MATCH_LOCK_BUSY_MSG } from "./_matchlock.mjs";
 
 // Wordfeud-style server-persisted simultaneous online games for 4 Bokstäver.
 // Stored in Netlify Blobs store "games" (consistency: "strong") under key games/<roomCode>.
@@ -886,7 +887,45 @@ async function recordFinishedMatch(game) {
   }
 }
 
-async function enforceTurnTimeout(store, game, nowMs = Date.now()) {
+// Cheap, non-mutating check used to decide whether the match lock is needed at all.
+function isTurnTimeoutDue(game, nowMs = Date.now()) {
+  if (!game || game.status !== "playing") return false;
+  // Deep copy: applyTurnTimeoutIfExpired mutates game[role].gaveUp.
+  const copy = JSON.parse(JSON.stringify(game));
+  return applyTurnTimeoutIfExpired(copy, nowMs);
+}
+
+// alreadyLocked = true: the caller holds the per-match lock for this room (mutating POST actions).
+// alreadyLocked = false (default): read paths (GET room/list, spectate, list_live) and onExpired
+// callbacks. They only take the match lock if a timeout is actually due, then re-read the match
+// under the lock so a concurrent move is never overwritten by a stale copy. If the lock stays busy
+// the timeout is simply persisted by a later request.
+async function enforceTurnTimeout(store, game, nowMs = Date.now(), { alreadyLocked = false } = {}) {
+  if (alreadyLocked || !game || !game.roomCode) return await persistTurnTimeoutIfExpired(store, game, nowMs);
+  if (!isTurnTimeoutDue(game, nowMs)) return false;
+  const release = await acquireMatchLock(store, game.roomCode);
+  if (!release) return false;
+  try {
+    const fresh = await store.get("games/" + game.roomCode, { type: "json" }).catch(() => null);
+    if (!fresh) return false;
+    const done = await persistTurnTimeoutIfExpired(store, fresh, nowMs);
+    // Hand the caller the latest stored state (timed out now, or changed by someone else).
+    for (const k of Object.keys(game)) delete game[k];
+    Object.assign(game, fresh);
+    return done;
+  } finally {
+    await release();
+  }
+}
+
+// POST actions on an existing match that may write games/<roomCode>.
+const LOCKING_MATCH_ACTIONS = new Set([
+  "join", "set_secret", "guess", "give_up",
+  "request_live", "accept_live", "decline_live", "cancel_live_request",
+  "chat", "archive",
+]);
+
+async function persistTurnTimeoutIfExpired(store, game, nowMs = Date.now()) {
   if (!applyTurnTimeoutIfExpired(game, nowMs)) return false;
   try { await saveGame(store, "games/" + game.roomCode, game); } catch (e) { console.error("timeout persist failed", e); }
   await clearActivePairRef(store, game);
@@ -988,6 +1027,7 @@ export default async (req) => {
       return json({ ok: false, error: "Logga in för att spela online." }, 401);
     }
 
+    let releaseMatchLock = null;
     try {
       // Spectator chat: logged-in players and friends of either player may write.
       // Handled before the "Du är inte med i denna match" check and never touches games/<roomCode>.
@@ -1071,11 +1111,22 @@ export default async (req) => {
       if (roomCode.length < 4 || !playerName) return json({ ok: false, error: "Ogiltig rumskod eller spelarnamn." }, 400);
       const playerSlug = sessionUser.slug;
       const key = "games/" + roomCode;
-      const game = await store.get(key, { type: "json" }).catch(() => null);
+      let game = await store.get(key, { type: "json" }).catch(() => null);
       if (!game) return json({ ok: false, error: "Hittade ingen match med den koden." }, 404);
 
+      // Per-match lock: every action that reads-modifies-writes games/<roomCode> runs exclusively,
+      // and the match is re-read under the lock so it always works on the latest stored state.
+      if (LOCKING_MATCH_ACTIONS.has(action)) {
+        releaseMatchLock = await acquireMatchLock(store, roomCode);
+        if (!releaseMatchLock) {
+          return json({ ok: false, code: "MATCH_LOCK_BUSY", error: MATCH_LOCK_BUSY_MSG }, 409);
+        }
+        game = await store.get(key, { type: "json" }).catch(() => null);
+        if (!game) return json({ ok: false, error: "Hittade ingen match med den koden." }, 404);
+      }
+
       if ((action === "guess" || action === "give_up") && getRole(game, playerSlug)) {
-        if (await enforceTurnTimeout(store, game)) {
+        if (await enforceTurnTimeout(store, game, Date.now(), { alreadyLocked: true })) {
           // Too late: the 48h window ran out before this move arrived -> no guess accepted
           return json({ ok: true, timedOut: true, game: await gameViewForPlayer(store, game, playerSlug) });
         }
@@ -1287,7 +1338,7 @@ export default async (req) => {
       }
 
       if (action === "request_live") {
-        if (game.status === "playing") await enforceTurnTimeout(store, game);
+        if (game.status === "playing") await enforceTurnTimeout(store, game, Date.now(), { alreadyLocked: true });
         if (game.status !== "playing") return json({ ok: false, error: "Matchen måste vara igång för att gå Live." }, 400);
         if (!opp || !opp.slug) return json({ ok: false, error: "Motståndaren har inte gått med i matchen än." }, 400);
         if (isLiveGame(game)) return json({ ok: false, error: "Matchen är redan Live." }, 400);
@@ -1311,7 +1362,7 @@ export default async (req) => {
       }
 
       if (action === "accept_live") {
-        if (game.status === "playing") await enforceTurnTimeout(store, game);
+        if (game.status === "playing") await enforceTurnTimeout(store, game, Date.now(), { alreadyLocked: true });
         if (game.status !== "playing") return json({ ok: false, error: "Matchen måste vara igång för att gå Live." }, 400);
         if (isLiveGame(game)) return json({ ok: true, game: await gameViewForPlayer(store, game, playerSlug) });
         if (!opp || !opp.slug || game.liveRequestBy !== opp.slug) {
@@ -1399,6 +1450,9 @@ export default async (req) => {
     } catch (e) {
       console.error("games POST failed", e);
       return json({ ok: false, error: "Kunde inte uppdatera matchen." }, 500);
+    } finally {
+      // Released on success, validation errors and exceptions alike; only if still owned by us.
+      if (releaseMatchLock) await releaseMatchLock();
     }
   }
 
