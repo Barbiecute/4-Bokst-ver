@@ -2,6 +2,7 @@ import { getStore } from "@netlify/blobs";
 import { getSessionUser, isAccountProtected } from "./_auth.mjs";
 import { calculateMatchPoints } from "./scoreboard.mjs";
 import { getAvatarsFor } from "./_avatar.mjs";
+import { getFriendsStore } from "./_friends.mjs";
 import { withPairLock, findOngoingMatchForPair, setActivePairRef, clearActivePairRef, isUnansweredInvite, createRoomIfAbsent } from "./_pairs.mjs";
 
 // Wordfeud-style server-persisted simultaneous online games for 4 Bokstäver.
@@ -181,7 +182,7 @@ export function spectatorView(game, avatars = {}, nowMs = Date.now()) {
     result: spectatorOutcome(game),
   };
 }
-async function listLiveMatches(store) {
+async function listLiveMatches(store, canView = null) {
   const keys = await listAllKeys(store, LIVE_PREFIX);
   const nowMs = Date.now();
   const out = [];
@@ -193,6 +194,8 @@ async function listLiveMatches(store) {
     if (game.status !== "playing" || !(game.guest && game.guest.slug) || isUnansweredInvite(game)) { await store.delete(k).catch(() => {}); continue; }
     const upd = Date.parse(game.updatedAt || game.createdAt || "");
     if (isFinite(upd) && upd < nowMs - liveStaleMs(game)) { await store.delete(k).catch(() => {}); continue; }
+    // Friends-only: hide matches the viewer may not watch (only friends of either player; the players themselves are excluded).
+    if (canView && !(await canView(game))) continue;
     out.push(game);
   }
   out.sort((a, b) => String(b.liveStartedAt || b.startedAt || b.createdAt || "").localeCompare(String(a.liveStartedAt || a.startedAt || a.createdAt || "")));
@@ -224,6 +227,80 @@ async function listLiveMatches(store) {
     };
   });
 }
+// ----- Friends-only Live viewing -----------------------------------------------------------
+// Live matches may only be seen by friends of either player. The two players themselves are excluded
+// from the spectator view, the Live list and the spectator chat (they follow the match from their own player view).
+// Friendships are one-way lists in the "friends" store ("friends/<slug>" -> { slugs: [...] });
+// adding a friend is immediate, there are no pending/declined requests in this app.
+// "Friend of a player" = the player has added the viewer to their own friends list. Checking the
+// player's list (not the viewer's) means nobody can grant themselves access just by adding a player.
+// To be safe against unexpected stored data, entries explicitly marked pending/declined/blocked
+// are ignored.
+export const LIVE_LOGIN_REQUIRED_MSG = "Logga in för att se livematcher (endast vänner till någon av spelarna kan titta).";
+export const LIVE_FRIENDS_ONLY_MSG = "Endast vänner till någon av spelarna kan titta på den här livematchen.";
+export const LIVE_PLAYER_MSG = "Som spelare i matchen kan du inte öppna åskådarvyn eller åskådarchatten – öppna matchen från din egen spelarsida.";
+
+export function isLiveMatchPlayer(viewerSlug, game) {
+  if (!viewerSlug || !game) return false;
+  const hostSlug = (game.host && game.host.slug) || null;
+  const guestSlug = (game.guest && game.guest.slug) || null;
+  return viewerSlug === hostSlug || viewerSlug === guestSlug;
+}
+
+async function getAcceptedFriendSlugs(slug) {
+  if (!slug) return [];
+  const rec = await getFriendsStoreSafe(slug);
+  if (!rec) return [];
+  const raw = Array.isArray(rec) ? rec : (Array.isArray(rec.slugs) ? rec.slugs : []);
+  const out = [];
+  for (const e of raw) {
+    if (typeof e === "string") { if (e) out.push(e); continue; }
+    if (e && typeof e === "object" && typeof e.slug === "string" && e.slug) {
+      const st = String(e.status || "accepted").toLowerCase();
+      if (st === "accepted" || st === "friends" || st === "friend") out.push(e.slug);
+    }
+  }
+  return out;
+}
+async function getFriendsStoreSafe(slug) {
+  try {
+    return await getFriendsStore().get("friends/" + slug, { type: "json" });
+  } catch (e) { return null; }
+}
+
+export async function canViewLiveMatch(viewerSlug, game) {
+  if (!viewerSlug || !game) return false;
+  const hostSlug = (game.host && game.host.slug) || null;
+  const guestSlug = (game.guest && game.guest.slug) || null;
+  // The players themselves never watch their own match as spectators (only from their own player view).
+  if (viewerSlug === hostSlug || viewerSlug === guestSlug) return false;
+  const [hostFriends, guestFriends] = await Promise.all([
+    hostSlug ? getAcceptedFriendSlugs(hostSlug) : [],
+    guestSlug ? getAcceptedFriendSlugs(guestSlug) : [],
+  ]);
+  return hostFriends.includes(viewerSlug) || guestFriends.includes(viewerSlug);
+}
+
+// Builds a viewer-specific predicate for list filtering:
+// caches each player's friends list, so a long Live list does not re-read the same friends blobs.
+async function makeLiveViewerFilter(viewerSlug) {
+  const cache = new Map();
+  const friendsOf = (slug) => {
+    if (!slug) return Promise.resolve([]);
+    if (!cache.has(slug)) cache.set(slug, getAcceptedFriendSlugs(slug));
+    return cache.get(slug);
+  };
+  return async (game) => {
+    if (!viewerSlug || !game) return false;
+    const hostSlug = (game.host && game.host.slug) || null;
+    const guestSlug = (game.guest && game.guest.slug) || null;
+    // Players are excluded from their own Live match in the list.
+    if (viewerSlug === hostSlug || viewerSlug === guestSlug) return false;
+    const [hf, gf] = await Promise.all([friendsOf(hostSlug), friendsOf(guestSlug)]);
+    return hf.includes(viewerSlug) || gf.includes(viewerSlug);
+  };
+}
+
 // ----- Spectator chat for Live matches ("Åskådarchatt") -------------------------------------
 // Stored in its OWN blob "live-chat/<roomCode>" in the games store, never inside games/<roomCode>.
 // That way spectator messages can never contend with or overwrite game moves, the players' private
@@ -386,6 +463,10 @@ async function handleSpectatorChatPost(store, body, sessionUser, now) {
   if (roomCode.length < 4) return json({ ok: false, error: "Ogiltig rumskod." }, 400);
   const game = await store.get("games/" + roomCode, { type: "json" }).catch(() => null);
   if (!game || !isLiveGame(game)) return json({ ok: false, error: "Den här matchen är inte en live-match." }, 404);
+  // Friends-only: checked before any rate-limit bookkeeping or write, so non-friends cannot post.
+  if (!sessionUser || !sessionUser.slug) return json({ ok: false, code: "LOGIN_REQUIRED", error: LIVE_LOGIN_REQUIRED_MSG }, 401);
+  if (isLiveMatchPlayer(sessionUser.slug, game)) return json({ ok: false, code: "PLAYER_NOT_SPECTATOR", error: LIVE_PLAYER_MSG }, 403);
+  if (!(await canViewLiveMatch(sessionUser.slug, game))) return json({ ok: false, code: "FRIENDS_ONLY", error: LIVE_FRIENDS_ONLY_MSG }, 403);
   // Allowed while the match is played AND after it has finished, so spectators can react to the result.
   const text = cleanSpectatorChatText(body && body.text);
   if (!text) return json({ ok: false, error: "Skriv ett meddelande." }, 400);
@@ -423,12 +504,15 @@ async function handleSpectatorChatPost(store, body, sessionUser, now) {
   }
 }
 
-async function handlePublicLiveGet(store, url) {
+async function handlePublicLiveGet(store, url, viewer = null) {
   const action = url.searchParams.get("action");
   const spectateRoom = url.searchParams.get("spectate");
+  const viewerSlug = (viewer && viewer.slug) || "";
   if (action === "list_live" || url.searchParams.get("live") === "1") {
-    const matches = await listLiveMatches(store);
-    return json({ ok: true, matches, serverTime: new Date().toISOString() });
+    // Logged-out visitors never see any Live matches.
+    if (!viewerSlug) return json({ ok: true, matches: [], loggedIn: false, friendsOnly: true, serverTime: new Date().toISOString() });
+    const matches = await listLiveMatches(store, await makeLiveViewerFilter(viewerSlug));
+    return json({ ok: true, matches, loggedIn: true, friendsOnly: true, serverTime: new Date().toISOString() });
   }
   if (spectateRoom !== null || action === "spectate") {
     const room = cleanRoomCode(spectateRoom !== null ? spectateRoom : url.searchParams.get("room"));
@@ -436,10 +520,14 @@ async function handlePublicLiveGet(store, url) {
     const game = await store.get("games/" + room, { type: "json" }).catch(() => null);
     // Only matches whose players opted into Live can be watched. Others look like "not found".
     if (!game || !isLiveGame(game)) return json({ ok: false, error: "Den här matchen är inte en live-match." }, 404);
+    // Friends-only: login required, and only the players + friends of either player may watch.
+    if (!viewerSlug) return json({ ok: false, code: "LOGIN_REQUIRED", error: LIVE_LOGIN_REQUIRED_MSG }, 401);
+    if (isLiveMatchPlayer(viewerSlug, game)) return json({ ok: false, code: "PLAYER_NOT_SPECTATOR", error: LIVE_PLAYER_MSG }, 403);
+    if (!(await canViewLiveMatch(viewerSlug, game))) return json({ ok: false, code: "FRIENDS_ONLY", error: LIVE_FRIENDS_ONLY_MSG }, 403);
     if (game.status === "playing") await enforceTurnTimeout(store, game);
     if (game.status === "finished") await syncLiveIndex(store, game);
     const av = await getAvatarsFor([game.host && game.host.slug, game.guest && game.guest.slug]).catch(() => ({}));
-    // Public read: anyone (also logged-out visitors) may read the spectator chat of a Live match.
+    // Spectator chat is only returned to viewers who may watch the match.
     const spectatorChat = await loadSpectatorChat(store, room);
     return json({ ok: true, match: spectatorView(game, av), spectatorChat, serverTime: new Date().toISOString() });
   }
@@ -806,10 +894,11 @@ export default async (req) => {
   if (req.method === "GET") {
     try {
       const url = new URL(req.url);
-      // Public Live spectator endpoints (no login required): ?action=list_live and ?spectate=ROOM
+      // Live spectator endpoints: ?action=list_live and ?spectate=ROOM (friends-only; session optional for list)
       if (url.searchParams.get("action") === "list_live" || url.searchParams.get("live") === "1"
           || url.searchParams.has("spectate") || url.searchParams.get("action") === "spectate") {
-        const res = await handlePublicLiveGet(store, url);
+        const liveViewer = await getSessionUser(req).catch(() => null);
+        const res = await handlePublicLiveGet(store, url, liveViewer);
         if (res) return res;
       }
       const roomParam = cleanRoomCode(url.searchParams.get("room"));
@@ -894,7 +983,7 @@ export default async (req) => {
     }
 
     try {
-      // Spectator chat: any logged-in user may write, also people who are not players in the match.
+      // Spectator chat: logged-in players and friends of either player may write.
       // Handled before the "Du är inte med i denna match" check and never touches games/<roomCode>.
       if (action === "spectator_chat") return await handleSpectatorChatPost(store, body, sessionUser, now);
 

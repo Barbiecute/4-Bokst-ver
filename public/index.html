@@ -5211,6 +5211,19 @@
       .spec-player { padding: 0.35rem 0.4rem; font-size: 0.88rem; }
       .live-now-players .ln-name { max-width: 7.5rem; }
     }
+    /* Friends-only Live: blocked spectator state (401 / 403) */
+    .live-now-sub { color: var(--text-muted); font-size: 0.78rem; font-weight: 600; }
+    .spec-blocked { margin: 0.4rem 0 0.8rem; padding: 1.3rem 1rem; border-radius: 16px; border: 1.5px solid var(--border); background: var(--surface2); text-align: center; color: var(--text); }
+    .spec-blocked.hidden, #spectator-screen.spec-is-blocked .spec-players, #spectator-screen.spec-is-blocked .spec-lists,
+    #spectator-screen.spec-is-blocked .spec-note, #spectator-screen.spec-is-blocked .spec-chat,
+    #spectator-screen.spec-is-blocked .spec-result, #spectator-screen.spec-is-blocked .spec-status { display: none; }
+    .spec-blocked-ico { font-size: 2rem; line-height: 1; margin-bottom: 0.45rem; }
+    .spec-blocked-title { font-family: var(--font-display); font-weight: 800; font-size: 1.1rem; margin: 0 0 0.35rem; }
+    .spec-blocked-text { margin: 0 auto 0.9rem; max-width: 30rem; color: var(--text-muted); font-size: 0.95rem; line-height: 1.4; }
+    .spec-blocked-actions { display: flex; justify-content: center; gap: 0.6rem; flex-wrap: wrap; }
+    .spec-blocked-actions .hidden { display: none; }
+    html[data-contrast="high"] .spec-blocked { border-width: 2px; border-color: var(--text); }
+    html[data-contrast="high"] .spec-blocked-text { color: var(--text); }
     /* ===== Åskådarchatt (Live spectator chat) ===== */
     .spec-chat.chat-card { margin-top: 0.8rem; padding: 0.9rem 1rem; }
     .spec-chat .spec-chat-head { display: flex; align-items: baseline; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; }
@@ -5645,10 +5658,11 @@
           </div>
 
           <!-- Active Games (start screen) -->
-          <!-- Live just nu: publika Live-snabbmatcher som alla i appen kan titta på -->
+          <!-- Live just nu: Live-matcher där du är vän till någon av spelarna (eller spelar själv) -->
           <div class="live-now-card hidden" id="live-now-card" aria-live="polite">
             <div class="live-now-head">
               <div class="live-now-title"><span class="live-badge">LIVE</span> Live just nu</div>
+              <div class="live-now-sub">Vänners matcher</div>
             </div>
             <div class="live-now-list" id="live-now-list"></div>
           </div>
@@ -5699,7 +5713,7 @@
           </button>
         </div>
       </div>
-      <label class="live-opt  hidden" id="live-online-wrap"><input type="checkbox" id="live-online"><span><strong>🔴 Live-match</strong> (alla i appen kan titta)<small>Bara för Snabbmatch. Åskådare ser gissningarna men inte de hemliga orden förrän matchen är slut.</small></span></label>
+      <label class="live-opt  hidden" id="live-online-wrap"><input type="checkbox" id="live-online"><span><strong>🔴 Live-match</strong> (vänner till någon av spelarna kan titta)<small>Bara för Snabbmatch. Åskådare ser gissningarna men inte de hemliga orden förrän matchen är slut.</small></span></label>
       <div class="btn-row" style="margin-bottom:1rem">
         <button class="btn-primary" id="btn-create-lobby">Skapa lobby</button>
       </div>
@@ -5711,7 +5725,7 @@
       </div>
       </div>
       <div id="lobby-info" class="hidden" style="margin-top:1rem; text-align:center">
-        <div style="margin-bottom:0.5rem"><span id="lobby-tc-badge" class="blitz-badge hidden">⚡ Snabbmatch · 10 min/drag</span> <span id="lobby-live-badge" class="live-badge hidden" title="Live-match: alla i appen kan titta">LIVE</span></div>
+        <div style="margin-bottom:0.5rem"><span id="lobby-tc-badge" class="blitz-badge hidden">⚡ Snabbmatch · 10 min/drag</span> <span id="lobby-live-badge" class="live-badge hidden" title="Live-match: vänner till någon av spelarna kan titta">LIVE</span></div>
         <p style="color:var(--text-muted); font-size:0.9rem; margin-bottom:0.5rem">Dela denna kod eller länk med din vän:</p>
         <div id="room-code-display" style="font-size:2rem; font-weight:700; letter-spacing:0.25em; color:#93c5fd"></div>
         <div class="btn-row" style="margin-top:0.75rem; justify-content:center; flex-wrap:wrap; gap:0.5rem">
@@ -5788,7 +5802,7 @@
     <div id="game-screen" class="hidden">
       <div class="turn-bar st-info" id="turn-bar">
         <div class="status info" id="game-status">Börja gissa!</div>
-        <span class="live-badge hidden" id="game-live-badge" title="Live-match: alla i appen kan titta på matchen">LIVE</span>
+        <span class="live-badge hidden" id="game-live-badge" title="Live-match: vänner till någon av spelarna kan titta på matchen">LIVE</span>
         <button type="button" class="btn-go-live hidden" id="btn-go-live" title="Föreslå för motståndaren att göra matchen Live">Gå live</button>
         <span class="turn-timer hidden" id="turn-timer" title="Den som inte gissar inom 48 timmar ger automatiskt upp matchen"></span>
         <div class="guess-count" id="guess-count">Gissningar: 0</div>
@@ -6015,6 +6029,15 @@
       </div>
       <div class="spec-status" id="spec-status"><span class="spec-turn" id="spec-turn">Laddar matchen…</span><span class="spec-timer" id="spec-timer"></span></div>
       <div class="spec-result hidden" id="spec-result"></div>
+      <div class="spec-blocked hidden" id="spec-blocked" role="status">
+        <div class="spec-blocked-ico" aria-hidden="true">🔒</div>
+        <p class="spec-blocked-title" id="spec-blocked-title"></p>
+        <p class="spec-blocked-text" id="spec-blocked-text"></p>
+        <div class="spec-blocked-actions">
+          <button type="button" class="btn-primary hidden" id="btn-spec-blocked-login">Logga in</button>
+          <button type="button" class="btn-secondary" id="btn-spec-blocked-home">Till startsidan</button>
+        </div>
+      </div>
       <div class="spec-lists" id="spec-lists">
         <div class="card history" id="spec-list-1">
           <div class="spec-label"><span class="sl-name" id="spec-l1-name">Spelare 1</span><span class="sl-count" id="spec-l1-count"></span></div>
@@ -6177,7 +6200,7 @@
           <button type="button" class="tc-opt" data-tc="blitz10" role="radio" aria-checked="false"><strong>⚡ Snabbmatch (10 min)</strong></button>
         </div>
       </div>
-      <label class="live-opt  hidden" id="live-friends-wrap"><input type="checkbox" id="live-friends"><span><strong>🔴 Live-match</strong> (alla i appen kan titta)<small>Bara för Snabbmatch. Åskådare ser gissningarna men inte de hemliga orden förrän matchen är slut.</small></span></label>
+      <label class="live-opt  hidden" id="live-friends-wrap"><input type="checkbox" id="live-friends"><span><strong>🔴 Live-match</strong> (vänner till någon av spelarna kan titta)<small>Bara för Snabbmatch. Åskådare ser gissningarna men inte de hemliga orden förrän matchen är slut.</small></span></label>
       <div class="prof-sec-title">Dina vänner</div>
       <div class="fr-list" id="friends-list"></div>
     </div>
@@ -6226,7 +6249,7 @@
             </span>
           </button>
         </div>
-        <label class="live-opt live-opt-mm" id="live-mm-wrap"><input type="checkbox" id="live-mm"><span><strong>🔴 Live-match</strong> (alla i appen kan titta)<small>Bara för Snabbmatch. Åskådare ser gissningarna men inte de hemliga orden förrän matchen är slut.</small></span></label>
+        <label class="live-opt live-opt-mm" id="live-mm-wrap"><input type="checkbox" id="live-mm"><span><strong>🔴 Live-match</strong> (vänner till någon av spelarna kan titta)<small>Bara för Snabbmatch. Åskådare ser gissningarna men inte de hemliga orden förrän matchen är slut.</small></span></label>
         <button type="button" class="btn-secondary" id="btn-mm-choose-cancel">Avbryt</button>
       </div>
       <div id="mm-wait-view" class="hidden">
@@ -6484,7 +6507,7 @@
       <div class="prof-actions" id="prof-actions">
         <button type="button" class="btn-challenge" id="btn-prof-challenge">⚔️ Utmana</button>
         <button type="button" class="btn-challenge-blitz" id="btn-prof-challenge-blitz">⚡ Snabbmatch (10 min)</button>
-        <label class="live-opt " id="live-prof-wrap"><input type="checkbox" id="live-prof"><span><strong>🔴 Live-match</strong> (alla i appen kan titta)<small>Bara för Snabbmatch. Åskådare ser gissningarna men inte de hemliga orden förrän matchen är slut.</small></span></label>
+        <label class="live-opt " id="live-prof-wrap"><input type="checkbox" id="live-prof"><span><strong>🔴 Live-match</strong> (vänner till någon av spelarna kan titta)<small>Bara för Snabbmatch. Åskådare ser gissningarna men inte de hemliga orden förrän matchen är slut.</small></span></label>
         <button type="button" class="btn-secondary btn-prof-friend hidden" id="btn-prof-friend">+ Vän</button>
       </div>
       <div class="prof-stats" id="prof-stats"></div>
@@ -9598,7 +9621,7 @@
           const lb = document.createElement("span");
           lb.className = "live-badge";
           lb.textContent = "LIVE";
-          lb.title = "Live-match: alla i appen kan titta";
+          lb.title = "Live-match: vänner till någon av spelarna kan titta";
           chSub.appendChild(document.createTextNode(" · "));
           chSub.appendChild(lb);
         }
@@ -10647,7 +10670,7 @@
         const isBlitz = mmActiveMode === "blitz10";
         if (mmWaitTitle) mmWaitTitle.textContent = isBlitz ? (mmActiveLive ? "🔴 LIVE · ⚡ Snabbmatch (10 min)" : "⚡ Snabbmatch (10 min)") : "🎲 Vanlig match";
         if (mmText) mmText.textContent = isBlitz
-          ? (mmActiveLive ? "Letar efter en motståndare som också valt Live-snabbmatch… (alla i appen kan titta)" : "Letar efter en motståndare som också valt Snabbmatch (10 min)…")
+          ? (mmActiveLive ? "Letar efter en motståndare som också valt Live-snabbmatch… (vänner till någon av spelarna kan titta)" : "Letar efter en motståndare som också valt Snabbmatch (10 min)…")
           : "Letar efter en motståndare som också valt Vanlig match…";
         mmChooseView.classList.add("hidden");
         mmWaitView.classList.remove("hidden");
@@ -12058,7 +12081,7 @@
           dot.className = "live-req-dot";
           dot.setAttribute("aria-hidden", "true");
           const msg = document.createElement("span");
-          msg.textContent = oppName + " vill göra matchen Live så att andra i appen kan titta.";
+          msg.textContent = oppName + " vill göra matchen Live så att vänner till någon av er kan titta.";
           txt.append(dot, msg);
 
           const acts = document.createElement("span");
@@ -13519,6 +13542,8 @@
             scLastList = Array.isArray(d.spectatorChat) ? d.spectatorChat : [];
             scSyncLoginState();
             scRender(scLastList);
+          } else if (res.status === 401 || res.status === 403) {
+            showSpecBlocked(res.status, d && d.error, d && d.code);
           } else if (res.status === 404) {
             $("spec-turn").textContent = "Den här live-matchen finns inte längre.";
             scGone = true;
@@ -13536,8 +13561,55 @@
       function stopSpecPolling() {
         if (specTimer) { clearInterval(specTimer); specTimer = null; }
       }
+      // --- Friends-only Live: clear Swedish message when the viewer may not watch ---
+      const SPEC_LOGIN_MSG = "Logga in för att se livematcher (endast vänner till någon av spelarna kan titta).";
+      const SPEC_FRIENDS_MSG = "Endast vänner till någon av spelarna kan titta på den här livematchen.";
+      function showSpecBlocked(status, serverMsg, code) {
+        stopSpecPolling();
+        spec.classList.add("spec-is-blocked");
+        const blk = $("spec-blocked");
+        if (!blk) return;
+        const login = status === 401;
+        if (login) {
+          // Logged-out visitors get the automatic login dialog on load; hide it so the 401 message
+          // and its own "Logga in" button are visible. The button opens the dialog again.
+          const ov = document.getElementById("name-overlay");
+          if (ov) ov.classList.add("hidden");
+        }
+        $("spec-blocked-title").textContent = login ? "Logga in för att titta" : (code === "PLAYER_NOT_SPECTATOR" ? "Du spelar den här matchen" : "Bara för vänner");
+        $("spec-blocked-text").textContent = (typeof serverMsg === "string" && serverMsg) ? serverMsg : (login ? SPEC_LOGIN_MSG : SPEC_FRIENDS_MSG);
+        $("btn-spec-blocked-login").classList.toggle("hidden", !login);
+        blk.classList.remove("hidden");
+        $("spec-turn").textContent = "";
+        $("spec-timer").textContent = "";
+        specMatch = null;
+        scLastList = [];
+        scGone = true;
+        scSyncLoginState();
+      }
+      function clearSpecBlocked() {
+        spec.classList.remove("spec-is-blocked");
+        const blk = $("spec-blocked");
+        if (blk) blk.classList.add("hidden");
+      }
+      if ($("btn-spec-blocked-home")) $("btn-spec-blocked-home").addEventListener("click", closeSpectator);
+      if ($("btn-spec-blocked-login")) $("btn-spec-blocked-login").addEventListener("click", () => {
+        const done = () => {
+          if (spec.classList.contains("hidden") || !specRoom) return;
+          clearSpecBlocked();
+          scGone = false;
+          $("spec-turn").textContent = "Laddar matchen…";
+          scSyncLoginState();
+          pollSpectator();
+          startSpecPolling();
+        };
+        if (typeof window.__openLoginDialog === "function") window.__openLoginDialog(done);
+        else if (typeof window.__sbRequireName === "function") window.__sbRequireName(done);
+      });
+
       function openSpectator(room) {
         specSeq++;
+        clearSpecBlocked();
         specRoom = room;
         specMatch = null;
         hiddenWhileSpectating.length = 0;
@@ -13561,6 +13633,7 @@
       }
       function closeSpectator() {
         specSeq++;
+        clearSpecBlocked();
         stopSpecPolling();
         specRoom = null;
         spec.classList.add("hidden");
@@ -13763,6 +13836,33 @@
           else if (typeof window.__sbRequireName === "function") window.__sbRequireName(done);
         });
       }
+
+      function spectateRoomFromUrl() {
+        try {
+          const q = new URLSearchParams(window.location.search).get("spectate");
+          const h = /^#spectate=([^&]+)/i.exec(window.location.hash || "");
+          const raw = q || (h && decodeURIComponent(h[1])) || "";
+          const room = String(raw).toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 12);
+          return room.length >= 4 ? room : "";
+        } catch (e) { return ""; }
+      }
+      function clearSpectateFromUrl() {
+        try {
+          const u = new URL(window.location.href);
+          u.searchParams.delete("spectate");
+          if (/^#spectate=/i.test(u.hash)) u.hash = "";
+          window.history.replaceState(null, "", u.pathname + u.search + u.hash);
+        } catch (e) {}
+      }
+      function openSpectateFromUrl() {
+        const room = spectateRoomFromUrl();
+        if (!room) return;
+        clearSpectateFromUrl();
+        openSpectator(room);
+      }
+      window.addEventListener("hashchange", () => { if (/^#spectate=/i.test(window.location.hash || "")) openSpectateFromUrl(); });
+      // Wait a moment so the start screen / login state has settled.
+      setTimeout(openSpectateFromUrl, 400);
 
       window.__liveSpectator = { open: openSpectator, close: closeSpectator, isOpen: () => !spec.classList.contains("hidden"), polling: () => !!specTimer, listPolling: () => !!listTimer };
 
