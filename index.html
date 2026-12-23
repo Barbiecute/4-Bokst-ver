@@ -8779,6 +8779,15 @@
       });
     });
 
+    // Orankad-märket används både av toppliste-/utmaningskoden och av matchlistan,
+    // som ligger i olika funktionsblock – därför definieras det här på gemensam nivå.
+    function makeUnrankedBadge() {
+      const b = document.createElement("span");
+      b.className = "unranked-badge";
+      b.textContent = "Orankad";
+      b.title = "Orankad match: påverkar inte rating";
+      return b;
+    }
     // ===== Scoreboard, Profiler, Utmaningar & Resultatpopup (V2) =====
     (function initScoreboard() {
       const NAME_KEY = "4bokstaver_player_name";
@@ -10402,13 +10411,6 @@
       const challengeInFlight = new Set();
       window.__challengePlayer = (t, tc, live) => launchChallenge(t, tc, live, unrankedChecked("unranked-prof"));
       function unrankedChecked(id) { const el = document.getElementById(id); return !!(el && el.checked); }
-      function makeUnrankedBadge() {
-        const b = document.createElement("span");
-        b.className = "unranked-badge";
-        b.textContent = "Orankad";
-        b.title = "Orankad match: påverkar inte rating";
-        return b;
-      }
       function launchChallenge(target, timeControl, isLive, unranked) {
         if (!target || !target.slug) return;
         const tc = timeControl === "blitz10" ? "blitz10" : "normal";
