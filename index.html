@@ -14252,8 +14252,12 @@
         const t = e.target;
         if (t === input && !input.readOnly) return;
         if (t && t !== input && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
-        if (t && t !== input && t !== document.body && t.tagName === "BUTTON" && (e.key === "Enter" || e.key === " ")) return;
-        if (document.querySelector(".modal:not(.hidden), [role=dialog]:not(.hidden)")) return;
+        // Enter/Space on a focused button keeps its normal meaning, except on the letter keys,
+        // where Enter submits the guess (as in the guess box).
+        if (t && t !== input && t !== document.body && (t.tagName === "BUTTON" || t.tagName === "A") && (e.key === "Enter" || e.key === " ")) {
+          if (!(e.key === "Enter" && t.classList && t.classList.contains("letter-btn"))) return;
+        }
+        if (document.querySelector(".sb-overlay:not(.hidden), [role=dialog]:not(.hidden)")) return;
         if (input.disabled) return;
         if (e.key === "Backspace") { e.preventDefault(); deleteLast(); return; }
         if (e.key === "Enter") {
