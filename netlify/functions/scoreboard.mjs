@@ -361,7 +361,10 @@ async function getActiveChallengesForUser(store, mySlug) {
   const expiredKeys = [];
   const seenPairs = new Set();
 
-  const pairKeys = await listAll(store, "challenges/pair/");
+  const allChallengeKeys = await listAll(store, "challenges/");
+  const pairKeys = allChallengeKeys.filter((k) => k.startsWith("challenges/pair/"));
+  const legacyKeys = allChallengeKeys.filter((k) => !k.startsWith("challenges/pair/"));
+
   if (pairKeys.length) {
     const pairItems = await Promise.all(pairKeys.map((k) => store.get(k, { type: "json" }).catch(() => null)));
     pairKeys.forEach((k, i) => {
@@ -380,8 +383,6 @@ async function getActiveChallengesForUser(store, mySlug) {
     });
   }
 
-  const legacyPrefix = `challenges/${mySlug}/`;
-  const legacyKeys = await listAll(store, legacyPrefix);
   if (legacyKeys.length) {
     const legacyItems = await Promise.all(legacyKeys.map((k) => store.get(k, { type: "json" }).catch(() => null)));
     legacyKeys.forEach((k, i) => {
@@ -390,9 +391,16 @@ async function getActiveChallengesForUser(store, mySlug) {
         expiredKeys.push(k);
         return;
       }
+      if (ch.toSlug !== mySlug && ch.fromSlug !== mySlug) return;
       const pk = canonicalPairKey(ch.fromSlug, ch.toSlug);
       if (pk && seenPairs.has(pk)) return;
-      incoming.push({ ...ch, legacy: true, pairKey: pk || undefined });
+      if (ch.toSlug === mySlug) {
+        incoming.push({ ...ch, legacy: true, pairKey: pk || undefined });
+        if (pk) seenPairs.add(pk);
+      } else if (ch.fromSlug === mySlug) {
+        outgoing.push({ ...ch, legacy: true, pairKey: pk || undefined });
+        if (pk) seenPairs.add(pk);
+      }
     });
   }
 
@@ -658,6 +666,7 @@ export default async (req) => {
                       gaveUp: Boolean(lg.guest && lg.guest.gaveUp),
                       archived: false,
                     };
+                    if (lg.host) lg.host.archived = false;
                     if (lg.status === "waiting_guest") lg.status = "setup";
                     lg.updatedAt = now;
                     await gamesStore.setJSON("games/" + lg.roomCode, lg);
@@ -788,6 +797,7 @@ export default async (req) => {
                   gaveUp: Boolean(lg.guest && lg.guest.gaveUp),
                   archived: false,
                 };
+                if (lg.host) lg.host.archived = false;
                 if (lg.status === "waiting_guest") lg.status = "setup";
                 lg.updatedAt = now;
                 await gamesStore.setJSON("games/" + lg.roomCode, lg);
@@ -831,8 +841,34 @@ export default async (req) => {
             if (allowed) await store.delete(path).catch(() => {});
           }
         }
-        if (id && action !== "withdrawChallenge") {
-          await store.delete(`challenges/${meSlug}/${id}`).catch(() => {});
+        if (action === "withdrawChallenge") {
+          if (otherSlug && id) {
+            const lp = `challenges/${otherSlug}/${id}`;
+            const lch = await store.get(lp, { type: "json" }).catch(() => null);
+            if (lch && lch.fromSlug === meSlug) await store.delete(lp).catch(() => {});
+          }
+          if (otherSlug) {
+            const lkeys = await listAll(store, `challenges/${otherSlug}/`);
+            for (const lk of lkeys) {
+              const lch = await store.get(lk, { type: "json" }).catch(() => null);
+              if (lch && lch.fromSlug === meSlug && lch.toSlug === otherSlug) {
+                await store.delete(lk).catch(() => {});
+              }
+            }
+          }
+        } else {
+          if (id) {
+            await store.delete(`challenges/${meSlug}/${id}`).catch(() => {});
+          }
+          if (otherSlug) {
+            const lkeys = await listAll(store, `challenges/${meSlug}/`);
+            for (const lk of lkeys) {
+              const lch = await store.get(lk, { type: "json" }).catch(() => null);
+              if (lch && lch.fromSlug === otherSlug && lch.toSlug === meSlug) {
+                await store.delete(lk).catch(() => {});
+              }
+            }
+          }
         }
         return json({ ok: true });
       }

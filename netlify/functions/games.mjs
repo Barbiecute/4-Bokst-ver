@@ -2,7 +2,7 @@ import { getStore } from "@netlify/blobs";
 import { getSessionUser, isAccountProtected } from "./_auth.mjs";
 import { calculateMatchPoints } from "./scoreboard.mjs";
 import { getAvatarsFor } from "./_avatar.mjs";
-import { withPairLock, findOngoingMatchForPair, setActivePairRef, clearActivePairRef } from "./_pairs.mjs";
+import { withPairLock, findOngoingMatchForPair, setActivePairRef, clearActivePairRef, isUnansweredInvite } from "./_pairs.mjs";
 
 // Wordfeud-style server-persisted simultaneous online games for 4 Bokstäver.
 // Stored in Netlify Blobs store "games" (consistency: "strong") under key games/<roomCode>.
@@ -173,7 +173,7 @@ async function listLiveMatches(store) {
     const game = await store.get("games/" + room, { type: "json" }).catch(() => null);
     if (!game || !isLiveGame(game)) { await store.delete(k).catch(() => {}); continue; }
     if (game.status === "playing" && await enforceTurnTimeout(store, game, nowMs)) { /* finished by timeout -> removed from index */ }
-    if (game.status !== "playing" || !(game.guest && game.guest.slug)) { await store.delete(k).catch(() => {}); continue; }
+    if (game.status !== "playing" || !(game.guest && game.guest.slug) || isUnansweredInvite(game)) { await store.delete(k).catch(() => {}); continue; }
     const upd = Date.parse(game.updatedAt || game.createdAt || "");
     if (isFinite(upd) && upd < nowMs - LIVE_STALE_MS) { await store.delete(k).catch(() => {}); continue; }
     out.push(game);
@@ -620,6 +620,7 @@ export default async (req) => {
         const summaries = [];
         for (const g of docs) {
           if (!g || !g.roomCode) continue;
+          if (isUnansweredInvite(g)) continue;
           const ts = Date.parse(g.updatedAt || g.createdAt || "");
           if (isFinite(ts) && ts < cutoff) continue;
           const role = getRole(g, playerSlug);
@@ -770,8 +771,9 @@ export default async (req) => {
             if (fresh.guest && fresh.guest.slug && fresh.guest.slug !== playerSlug) {
               return { status: 403, body: { ok: false, error: "Den här matchen är redan full." } };
             }
-            const alreadyAssigned = !!(fresh.guest && fresh.guest.slug === playerSlug);
-            if (!alreadyAssigned && hostSlugForJoin && hostSlugForJoin !== playerSlug) {
+            const wasUnanswered = isUnansweredInvite(fresh);
+            const alreadyJoined = !!(fresh.guest && fresh.guest.slug === playerSlug) && !wasUnanswered;
+            if (!alreadyJoined && hostSlugForJoin && hostSlugForJoin !== playerSlug) {
               const existing = await findOngoingMatchForPair(store, hostSlugForJoin, playerSlug, {
                 excludeRoomCode: roomCode,
                 onExpired: (gm) => enforceTurnTimeout(store, gm),
@@ -800,6 +802,9 @@ export default async (req) => {
               gaveUp: Boolean(fresh.guest && fresh.guest.gaveUp),
               archived: false,
             };
+            if (wasUnanswered && fresh.host) {
+              fresh.host.archived = false;
+            }
             if (fresh.status === "waiting_guest") {
               fresh.status = (fresh.host.secret && fresh.guest.secret) ? "playing" : "setup";
             }
@@ -826,6 +831,56 @@ export default async (req) => {
         if (me.secret) return json({ ok: true, game: await gameViewForPlayer(store, game, playerSlug) });
         const word = cleanWord(body.secret);
         if (!word) return json({ ok: false, error: "Ordet måste vara 4 unika svenska bokstäver." }, 400);
+        if (role === "guest" && isUnansweredInvite(game) && game.host && game.host.slug && game.host.slug !== playerSlug) {
+          try {
+            const secretOut = await withPairLock(store, game.host.slug, playerSlug, async () => {
+              const fresh = await store.get(key, { type: "json" }).catch(() => null);
+              if (!fresh) return { status: 404, body: { ok: false, error: "Hittade ingen match med den koden." } };
+              if (fresh.status === "finished") return { status: 400, body: { ok: false, error: "Matchen är redan slut." } };
+              if (isUnansweredInvite(fresh)) {
+                const existing = await findOngoingMatchForPair(store, fresh.host.slug, playerSlug, {
+                  excludeRoomCode: roomCode,
+                  onExpired: (gm) => enforceTurnTimeout(store, gm),
+                });
+                if (existing) {
+                  const oppName = (fresh.host && fresh.host.name) || "den här spelaren";
+                  return {
+                    status: 409,
+                    body: {
+                      ok: false,
+                      code: "ALREADY_PLAYING",
+                      existingRoomCode: existing.roomCode,
+                      opponentName: oppName,
+                      error: "Du har redan en match igång mot " + oppName + ".",
+                    },
+                  };
+                }
+              }
+              fresh.guest.secret = word;
+              fresh.guest.name = playerName;
+              fresh.guest.joined = true;
+              fresh.guest.archived = false;
+              if (fresh.host) fresh.host.archived = false;
+              if (fresh.host && fresh.host.secret && fresh.guest.secret) {
+                fresh.status = "playing";
+                if (!fresh.startedAt) fresh.startedAt = now;
+                fresh.turn = "host";
+                fresh.turnStartedAt = now;
+                fresh.turnDeadline = Date.parse(now) + gameTurnTimeoutMs(fresh);
+              } else {
+                fresh.status = "setup";
+              }
+              fresh.updatedAt = now;
+              await saveGame(store, key, fresh);
+              await setActivePairRef(store, fresh);
+              return { status: 200, body: { ok: true, game: await gameViewForPlayer(store, fresh, playerSlug) } };
+            });
+            return json(secretOut.body, secretOut.status);
+          } catch (e) {
+            if (e && e.code === "PAIR_LOCK_BUSY") return json({ ok: false, error: e.message }, 409);
+            throw e;
+          }
+        }
         me.secret = word;
         me.name = playerName;
         if (role === "guest") me.joined = true;
@@ -927,7 +982,7 @@ export default async (req) => {
         // Anti-abuse: an ongoing match can never be hidden – otherwise a player could dodge a loss
         // and deny the opponent their points. Only finished matches, or an invite nobody joined yet,
         // may be removed from the list.
-        const opponentJoined = !!(game.guest && game.guest.slug);
+        const opponentJoined = !!(game.guest && game.guest.slug) && !isUnansweredInvite(game);
         if (game.status !== "finished" && opponentJoined) {
           return json({ ok: false, error: "Pågående matcher kan inte tas bort. Spela klart eller ge upp i matchen." }, 400);
         }

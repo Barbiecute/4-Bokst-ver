@@ -11280,7 +11280,7 @@
           const opp = g.opponentName || "Motspelaren";
           const isSetup = g.status === "setup";
           if (!tnViewing(g.roomCode)) {
-            tnToast({ room: g.roomCode, title: isSetup && prev === undefined ? "Ny utmaning!" : "Din tur!", sub: isSetup ? "Välj ditt hemliga ord mot " + opp : opp + " väntar på din gissning" });
+            tnToast({ room: g.roomCode, title: isSetup && prev === undefined ? "Matchen är igång!" : "Din tur!", sub: isSetup ? "Välj ditt hemliga ord mot " + opp : opp + " väntar på din gissning" });
           }
           tnDesktop(g, isSetup, opp);
         });
