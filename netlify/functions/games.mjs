@@ -201,6 +201,113 @@ export function sanitizeGameForPlayer(game, slug) {
   };
 }
 
+// ----- Persistent chat per opponent pair -------------------------------------------------
+// Each 2-player match keeps its own chat in its game document (g.chat, capped at 100) exactly as
+// before. In addition, every message is mirrored into one log per pair of players,
+// "pair-chat/<slugA>__<slugB>" (slugs sorted, capped at PAIR_CHAT_MAX), so the conversation with
+// the same opponent carries over to later matches. The pair log is created lazily: the first time
+// it is needed it is backfilled once from all existing games/ documents of that pair (including
+// archived and older ones); after that every poll is a single blob read.
+const PAIR_CHAT_PREFIX = "pair-chat/";
+const PAIR_CHAT_MAX = 200;
+
+export function pairChatKey(game) {
+  const a = game && game.host && game.host.slug;
+  const b = game && game.guest && game.guest.slug;
+  if (!a || !b) return null;
+  return PAIR_CHAT_PREFIX + [String(a), String(b)].sort().join("__");
+}
+
+// Pair-log entry: same fields as a room chat message (+ roomCode it was sent in).
+function toPairMessage(m, roomCode) {
+  if (!m || typeof m !== "object") return null;
+  return {
+    id: m.id || null,
+    fromSlug: m.fromSlug || null,
+    fromName: m.fromName || null,
+    text: typeof m.text === "string" ? m.text : "",
+    at: m.at || null,
+    roomCode: m.roomCode || roomCode || null,
+  };
+}
+
+function mergePairMessages(...lists) {
+  const out = [];
+  const seen = new Set();
+  for (const list of lists) {
+    for (const m of Array.isArray(list) ? list : []) {
+      if (!m || typeof m !== "object") continue;
+      if (m.id) {
+        if (seen.has(m.id)) continue;
+        seen.add(m.id);
+      }
+      out.push(m);
+    }
+  }
+  out.sort((x, y) => String(x.at || "").localeCompare(String(y.at || "")));
+  return out.length > PAIR_CHAT_MAX ? out.slice(-PAIR_CHAT_MAX) : out;
+}
+
+async function backfillPairChat(store, key) {
+  const keys = await listAllKeys(store, "games/");
+  const docs = await Promise.all(keys.map((k) => store.get(k, { type: "json" }).catch(() => null)));
+  const lists = [];
+  for (const g of docs) {
+    if (!g || pairChatKey(g) !== key || !Array.isArray(g.chat)) continue;
+    lists.push(g.chat.map((m) => toPairMessage(m, g.roomCode)).filter(Boolean));
+  }
+  return mergePairMessages(...lists);
+}
+
+// Returns the pair log messages (creating the log once via backfill). Never throws.
+async function loadPairChat(store, game) {
+  const key = pairChatKey(game);
+  if (!key) return [];
+  try {
+    const doc = await store.get(key, { type: "json" });
+    if (doc && Array.isArray(doc.messages)) return doc.messages;
+    const messages = await backfillPairChat(store, key);
+    await store.setJSON(key, { messages, backfilledAt: new Date().toISOString(), updatedAt: new Date().toISOString() });
+    return messages;
+  } catch (e) {
+    console.error("pair chat load failed", e);
+    return [];
+  }
+}
+
+// Mirror a newly sent room message into the pair log. Never throws.
+async function appendPairChat(store, game, message) {
+  const key = pairChatKey(game);
+  if (!key || !message) return;
+  try {
+    const existing = await loadPairChat(store, game);
+    const messages = mergePairMessages(existing, [toPairMessage(message, game.roomCode)]);
+    await store.setJSON(key, { messages, updatedAt: new Date().toISOString() });
+  } catch (e) {
+    console.error("pair chat append failed", e);
+  }
+}
+
+// Sanitized game view + chatHistory (messages from EARLIER matches between the same two players).
+// g.chat stays exactly the current room's messages, so unread counts and old clients are unaffected.
+async function gameViewForPlayer(store, game, slug) {
+  const safe = sanitizeGameForPlayer(game, slug);
+  if (!safe) return null;
+  let history = [];
+  try {
+    if (pairChatKey(game)) {
+      const all = await loadPairChat(store, game);
+      const currentIds = new Set((safe.chat || []).map((m) => m && m.id).filter(Boolean));
+      history = all.filter((m) => m && m.roomCode !== game.roomCode && !(m.id && currentIds.has(m.id)));
+    }
+  } catch (e) {
+    console.error("pair chat view failed", e);
+    history = [];
+  }
+  safe.chatHistory = history;
+  return safe;
+}
+
 function summarizeGameForPlayer(game, role) {
   const oppRole = role === "host" ? "guest" : "host";
   const me = game[role];
@@ -306,7 +413,7 @@ export default async (req) => {
         const game = await store.get("games/" + roomParam, { type: "json" }).catch(() => null);
         if (!game) return json({ ok: false, error: "Matchen hittades inte." }, 404);
         if (getRole(game, playerSlug)) await enforceTurnTimeout(store, game);
-        const safe = sanitizeGameForPlayer(game, playerSlug);
+        const safe = await gameViewForPlayer(store, game, playerSlug);
         if (!safe) return json({ ok: false, error: "Du är inte med i denna match." }, 403);
         const av = await getAvatarsFor([safe.me && safe.me.slug, safe.opponent && safe.opponent.slug]);
         if (safe.me) safe.me.avatar = av[safe.me.slug] || null;
@@ -404,7 +511,7 @@ export default async (req) => {
           },
         };
         await store.setJSON("games/" + roomCode, game);
-        return json({ ok: true, game: sanitizeGameForPlayer(game, hostSlug) });
+        return json({ ok: true, game: await gameViewForPlayer(store, game, hostSlug) });
       }
 
       const roomCode = cleanRoomCode(body.roomCode);
@@ -418,7 +525,7 @@ export default async (req) => {
       if ((action === "guess" || action === "give_up") && getRole(game, playerSlug)) {
         if (await enforceTurnTimeout(store, game)) {
           // Too late: the 48h window ran out before this move arrived -> no guess accepted
-          return json({ ok: true, timedOut: true, game: sanitizeGameForPlayer(game, playerSlug) });
+          return json({ ok: true, timedOut: true, game: await gameViewForPlayer(store, game, playerSlug) });
         }
       }
 
@@ -428,7 +535,7 @@ export default async (req) => {
           game.host.archived = false;
           game.updatedAt = now;
           await store.setJSON(key, game);
-          return json({ ok: true, game: sanitizeGameForPlayer(game, playerSlug) });
+          return json({ ok: true, game: await gameViewForPlayer(store, game, playerSlug) });
         }
         if (game.guest && game.guest.slug && game.guest.slug !== playerSlug) {
           return json({ ok: false, error: "Den här matchen är redan full." }, 403);
@@ -448,7 +555,7 @@ export default async (req) => {
         }
         game.updatedAt = now;
         await store.setJSON(key, game);
-        return json({ ok: true, game: sanitizeGameForPlayer(game, playerSlug) });
+        return json({ ok: true, game: await gameViewForPlayer(store, game, playerSlug) });
       }
 
       const role = getRole(game, playerSlug);
@@ -459,7 +566,7 @@ export default async (req) => {
 
       if (action === "set_secret") {
         if (game.status === "finished") return json({ ok: false, error: "Matchen är redan slut." }, 400);
-        if (me.secret) return json({ ok: true, game: sanitizeGameForPlayer(game, playerSlug) });
+        if (me.secret) return json({ ok: true, game: await gameViewForPlayer(store, game, playerSlug) });
         const word = cleanWord(body.secret);
         if (!word) return json({ ok: false, error: "Ordet måste vara 4 unika svenska bokstäver." }, 400);
         me.secret = word;
@@ -474,7 +581,7 @@ export default async (req) => {
         }
         game.updatedAt = now;
         await store.setJSON(key, game);
-        return json({ ok: true, game: sanitizeGameForPlayer(game, playerSlug) });
+        return json({ ok: true, game: await gameViewForPlayer(store, game, playerSlug) });
       }
 
       if (action === "guess") {
@@ -513,11 +620,11 @@ export default async (req) => {
         game.updatedAt = now;
         await store.setJSON(key, game);
         if (game.status === "finished") await recordFinishedMatch(game);
-        return json({ ok: true, game: sanitizeGameForPlayer(game, playerSlug) });
+        return json({ ok: true, game: await gameViewForPlayer(store, game, playerSlug) });
       }
 
       if (action === "give_up") {
-        if (game.status === "finished") return json({ ok: true, game: sanitizeGameForPlayer(game, playerSlug) });
+        if (game.status === "finished") return json({ ok: true, game: await gameViewForPlayer(store, game, playerSlug) });
         // "Ge upp" is a forfeit: the match ends right away and the opponent gets the win
         // (or their normal result if they already solved). recordFinishedMatch() below books it.
         me.gaveUp = true;
@@ -528,7 +635,7 @@ export default async (req) => {
         game.updatedAt = now;
         await store.setJSON(key, game);
         if (game.status === "finished") await recordFinishedMatch(game);
-        return json({ ok: true, game: sanitizeGameForPlayer(game, playerSlug) });
+        return json({ ok: true, game: await gameViewForPlayer(store, game, playerSlug) });
       }
 
       if (action === "chat") {
@@ -547,7 +654,9 @@ export default async (req) => {
         if (game.chat.length > 100) game.chat = game.chat.slice(-100);
         game.updatedAt = now;
         await store.setJSON(key, game);
-        return json({ ok: true, game: sanitizeGameForPlayer(game, playerSlug) });
+        // Also keep the message in the per-opponent log so it survives into later matches.
+        await appendPairChat(store, game, game.chat[game.chat.length - 1]);
+        return json({ ok: true, game: await gameViewForPlayer(store, game, playerSlug) });
       }
 
       if (action === "archive") {

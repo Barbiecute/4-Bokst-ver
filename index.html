@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <script>(function(){var r=document.documentElement;try{if(localStorage.getItem("4bokstaver_theme_v2")==="light"){r.removeAttribute("data-theme");r.style.background="";}else{r.setAttribute("data-theme","dark");}}catch(e){r.setAttribute("data-theme","dark");}})();</script>
-  <script>(function(){var r=document.documentElement;try{var raw=localStorage.getItem("4bokstaver_settings_v1");if(!raw)return;var s=JSON.parse(raw);if(!s||typeof s!=="object")return;if(["xsmall","small","large","xlarge"].indexOf(s.textSize)>=0)r.setAttribute("data-text-size",s.textSize);if(s.highContrast)r.setAttribute("data-contrast","high");if(s.showOpponentGuesses===false)r.setAttribute("data-hide-opponent","1");if(s.plainScore)r.setAttribute("data-plain-score","1");if(s.largeMobileMenu)r.setAttribute("data-mobile-menu","large");if(s.sideBySideGuesses===true||(typeof s.sideBySideGuesses!=="boolean"&&s.preset==="young"))r.setAttribute("data-side-by-side","1");if(s.preset==="elder"||s.preset==="young"||s.preset==="custom")r.setAttribute("data-preset",s.preset);}catch(e){}})();</script>
+  <script>(function(){var r=document.documentElement;try{var raw=localStorage.getItem("4bokstaver_settings_v1");if(!raw)return;var s=JSON.parse(raw);if(!s||typeof s!=="object")return;if(["xsmall","small","large","xlarge"].indexOf(s.textSize)>=0)r.setAttribute("data-text-size",s.textSize);if(s.highContrast)r.setAttribute("data-contrast","high");if(s.showOpponentGuesses===false)r.setAttribute("data-hide-opponent","1");if(s.plainScore)r.setAttribute("data-plain-score","1");if(s.largeMobileMenu)r.setAttribute("data-mobile-menu","large");if(s.sideBySideGuesses===true||(typeof s.sideBySideGuesses!=="boolean"&&s.preset==="young"))r.setAttribute("data-side-by-side","1");if(s.preset==="elder"||s.preset==="young"||s.preset==="custom")r.setAttribute("data-preset",s.preset);var lm=(s.layoutMode==="compact"||s.layoutMode==="normal"||s.layoutMode==="large")?s.layoutMode:(s.preset==="elder"?"large":(s.preset==="young"?"compact":"normal"));if(lm==="compact"||lm==="large")r.setAttribute("data-layout",lm);}catch(e){}})();</script>
 
   <script>
     // ===== Player avatars: presets, global cache & renderer =====
@@ -1205,6 +1205,34 @@
       flex-direction: column;
       gap: 0.4rem;
       padding: 0.25rem 0.1rem 0.45rem;
+    }
+    .chat-divider {
+      align-self: stretch;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      margin: 0.2rem 0;
+      color: var(--text-muted);
+      font-size: 0.72em;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      text-align: center;
+    }
+    .chat-divider::before,
+    .chat-divider::after {
+      content: "";
+      flex: 1 1 auto;
+      height: 1px;
+      background: var(--border);
+    }
+    .chat-divider span {
+      flex: 0 1 auto;
+      padding: 0.1rem 0.6rem;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      white-space: nowrap;
     }
     .chat-empty {
       text-align: center;
@@ -2627,6 +2655,12 @@
       min-width: 0;
       flex: 1;
     }
+    .settings-account { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border, rgba(127,127,127,0.25)); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    .settings-account-title { align-self: flex-start; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; opacity: 0.7; }
+    .prof-logout-wrap { margin-top: 18px; display: flex; justify-content: center; }
+    .logout-labeled-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 42px; padding: 9px 22px; border-radius: 12px; border: 1.5px solid var(--danger-border); background: transparent; color: var(--danger-text); font: inherit; font-weight: 700; font-size: 0.95rem; cursor: pointer; transition: background 0.15s, color 0.15s; }
+    .logout-labeled-btn:hover, .logout-labeled-btn:focus-visible { background: var(--danger-soft); }
+    .settings-account.hidden, .prof-logout-wrap.hidden { display: none; }
     .player-logout-ico-btn {
       width: 30px;
       height: 30px;
@@ -2725,7 +2759,7 @@
     html[data-contrast="high"] .sb-list .sb-gap { color: var(--text); }
     .sb-show-all { display: block; width: 100%; margin-top: 0.6rem; padding: 0.55rem 0.9rem; min-height: 40px; border-radius: 10px; border: 1px solid var(--border, rgba(127,127,127,0.35)); background: transparent; color: var(--text); font: inherit; font-size: 0.92em; font-weight: 600; cursor: pointer; opacity: 0.85; }
     .sb-show-all:hover, .sb-show-all:focus-visible { opacity: 1; background: rgba(127,127,127,0.12); }
-    html[data-preset="elder"] .sb-show-all { min-height: 48px; font-size: 1.05em; }
+    html[data-layout="large"] .sb-show-all { min-height: 48px; font-size: 1.05em; }
     html[data-contrast="high"] .sb-show-all { border-width: 2px; border-color: var(--text); opacity: 1; }
     .sb-rank-medal.r1 { background: linear-gradient(135deg, #FDE047, #EAB308); color: #713F12; box-shadow: 0 2px 6px rgba(234, 179, 8, 0.35); }
     .sb-rank-medal.r2 { background: linear-gradient(135deg, #E2E8F0, #94A3B8); color: #1E293B; box-shadow: 0 2px 6px rgba(148, 163, 184, 0.32); }
@@ -3561,10 +3595,10 @@
     }
     .side-tab-check input { width: 22px; height: 22px; margin: 0; accent-color: var(--accent); flex-shrink: 0; cursor: pointer; }
     .side-tab-check input:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-    html[data-preset="elder"] .side-tab-check,
+    html[data-layout="large"] .side-tab-check,
     html[data-text-size="large"] .side-tab-check,
     html[data-text-size="xlarge"] .side-tab-check { min-height: 52px; font-size: 1.05rem; }
-    html[data-preset="elder"] .side-tab-check input,
+    html[data-layout="large"] .side-tab-check input,
     html[data-text-size="large"] .side-tab-check input,
     html[data-text-size="xlarge"] .side-tab-check input { width: 26px; height: 26px; }
     html[data-contrast="high"] .side-tab-sub { border-color: var(--text); }
@@ -4002,25 +4036,25 @@
     html[data-text-size="xlarge"] .top-settings-btn,
     html[data-text-size="xlarge"] .top-games-btn,
     html[data-text-size="xlarge"] .ag-tab,
-    html[data-preset="elder"] .btn-primary,
-    html[data-preset="elder"] .btn-secondary,
-    html[data-preset="elder"] .top-settings-btn,
-    html[data-preset="elder"] .top-games-btn,
-    html[data-preset="elder"] .top-score-btn,
-    html[data-preset="elder"] .top-notif-btn,
-    html[data-preset="elder"] .top-theme-btn,
-    html[data-preset="elder"] .ag-tab,
-    html[data-preset="elder"] .mode-sub-btn {
+    html[data-layout="large"] .btn-primary,
+    html[data-layout="large"] .btn-secondary,
+    html[data-layout="large"] .top-settings-btn,
+    html[data-layout="large"] .top-games-btn,
+    html[data-layout="large"] .top-score-btn,
+    html[data-layout="large"] .top-notif-btn,
+    html[data-layout="large"] .top-theme-btn,
+    html[data-layout="large"] .ag-tab,
+    html[data-layout="large"] .mode-sub-btn {
       min-height: 44px;
     }
-    html[data-preset="elder"] .top-score-btn,
-    html[data-preset="elder"] .top-notif-btn,
-    html[data-preset="elder"] .top-theme-btn {
+    html[data-layout="large"] .top-score-btn,
+    html[data-layout="large"] .top-notif-btn,
+    html[data-layout="large"] .top-theme-btn {
       min-width: 44px;
     }
     html[data-text-size="large"] .letter-btn,
     html[data-text-size="xlarge"] .letter-btn,
-    html[data-preset="elder"] .letter-btn {
+    html[data-layout="large"] .letter-btn {
       min-height: 44px;
       font-size: 1rem;
     }
@@ -4190,64 +4224,59 @@
       outline-offset: 2px;
     }
 
-    /* ===== "Jag är ung och frisk": kompakt matchvy (sidan scrollar som vanligt när den blir längre) ===== */
-    html[data-preset="young"] body:has(> .container.in-game) { padding: 0.35rem 0.5rem !important; }
-    html[data-preset="young"] .container.in-game { display: flex !important; flex-direction: column; }
-    html[data-preset="young"] .container.in-game header { margin: 0 0 0.2rem !important; padding: 0 !important; }
-    html[data-preset="young"] .container.in-game .brand-home-btn { padding: 0.1rem 0.4rem; }
-    html[data-preset="young"] .container.in-game header h1 { font-size: 1.35rem; }
-    html[data-preset="young"] .container.in-game .player-bar { margin-bottom: 0.3rem !important; }
-    html[data-preset="young"] .container.in-game .help-section { display: none !important; }
-    html[data-preset="young"] .container.in-game #game-screen { margin: 0 !important; }
-    html[data-preset="young"] .container.in-game .card { padding: 0.5rem 0.65rem !important; margin-bottom: 0.4rem !important; }
-    html[data-preset="young"] .container.in-game .card label { margin-bottom: 0.25rem !important; font-size: 0.8rem; }
-    html[data-preset="young"] .container.in-game .turn-bar { margin-bottom: 0.4rem !important; padding: 0.3rem 0.5rem !important; gap: 0.4rem !important; min-height: 0 !important; }
-    html[data-preset="young"] .container.in-game .turn-bar .status { padding: 0.3rem 0.55rem !important; font-size: 0.82rem; margin: 0 !important; }
-    html[data-preset="young"] .container.in-game .guess-count { font-size: 0.78rem; }
-    html[data-preset="young"] .container.in-game #history-card,
-    html[data-preset="young"] .container.in-game #opponent-history-card { max-height: none !important; overflow: visible !important; }
-    html[data-preset="young"] .container.in-game #opponent-history-card.hidden { display: none !important; }
-    html[data-preset="young"][data-hide-opponent="1"] .container.in-game #opponent-history-card { display: none !important; }
-    html[data-preset="young"] .container.in-game .history-item { padding: 0.3rem 0.3rem; }
-    html[data-preset="young"] .container.in-game .game-bottom-actions { margin: 0.2rem 0 0 !important; gap: 0.3rem !important; flex-wrap: nowrap !important; display: flex !important; }
-    html[data-preset="young"] .container.in-game .game-bottom-actions button { flex: 1 1 0; min-width: 0; min-height: 38px; padding: 0.35rem 0.3rem !important; font-size: 0.8rem; margin: 0 !important; white-space: nowrap; }
+    /* ===== Kompakt layoutstil: kompakt matchvy (sidan scrollar som vanligt när den blir längre) ===== */
+    html[data-layout="compact"] body:has(> .container.in-game) { padding: 0.35rem 0.5rem !important; }
+    html[data-layout="compact"] .container.in-game { display: flex !important; flex-direction: column; }
+    html[data-layout="compact"] .container.in-game header { margin: 0 0 0.2rem !important; padding: 0 !important; }
+    html[data-layout="compact"] .container.in-game .brand-home-btn { padding: 0.1rem 0.4rem; }
+    html[data-layout="compact"] .container.in-game header h1 { font-size: 1.35rem; }
+    html[data-layout="compact"] .container.in-game .player-bar { margin-bottom: 0.3rem !important; }
+    html[data-layout="compact"] .container.in-game .help-section { display: none !important; }
+    html[data-layout="compact"] .container.in-game #game-screen { margin: 0 !important; }
+    html[data-layout="compact"] .container.in-game .card { padding: 0.5rem 0.65rem !important; margin-bottom: 0.4rem !important; }
+    html[data-layout="compact"] .container.in-game .card label { margin-bottom: 0.25rem !important; font-size: 0.8rem; }
+    html[data-layout="compact"] .container.in-game .turn-bar { margin-bottom: 0.4rem !important; padding: 0.3rem 0.5rem !important; gap: 0.4rem !important; min-height: 0 !important; }
+    html[data-layout="compact"] .container.in-game .turn-bar .status { padding: 0.3rem 0.55rem !important; font-size: 0.82rem; margin: 0 !important; }
+    html[data-layout="compact"] .container.in-game .guess-count { font-size: 0.78rem; }
+    html[data-layout="compact"] .container.in-game #history-card,
+    html[data-layout="compact"] .container.in-game #opponent-history-card { max-height: none !important; overflow: visible !important; }
+    html[data-layout="compact"] .container.in-game #opponent-history-card.hidden { display: none !important; }
+    html[data-layout="compact"][data-hide-opponent="1"] .container.in-game #opponent-history-card { display: none !important; }
+    html[data-layout="compact"] .container.in-game .history-item { padding: 0.3rem 0.3rem; }
+    html[data-layout="compact"] .container.in-game .game-bottom-actions { margin: 0.2rem 0 0 !important; gap: 0.3rem !important; flex-wrap: nowrap !important; display: flex !important; }
+    html[data-layout="compact"] .container.in-game .game-bottom-actions button { flex: 1 1 0; min-width: 0; min-height: 38px; padding: 0.35rem 0.3rem !important; font-size: 0.8rem; margin: 0 !important; white-space: nowrap; }
     @media (min-width: 901px) {
-      html[data-preset="young"] .container.in-game #game-screen { display: grid !important; }
-      html[data-preset="young"] .container.in-game #game-screen > .turn-bar { grid-row: 1; grid-column: 1 / -1; }
-      html[data-preset="young"] .container.in-game #game-screen > #live-status { grid-row: 2; grid-column: 1 / -1; }
-      html[data-preset="young"] .container.in-game #game-screen > .game-bottom-actions { grid-row: 4; grid-column: 1 / -1; }
-      html[data-preset="young"] .container.in-game #game-screen > #game-status, html[data-preset="young"] .container.in-game #game-screen > #guess-count { grid-column: 1 / -1; }
-      html[data-preset="young"] .container.in-game .game-col-right { display: flex; flex-direction: column; gap: 0.4rem; }
-      html[data-preset="young"] .container.in-game .game-col-right > .card { margin-bottom: 0 !important; }
-      html[data-preset="young"] .container.in-game .game-col-right > #chat-card { flex: 0 1 auto; }
-      html[data-preset="young"] .container.in-game .history { max-height: none !important; }
+      html[data-layout="compact"] .container.in-game #game-screen { display: grid !important; }
+      html[data-layout="compact"] .container.in-game #game-screen > .turn-bar { grid-row: 1; grid-column: 1 / -1; }
+      html[data-layout="compact"] .container.in-game #game-screen > #live-status { grid-row: 2; grid-column: 1 / -1; }
+      html[data-layout="compact"] .container.in-game #game-screen > .game-bottom-actions { grid-row: 4; grid-column: 1 / -1; }
+      html[data-layout="compact"] .container.in-game #game-screen > #game-status, html[data-layout="compact"] .container.in-game #game-screen > #guess-count { grid-column: 1 / -1; }
+      html[data-layout="compact"] .container.in-game .game-col-right { display: flex; flex-direction: column; gap: 0.4rem; }
+      html[data-layout="compact"] .container.in-game .game-col-right > .card { margin-bottom: 0 !important; }
+      html[data-layout="compact"] .container.in-game .game-col-right > #chat-card { flex: 0 1 auto; }
+      html[data-layout="compact"] .container.in-game .history { max-height: none !important; }
     }
     @media (max-width: 900px) {
-      html[data-preset="young"] .container.in-game #game-screen { display: flex !important; flex-direction: column; }
-      html[data-preset="young"] .container.in-game .game-col-right { display: grid !important; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.4rem; align-items: stretch; }
-      html[data-preset="young"] .container.in-game .game-col-right > .card { margin-bottom: 0 !important; min-width: 0; }
-      html[data-preset="young"] .container.in-game .game-col-right > #chat-card:not(.hidden) { grid-column: 1 / -1; }
-      html[data-preset="young"] .container.in-game .game-col-right > #history-card:only-child,
-      html[data-preset="young"] .container.in-game .game-col-right:not(:has(#opponent-history-card:not(.hidden))) > #history-card { grid-column: 1 / -1; }
-      html[data-preset="young"] .container.in-game .history-col-head,
-      html[data-preset="young"] .container.in-game .alpha-legend,
-      html[data-preset="young"] .container.in-game .scratch-pos,
-      html[data-preset="young"] .container.in-game label[for="guess-input"] { display: none !important; }
-      html[data-preset="young"] .container.in-game .guess-input-row input,
-      html[data-preset="young"] .container.in-game .guess-input-row button { height: 2.5rem !important; min-height: 0 !important; }
-      html[data-preset="young"] .container.in-game .scratch-input { height: 2.1rem !important; font-size: 1.05rem !important; }
-      html[data-preset="young"] .container.in-game .scratch-slots { margin-bottom: 0.3rem !important; gap: 0.3rem !important; }
-      html[data-preset="young"] .container.in-game .scratch-lock { height: 1.6rem !important; min-height: 0 !important; }
-      html[data-preset="young"] .container.in-game .scratch-actions { gap: 0.3rem !important; }
-      html[data-preset="young"] .container.in-game .scratch-actions button { min-height: 32px !important; padding: 0.25rem 0.35rem !important; font-size: 0.74rem !important; margin: 0 !important; }
-      html[data-preset="young"] .container.in-game .alpha-head { margin-bottom: 0.25rem !important; }
-      html[data-preset="young"] .container.in-game .letter-grid { gap: 3px !important; }
-      html[data-preset="young"] .container.in-game .letter-btn { height: 27px !important; min-height: 0 !important; padding: 0 !important; font-size: 0.78rem !important; }
-      html[data-preset="young"] .container.in-game .guess-tile { width: 22px !important; height: 25px !important; font-size: 0.8rem !important; border-radius: 6px; }
-      html[data-preset="young"] .container.in-game .guess-word-tiles { gap: 0.18rem !important; }
-      html[data-preset="young"] .container.in-game .score { padding: 0.15rem 0.4rem !important; min-width: 0 !important; font-size: 0.78rem !important; }
-      html[data-preset="young"] .container.in-game .history-item { gap: 0.25rem; }
-      html[data-preset="young"] .container.in-game .score-plain { font-size: 0.7rem !important; }
+      html[data-layout="compact"] .container.in-game #game-screen { display: flex !important; flex-direction: column; }
+      html[data-layout="compact"] .container.in-game .history-col-head,
+      html[data-layout="compact"] .container.in-game .alpha-legend,
+      html[data-layout="compact"] .container.in-game .scratch-pos,
+      html[data-layout="compact"] .container.in-game label[for="guess-input"] { display: none !important; }
+      html[data-layout="compact"] .container.in-game .guess-input-row input,
+      html[data-layout="compact"] .container.in-game .guess-input-row button { height: 2.5rem !important; min-height: 0 !important; }
+      html[data-layout="compact"] .container.in-game .scratch-input { height: 2.1rem !important; font-size: 1.05rem !important; }
+      html[data-layout="compact"] .container.in-game .scratch-slots { margin-bottom: 0.3rem !important; gap: 0.3rem !important; }
+      html[data-layout="compact"] .container.in-game .scratch-lock { height: 1.6rem !important; min-height: 0 !important; }
+      html[data-layout="compact"] .container.in-game .scratch-actions { gap: 0.3rem !important; }
+      html[data-layout="compact"] .container.in-game .scratch-actions button { min-height: 32px !important; padding: 0.25rem 0.35rem !important; font-size: 0.74rem !important; margin: 0 !important; }
+      html[data-layout="compact"] .container.in-game .alpha-head { margin-bottom: 0.25rem !important; }
+      html[data-layout="compact"] .container.in-game .letter-grid { gap: 3px !important; }
+      html[data-layout="compact"] .container.in-game .letter-btn { height: 27px !important; min-height: 0 !important; padding: 0 !important; font-size: 0.78rem !important; }
+      html[data-layout="compact"] .container.in-game .guess-tile { width: 22px !important; height: 25px !important; font-size: 0.8rem !important; border-radius: 6px; }
+      html[data-layout="compact"] .container.in-game .guess-word-tiles { gap: 0.18rem !important; }
+      html[data-layout="compact"] .container.in-game .score { padding: 0.15rem 0.4rem !important; min-width: 0 !important; font-size: 0.78rem !important; }
+      html[data-layout="compact"] .container.in-game .history-item { gap: 0.25rem; }
+      html[data-layout="compact"] .container.in-game .score-plain { font-size: 0.7rem !important; }
     }
 
     /* ===== Inställning: gissningar bredvid varandra på mobil ===== */
@@ -4272,28 +4301,28 @@
 
     /* ===== Elder preset: Vänner + Inställningar bredvid spelarikonen (mobil/surfplatta) ===== */
     @media (max-width: 900px) {
-      html[data-preset="elder"] .player-bar {
+      html[data-layout="large"] .player-bar {
         flex-wrap: wrap;
         justify-content: flex-start;
         align-items: center;
         column-gap: 0.4rem;
         row-gap: 0.45rem;
       }
-      html[data-preset="elder"] .top-bar-actions { display: contents; }
-      html[data-preset="elder"] .player-badge-wrap { order: 1; }
-      html[data-preset="elder"] #btn-friends-top { order: 2; }
-      html[data-preset="elder"] #btn-settings-top { order: 3; }
-      html[data-preset="elder"] .player-bar::after {
+      html[data-layout="large"] .top-bar-actions { display: contents; }
+      html[data-layout="large"] .player-badge-wrap { order: 1; }
+      html[data-layout="large"] #btn-friends-top { order: 2; }
+      html[data-layout="large"] #btn-settings-top { order: 3; }
+      html[data-layout="large"] .player-bar::after {
         content: "";
         order: 4;
         flex: 0 0 100%;
         height: 0;
         margin-top: -0.45rem;
       }
-      html[data-preset="elder"] #btn-games-top { order: 5; }
-      html[data-preset="elder"] #btn-scoreboard-top { order: 6; }
-      html[data-preset="elder"] #btn-notif-toggle { order: 7; }
-      html[data-preset="elder"] #btn-theme-toggle { order: 8; }
+      html[data-layout="large"] #btn-games-top { order: 5; }
+      html[data-layout="large"] #btn-scoreboard-top { order: 6; }
+      html[data-layout="large"] #btn-notif-toggle { order: 7; }
+      html[data-layout="large"] #btn-theme-toggle { order: 8; }
     }
 
     /* ===== Match cards: "Öppna"/"Visa" always on the right, never below the info ===== */
@@ -4434,19 +4463,19 @@
       box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.22), 0 3px 0 #065F46 !important;
     }
 
-    /* Ung och frisk (mobil): kompakt men ändå kvadratisk – ca 46 px höga brickor */
+    /* Layoutstil Kompakt (mobil): kompakt men ändå kvadratisk – ca 46 px höga brickor */
     @media (max-width: 900px) {
-      html[data-preset="young"] .container.in-game #scratchpad-card .scratch-slots {
+      html[data-layout="compact"] .container.in-game #scratchpad-card .scratch-slots {
         max-width: 14.6rem;
         gap: 0.42rem !important;
       }
-      html[data-preset="young"] .container.in-game #scratchpad-card input.scratch-input {
+      html[data-layout="compact"] .container.in-game #scratchpad-card input.scratch-input {
         height: auto !important;
         aspect-ratio: 1 / 0.96;
         font-size: 1.25rem !important;
         border-radius: 10px !important;
       }
-      html[data-preset="young"] .container.in-game #scratchpad-card .scratch-lock {
+      html[data-layout="compact"] .container.in-game #scratchpad-card .scratch-lock {
         margin-top: 0.28rem;
         font-size: 0.68rem;
       }
@@ -4456,13 +4485,13 @@
       .container.in-game #scratchpad-card .scratch-slots { max-width: 20.5rem; gap: 0.7rem !important; }
       .container.in-game #scratchpad-card input.scratch-input { height: auto !important; font-size: 1.8rem !important; }
     }
-    /* Gammal och smart: stora tryckytor (minst 54 px) */
-    html[data-preset="elder"] #scratchpad-card .scratch-slots { max-width: 21rem; }
-    html[data-preset="elder"] #scratchpad-card input.scratch-input {
+    /* Layoutstil Luftig: stora tryckytor (minst 54 px) */
+    html[data-layout="large"] #scratchpad-card .scratch-slots { max-width: 21rem; }
+    html[data-layout="large"] #scratchpad-card input.scratch-input {
       min-height: 54px !important;
       font-size: 1.9rem !important;
     }
-    html[data-preset="elder"] #scratchpad-card .scratch-lock { min-height: 40px; font-size: 0.85rem; }
+    html[data-layout="large"] #scratchpad-card .scratch-lock { min-height: 40px; font-size: 0.85rem; }
 
     /* Hög kontrast: tydliga kanter */
     html[data-contrast="high"] #scratchpad-card input.scratch-input { border-width: 3px !important; }
@@ -4555,14 +4584,14 @@
       border-color: #24406E !important;
       box-shadow: none !important;
     }
-    /* Gammal och smart: stora tryckytor */
-    html[data-preset="elder"] .guess-input-row #guess-input,
-    html[data-preset="elder"] .guess-input-row #btn-guess { min-height: 52px; }
+    /* Layoutstil Luftig: stora tryckytor */
+    html[data-layout="large"] .guess-input-row #guess-input,
+    html[data-layout="large"] .guess-input-row #btn-guess { min-height: 52px; }
     /* Smal mobil / stor text: platshållaren "4 BOKSTÄVER" / "Förbered din gissning…" ska få plats */
     @media (max-width: 480px) {
       .guess-input-row #guess-input::placeholder { letter-spacing: 0.04em; font-size: 0.95rem; }
-      html[data-preset="elder"] .guess-input-row #guess-input::placeholder { letter-spacing: 0; font-size: 0.66rem; }
-      html[data-preset="elder"] .guess-input-row #guess-input { padding-left: 0.4rem; padding-right: 0.4rem; }
+      html[data-layout="large"] .guess-input-row #guess-input::placeholder { letter-spacing: 0; font-size: 0.66rem; }
+      html[data-layout="large"] .guess-input-row #guess-input { padding-left: 0.4rem; padding-right: 0.4rem; }
     }
     /* Hög kontrast */
     html[data-contrast="high"] .guess-input-row #guess-input { border-width: 3px !important; border-color: var(--border-strong) !important; }
@@ -4571,13 +4600,14 @@
       #scratchpad-card input.scratch-input, .guess-input-row #btn-guess { transition: none; transform: none !important; }
     }
     /* ===== Mobile top bar: all buttons on ONE row (default / young / custom; elder keeps its own PR #7 layout) ===== */
+    /* ===== Mobile top bar: all buttons on ONE row (unless Layoutstil Luftig, which keeps its own PR #7 layout) ===== */
     @media (max-width: 900px) {
-      html:not([data-preset="elder"]) .player-bar {
+      html:not([data-layout="large"]) .player-bar {
         flex-wrap: nowrap !important;
         align-items: center !important;
         gap: 0.35rem;
       }
-      html:not([data-preset="elder"]) .top-bar-actions {
+      html:not([data-layout="large"]) .top-bar-actions {
         display: flex;
         flex-wrap: nowrap !important;
         align-items: center !important;
@@ -4585,25 +4615,25 @@
         min-width: 0;
       }
       /* Avatar pill may shrink (name gets "…") so the buttons never wrap or overflow */
-      html:not([data-preset="elder"]) .player-badge-wrap {
+      html:not([data-layout="large"]) .player-badge-wrap {
         flex: 0 1 auto;
         min-width: 0;
         max-width: 100%;
       }
-      html:not([data-preset="elder"]) .player-badge-wrap .player-badge {
+      html:not([data-layout="large"]) .player-badge-wrap .player-badge {
         max-width: 100% !important;
         min-width: 0;
         overflow: hidden !important;
       }
-      html:not([data-preset="elder"]) .player-badge .player-name-line {
+      html:not([data-layout="large"]) .player-badge .player-name-line {
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
       }
       /* Uniform, compact icon buttons (38px on phones, 40px on wider mobile) */
-      html:not([data-preset="elder"]) .player-bar .top-score-btn,
-      html:not([data-preset="elder"]) .player-bar .top-notif-btn,
-      html:not([data-preset="elder"]) .player-bar .top-settings-btn {
+      html:not([data-layout="large"]) .player-bar .top-score-btn,
+      html:not([data-layout="large"]) .player-bar .top-notif-btn,
+      html:not([data-layout="large"]) .player-bar .top-settings-btn {
         width: 40px !important;
         min-width: 40px !important;
         height: 40px;
@@ -4612,54 +4642,54 @@
         border-radius: 12px;
         flex-shrink: 0;
       }
-      html:not([data-preset="elder"]) .player-bar .top-score-btn .top-btn-label,
-      html:not([data-preset="elder"]) .player-bar .top-notif-btn .top-btn-label,
-      html:not([data-preset="elder"]) .player-bar .top-settings-label {
+      html:not([data-layout="large"]) .player-bar .top-score-btn .top-btn-label,
+      html:not([data-layout="large"]) .player-bar .top-notif-btn .top-btn-label,
+      html:not([data-layout="large"]) .player-bar .top-settings-label {
         display: none !important;
       }
-      html:not([data-preset="elder"]) .player-bar .top-games-btn {
+      html:not([data-layout="large"]) .player-bar .top-games-btn {
         height: 40px;
         border-radius: 12px;
         flex-shrink: 0;
       }
-      html:not([data-preset="elder"]) .player-bar .player-badge {
+      html:not([data-layout="large"]) .player-bar .player-badge {
         height: 40px;
       }
     }
     @media (max-width: 520px) {
-      html:not([data-preset="elder"]) .player-bar .top-score-btn,
-      html:not([data-preset="elder"]) .player-bar .top-notif-btn,
-      html:not([data-preset="elder"]) .player-bar .top-settings-btn {
+      html:not([data-layout="large"]) .player-bar .top-score-btn,
+      html:not([data-layout="large"]) .player-bar .top-notif-btn,
+      html:not([data-layout="large"]) .player-bar .top-settings-btn {
         width: 38px !important;
         min-width: 38px !important;
         height: 38px;
       }
-      html:not([data-preset="elder"]) .player-bar .top-games-btn {
+      html:not([data-layout="large"]) .player-bar .top-games-btn {
         height: 38px;
         padding: 0 0.55rem !important;
       }
-      html:not([data-preset="elder"]) .player-bar .player-badge {
+      html:not([data-layout="large"]) .player-bar .player-badge {
         height: 38px;
       }
     }
     /* Very narrow phones: hide the "Matcher" text, keep icon + count badge (aria-label/title keep the name) */
     @media (max-width: 389.98px) {
-      html:not([data-preset="elder"]) .player-bar .top-games-btn .top-btn-label {
+      html:not([data-layout="large"]) .player-bar .top-games-btn .top-btn-label {
         display: none !important;
       }
-      html:not([data-preset="elder"]) .player-bar .top-games-btn {
+      html:not([data-layout="large"]) .player-bar .top-games-btn {
         padding: 0 0.5rem !important;
         gap: 0.3rem !important;
       }
     }
     /* Large / extra large text on narrow phones: hide "Matcher" text too so the avatar pill is never squeezed */
     @media (max-width: 440px) {
-      html[data-text-size="large"]:not([data-preset="elder"]) .player-bar .top-games-btn .top-btn-label,
-      html[data-text-size="xlarge"]:not([data-preset="elder"]) .player-bar .top-games-btn .top-btn-label {
+      html[data-text-size="large"]:not([data-layout="large"]) .player-bar .top-games-btn .top-btn-label,
+      html[data-text-size="xlarge"]:not([data-layout="large"]) .player-bar .top-games-btn .top-btn-label {
         display: none !important;
       }
-      html[data-text-size="large"]:not([data-preset="elder"]) .player-bar .top-games-btn,
-      html[data-text-size="xlarge"]:not([data-preset="elder"]) .player-bar .top-games-btn {
+      html[data-text-size="large"]:not([data-layout="large"]) .player-bar .top-games-btn,
+      html[data-text-size="xlarge"]:not([data-layout="large"]) .player-bar .top-games-btn {
         padding: 0 0.5rem !important;
         gap: 0.3rem !important;
       }
@@ -4706,7 +4736,21 @@
     }
     .scratch-row-use:disabled { opacity: 0.45; cursor: not-allowed; }
     #scratchpad-card.scratch-multi .scratch-row.is-active .scratch-row-label { color: var(--accent); }
-</style>
+    /* Bottom bar: only "Ge upp" (+ "Visa ord" in solo), centered */
+    .game-bottom-actions,
+    .container.in-game #game-screen > .game-bottom-actions,
+    html[data-preset] .container.in-game .game-bottom-actions {
+      display: flex !important; flex-wrap: wrap !important;
+      justify-content: center !important; align-items: center !important;
+      grid-template-columns: none !important; gap: 0.5rem !important;
+    }
+    .game-bottom-actions button,
+    html[data-preset] .container.in-game .game-bottom-actions button {
+      flex: 0 1 auto !important; width: min(100%, 220px) !important;
+      min-width: 0 !important; max-width: 280px !important; margin: 0 !important;
+    }
+    .game-bottom-actions button.hidden { display: none !important; }
+  </style>
   <script>(function(){var r=document.documentElement;try{var raw=localStorage.getItem("4bokstaver_settings_v1");if(!raw)return;var s=JSON.parse(raw);if(!s||typeof s!=="object"||s.showSideTab!==true)return;r.setAttribute("data-side-tab","1");var q=s.sideTabSections;if(q&&typeof q==="object"){if(q.myGuesses===false)r.setAttribute("data-qd-hide-my","1");if(q.opponentGuesses===false)r.setAttribute("data-qd-hide-opp","1");if(q.alphabet===false)r.setAttribute("data-qd-hide-alpha","1");}}catch(e){}})();</script>
 </head>
 <body>
@@ -5096,8 +5140,6 @@
 
       </div>
       <div class="btn-row game-bottom-actions">
-        <button class="btn-secondary" id="btn-new-game">Nytt spel</button>
-        <button class="btn-secondary" id="btn-switch-mode">Byt läge</button>
         <button class="btn-secondary" id="btn-reveal">Visa ord</button>
         <button class="btn-secondary btn-subtle-danger" id="btn-give-up">Ge upp</button>
       </div>
@@ -5294,14 +5336,14 @@
       <div class="settings-presets" role="group" aria-label="Snabbval för utseende">
         <button type="button" class="settings-preset-btn" id="preset-elder" data-preset="elder" aria-pressed="false">
           <span class="settings-preset-head">
-            <span class="settings-preset-title">Jag är gammal och smart</span>
+            <span class="settings-preset-title">Jag ser dåligt</span>
             <span class="settings-preset-badge">Vald</span>
           </span>
           <span class="settings-preset-desc">Större text, högre kontrast, större knappar, klartext vid poäng och tydligare mobilmeny.</span>
         </button>
         <button type="button" class="settings-preset-btn" id="preset-young" data-preset="young" aria-pressed="false">
           <span class="settings-preset-head">
-            <span class="settings-preset-title">Jag är ung och frisk</span>
+            <span class="settings-preset-title">Jag ser bra</span>
             <span class="settings-preset-badge">Vald</span>
           </span>
           <span class="settings-preset-desc">Kompakt vy med mindre text där mina och motståndarens gissningar visas bredvid varandra.</span>
@@ -5345,6 +5387,17 @@
             <button type="button" class="settings-seg-btn" data-kladd-rows="2" aria-pressed="false">2</button>
             <button type="button" class="settings-seg-btn" data-kladd-rows="3" aria-pressed="false">3</button>
             <button type="button" class="settings-seg-btn" data-kladd-rows="4" aria-pressed="false">4</button>
+          </div>
+        </div>
+        <div class="settings-row settings-row-stack">
+          <div class="settings-row-info">
+            <span class="settings-row-label" id="lbl-layout-mode">Layoutstil</span>
+            <span class="settings-row-desc">Kompakt sparar plats, Luftig ger stora knappar och Vänner + Inställningar bredvid spelarikonen på mobil. Fungerar med alla textstorlekar.</span>
+          </div>
+          <div class="settings-seg" role="group" aria-labelledby="lbl-layout-mode">
+            <button type="button" class="settings-seg-btn" data-layout-mode="compact" aria-pressed="false">Kompakt</button>
+            <button type="button" class="settings-seg-btn" data-layout-mode="normal" aria-pressed="false">Normal</button>
+            <button type="button" class="settings-seg-btn" data-layout-mode="large" aria-pressed="false">Luftig</button>
           </div>
         </div>
 
@@ -5422,6 +5475,11 @@
         </div>
       </div>
 
+      <div class="settings-account hidden" id="settings-account">
+        <div class="settings-account-title">Konto</div>
+        <button type="button" class="logout-labeled-btn" id="btn-settings-logout"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg> Logga ut</button>
+      </div>
+
       <div class="settings-footer">
         <span class="settings-saved-note">Sparas automatiskt på den här enheten.</span>
         <button type="button" class="btn-primary settings-done-btn" id="btn-settings-done">Klar</button>
@@ -5491,6 +5549,9 @@
       <div class="prof-stats" id="prof-stats"></div>
       <div class="prof-sec-title">Senaste matcher</div>
       <div id="prof-matches-wrap"></div>
+      <div class="prof-logout-wrap hidden" id="prof-logout-wrap">
+        <button type="button" class="logout-labeled-btn" id="btn-prof-logout"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg> Logga ut</button>
+      </div>
     </div>
   </div>
 
@@ -7266,7 +7327,7 @@
       gameStatus.className = "status warning";
       gameStatus.textContent = (mode === "twoplayer" ? "Hemligt ord: " : "Hemligt ord (datorn): ") + secret.toUpperCase();
     });
-    document.getElementById("btn-new-game").addEventListener("click", newGame);
+    document.getElementById("btn-new-game")?.addEventListener("click", newGame);
     // ===== Mot datorn: Övningsmatch (datorn gissar också ditt ord) – påverkar aldrig topplistan =====
     const botSetupScreen = document.getElementById("bot-setup-screen");
     const botSecretInput = document.getElementById("bot-secret-input");
@@ -7559,7 +7620,7 @@
       else startBotDuel();
     });
 
-    document.getElementById("btn-switch-mode").addEventListener("click", switchToModeMenu);
+    document.getElementById("btn-switch-mode")?.addEventListener("click", switchToModeMenu);
     // Turstatus överst visar bara vems tur det är; extratexten visas längst ner i spelvyn.
     (() => {
       const gst = document.getElementById("game-status");
@@ -7583,25 +7644,10 @@
       }
       sync();
     })();
-    // Fråga innan 4BOK lämnar en pågående match (Ron Burgundy, #1).
-    function brandHomeNeedsConfirm() {
-      if (!gameScreen || gameScreen.classList.contains("hidden")) return false;
-      if (gameOver) return false;
-      if (mode === "bot-duel" && typeof bot !== "undefined" && bot.ended) return false;
-      if (mode === "online" && (matchFinalized || iGaveUp)) return false;
-      return true;
-    }
-    function brandHomeConfirmText() {
-      const base = "Du har en pågående match. Vill du gå tillbaka till startsidan?";
-      if (mode === "online" && typeof window.__mgIsActive === "function" && window.__mgIsActive()) {
-        return "Du har en pågående onlinematch. Den sparas på servern och du kan fortsätta den senare under Pågående matcher.\n\n" + base;
-      }
-      return base;
-    }
     const brandHomeBtn = document.getElementById("btn-brand-home");
     if (brandHomeBtn) {
       brandHomeBtn.addEventListener("click", () => {
-        if (brandHomeNeedsConfirm() && !window.confirm(brandHomeConfirmText())) return;
+        // 4BOK går direkt till startsidan utan bekräftelse; onlinematcher ligger kvar på servern.
         if (typeof window.__qdClose === "function") window.__qdClose();
         if (botSetupScreen) botSetupScreen.classList.add("hidden");
         switchToModeMenu();
@@ -7808,6 +7854,9 @@
         });
       }
       function renderBadge() {
+        const settingsAccount = document.getElementById("settings-account");
+        if (settingsAccount) settingsAccount.classList.toggle("hidden", !currentUser);
+        if (!currentUser) { const plw = document.getElementById("prof-logout-wrap"); if (plw) plw.classList.add("hidden"); }
         const frTop = document.getElementById("btn-friends-top");
         if (frTop) frTop.classList.toggle("hidden", !currentUser);
         badge.textContent = "";
@@ -7832,14 +7881,6 @@
           nm.textContent = playerName;
           nm.title = playerName;
 
-          const b = document.createElement("button");
-          b.type = "button";
-          b.id = "logout-btn";
-          b.className = "player-logout-ico-btn player-change-btn";
-          b.title = "Logga ut";
-          b.setAttribute("aria-label", "Logga ut");
-          b.innerHTML = '<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>';
-          b.addEventListener("click", (e) => { e.stopPropagation(); doLogout(); });
 
           badge.onclick = () => {
             if (window.innerWidth < 640 && playerPopover) playerPopover.classList.toggle("hidden");
@@ -7847,7 +7888,6 @@
           badge.appendChild(av);
           badge.appendChild(chev);
           badge.appendChild(nm);
-          badge.appendChild(b);
 
           if (playerPopover) {
             const sub = document.createElement("div");
@@ -8052,6 +8092,19 @@
         if (typeof window.__mgRefreshList === "function") window.__mgRefreshList();
       }
 
+      const btnSettingsLogout = document.getElementById("btn-settings-logout");
+      if (btnSettingsLogout) btnSettingsLogout.addEventListener("click", () => {
+        const so = document.getElementById("settings-overlay");
+        if (so) so.classList.add("hidden");
+        doLogout();
+      });
+      const btnProfLogout = document.getElementById("btn-prof-logout");
+      if (btnProfLogout) btnProfLogout.addEventListener("click", () => {
+        if (typeof closeProfileModal === "function") closeProfileModal();
+        else { const po = document.getElementById("profile-overlay"); if (po) po.classList.add("hidden"); }
+        doLogout();
+      });
+
       if (authForm) authForm.addEventListener("submit", submitAuth);
       btnNameSkip.addEventListener("click", () => {
         if (!openedManually && !pendingAfterNameAction) {
@@ -8243,6 +8296,8 @@
         }
         profSeen.appendChild(document.createTextNode(rel ? (rel === "Just nu" ? "Online just nu" : "Senast sedd: " + rel) : ""));
 
+        const profLogoutWrap = document.getElementById("prof-logout-wrap");
+        if (profLogoutWrap) profLogoutWrap.classList.toggle("hidden", !(isMe && currentUser));
         if (isMe) {
           profActions.classList.add("hidden");
         } else {
@@ -9247,12 +9302,82 @@
         } catch (e) { return ""; }
       }
 
-      function renderChat(roomCode, messages, mySlug) {
+      // Auto-scroll: follow new messages only while the reader is at (or near) the bottom.
+      // If the reader has scrolled up to read older history, polling must not yank them down.
+      let chatStickToBottom = true;
+      let chatScrollRoom = null;
+      if (chatMessagesEl) {
+        chatMessagesEl.addEventListener("scroll", () => {
+          const el = chatMessagesEl;
+          chatStickToBottom = el.scrollHeight - el.scrollTop - el.clientHeight < 40;
+        }, { passive: true });
+      }
+
+      function formatChatStamp(iso, withDate) {
+        if (!iso) return "";
+        try {
+          const d = new Date(iso);
+          const time = d.toLocaleTimeString("sv-SE", { hour: "2-digit", minute: "2-digit" });
+          if (!withDate) return time;
+          return d.toLocaleDateString("sv-SE", { day: "numeric", month: "short" }) + " " + time;
+        } catch (e) { return ""; }
+      }
+
+      function makeChatDivider(label) {
+        const d = document.createElement("div");
+        d.className = "chat-divider";
+        d.setAttribute("role", "separator");
+        const span = document.createElement("span");
+        span.textContent = label;
+        d.appendChild(span);
+        return d;
+      }
+
+      function appendChatMessage(m, mySlug, withDate) {
+        const isMe = m.fromSlug === mySlug;
+        const wrap = document.createElement("div");
+        wrap.className = "chat-msg " + (isMe ? "me" : "opp");
+
+        const meta = document.createElement("div");
+        meta.className = "chat-msg-meta";
+        const who = document.createElement("span");
+        who.textContent = isMe ? "Du" : (m.fromName || "Motspelare");
+        const tm = document.createElement("span");
+        tm.textContent = withDate ? formatChatStamp(m.at, true) : formatChatTime(m.at);
+        meta.appendChild(who);
+        meta.appendChild(tm);
+
+        const body = document.createElement("div");
+        body.textContent = m.text || "";
+
+        wrap.appendChild(meta);
+        wrap.appendChild(body);
+        chatMessagesEl.appendChild(wrap);
+      }
+
+      // messages = current match's chat (g.chat). chatHistory = messages from earlier matches
+      // against the same opponent (optional, absent on older servers).
+      function renderChat(roomCode, messages, mySlug, chatHistory) {
         if (!chatCard || !chatMessagesEl) return;
         chatCard.classList.remove("hidden");
         const list = Array.isArray(messages) ? messages : [];
-        const sig = roomCode + ":" + list.length + ":" + (list.length ? list[list.length - 1].id : "");
+        const currentIds = new Set(list.map((m) => m && m.id).filter(Boolean));
+        const seenHistory = new Set();
+        const earlier = (Array.isArray(chatHistory) ? chatHistory : []).filter((m) => {
+          if (!m || typeof m !== "object") return false;
+          if (m.roomCode && m.roomCode === roomCode) return false;
+          if (m.id) {
+            if (currentIds.has(m.id) || seenHistory.has(m.id)) return false;
+            seenHistory.add(m.id);
+          }
+          return true;
+        }).sort((a, b) => String(a.at || "").localeCompare(String(b.at || "")));
+        const lastEarlier = earlier.length ? earlier[earlier.length - 1] : null;
+        const sig = roomCode + ":" + list.length + ":" + (list.length ? list[list.length - 1].id : "")
+          + ":h" + earlier.length + ":" + (lastEarlier ? (lastEarlier.id || lastEarlier.at || "") : "");
 
+        // Unread badge counts ONLY the current match's messages, so history from earlier
+        // matches never shows up as "new" in a fresh match.
         if (chatCollapsed) {
           const seen = lastSeenChatCountByRoom[roomCode] || 0;
           const diff = Math.max(0, list.length - seen);
@@ -9271,9 +9396,13 @@
 
         if (sig === lastRenderedChatSig) return;
         lastRenderedChatSig = sig;
+        const roomChanged = chatScrollRoom !== roomCode;
+        const prevTop = chatMessagesEl.scrollTop;
+        const follow = roomChanged || chatStickToBottom;
+        chatScrollRoom = roomCode;
         chatMessagesEl.textContent = "";
 
-        if (!list.length) {
+        if (!list.length && !earlier.length) {
           const p = document.createElement("p");
           p.className = "chat-empty";
           p.textContent = "Inga meddelanden än – säg hej!";
@@ -9281,30 +9410,26 @@
           return;
         }
 
-        list.forEach((m) => {
-          const isMe = m.fromSlug === mySlug;
-          const wrap = document.createElement("div");
-          wrap.className = "chat-msg " + (isMe ? "me" : "opp");
-
-          const meta = document.createElement("div");
-          meta.className = "chat-msg-meta";
-          const who = document.createElement("span");
-          who.textContent = isMe ? "Du" : (m.fromName || "Motspelare");
-          const tm = document.createElement("span");
-          tm.textContent = formatChatTime(m.at);
-          meta.appendChild(who);
-          meta.appendChild(tm);
-
-          const body = document.createElement("div");
-          body.textContent = m.text || "";
-
-          wrap.appendChild(meta);
-          wrap.appendChild(body);
-          chatMessagesEl.appendChild(wrap);
-        });
+        if (earlier.length) {
+          chatMessagesEl.appendChild(makeChatDivider("Tidigare matcher"));
+          earlier.forEach((m) => appendChatMessage(m, mySlug, true));
+          chatMessagesEl.appendChild(makeChatDivider("Denna match"));
+          if (!list.length) {
+            const p = document.createElement("p");
+            p.className = "chat-empty";
+            p.textContent = "Inga meddelanden i denna match än – säg hej!";
+            chatMessagesEl.appendChild(p);
+          }
+        }
+        list.forEach((m) => appendChatMessage(m, mySlug, false));
 
         requestAnimationFrame(() => {
-          chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+          if (follow) {
+            chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+            chatStickToBottom = true;
+          } else {
+            chatMessagesEl.scrollTop = prevTop;
+          }
         });
       }
 
@@ -9337,6 +9462,7 @@
         if (chatBody) chatBody.classList.toggle("hidden", chatCollapsed);
         if (chatToggleLbl) chatToggleLbl.textContent = chatCollapsed ? "▾" : "▴";
         if (!chatCollapsed && activeServerState) {
+          chatStickToBottom = true;
           lastSeenChatCountByRoom[activeServerState.roomCode] = (activeServerState.chat || []).length;
           if (chatUnread) chatUnread.classList.add("hidden");
           requestAnimationFrame(() => { if (chatMessagesEl) chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight; });
@@ -10395,7 +10521,7 @@
         applyPendingGuesses((animateNewest || revealingGuess) ? myList.slice(0, -1) : myList, g.roomCode);
 
         updateGuessCounters();
-        renderChat(g.roomCode, g.chat, g.me.slug);
+        renderChat(g.roomCode, g.chat, g.me.slug, g.chatHistory);
 
         if (animateNewest) {
           const newest = myList[myList.length - 1];
@@ -10985,6 +11111,7 @@
       const PRESETS = {
         elder: {
           preset: "elder",
+          layoutMode: "large",
           textSize: "large",
           highContrast: true,
           showOpponentGuesses: true,
@@ -10994,6 +11121,7 @@
         },
         young: {
           preset: "young",
+          layoutMode: "compact",
           textSize: "small",
           highContrast: false,
           showOpponentGuesses: true,
@@ -11003,7 +11131,7 @@
         }
       };
 
-      const DEFAULTS = { preset: "custom", textSize: "normal", highContrast: false, showOpponentGuesses: true, plainScore: false, largeMobileMenu: false, sideBySideGuesses: false, kladdRows: 1 };
+      const DEFAULTS = { preset: "custom", textSize: "normal", highContrast: false, showOpponentGuesses: true, plainScore: false, largeMobileMenu: false, sideBySideGuesses: false, kladdRows: 1, layoutMode: "normal" };
 
       function loadSettings() {
         try {
@@ -11022,7 +11150,11 @@
             // Bakåtkompatibelt: sparad "young" utan eget val får spalter bredvid varandra
             sideBySideGuesses: typeof parsed.sideBySideGuesses === "boolean" ? parsed.sideBySideGuesses : parsed.preset === "young",
             // Antal kladdrader (1–4), oberoende av snabbval och textstorlek
-            kladdRows: [1, 2, 3, 4].indexOf(Number(parsed.kladdRows)) >= 0 ? Number(parsed.kladdRows) : 1
+            kladdRows: [1, 2, 3, 4].indexOf(Number(parsed.kladdRows)) >= 0 ? Number(parsed.kladdRows) : 1,
+            // Bakåtkompatibelt: sparad "elder"/"young" utan layoutMode får sin tidigare layoutstil
+            layoutMode: (parsed.layoutMode === "compact" || parsed.layoutMode === "normal" || parsed.layoutMode === "large")
+              ? parsed.layoutMode
+              : (parsed.preset === "elder" ? "large" : (parsed.preset === "young" ? "compact" : "normal"))
           };
         } catch (e) {
           return Object.assign({}, DEFAULTS);
@@ -11042,7 +11174,8 @@
             s.showOpponentGuesses === p.showOpponentGuesses &&
             s.plainScore === p.plainScore &&
             s.largeMobileMenu === p.largeMobileMenu &&
-            s.sideBySideGuesses === p.sideBySideGuesses
+            s.sideBySideGuesses === p.sideBySideGuesses &&
+            s.layoutMode === p.layoutMode
           ) {
             return name;
           }
@@ -11109,6 +11242,7 @@
       const presetBtns = overlay ? Array.from(overlay.querySelectorAll(".settings-preset-btn")) : [];
       const sizeBtns = overlay ? Array.from(overlay.querySelectorAll(".settings-seg-btn[data-text-size]")) : [];
       const kladdRowBtns = overlay ? Array.from(overlay.querySelectorAll(".settings-seg-btn[data-kladd-rows]")) : [];
+      const layoutBtns = overlay ? Array.from(overlay.querySelectorAll(".settings-seg-btn[data-layout-mode]")) : [];
       const optSideTab = document.getElementById("opt-show-side-tab");
       const sideTabSub = document.getElementById("side-tab-sub");
       const optQdMy = document.getElementById("opt-qd-my");
@@ -11159,6 +11293,14 @@
         else root.removeAttribute("data-side-by-side");
 
         root.setAttribute("data-preset", s.preset);
+
+        if (s.layoutMode === "compact" || s.layoutMode === "large") root.setAttribute("data-layout", s.layoutMode);
+        else root.removeAttribute("data-layout");
+        layoutBtns.forEach((b) => {
+          const active = b.dataset.layoutMode === s.layoutMode;
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-pressed", active ? "true" : "false");
+        });
 
         presetBtns.forEach((b) => {
           const active = b.dataset.preset === s.preset;
@@ -11232,6 +11374,12 @@
         b.addEventListener("click", () => {
           const n = Number(b.dataset.kladdRows);
           if ([1, 2, 3, 4].indexOf(n) >= 0) updateSettings({ kladdRows: n });
+        });
+      });
+      layoutBtns.forEach((b) => {
+        b.addEventListener("click", () => {
+          const lm = b.dataset.layoutMode;
+          if (["compact", "normal", "large"].indexOf(lm) >= 0) updateSettings({ layoutMode: lm });
         });
       });
 
