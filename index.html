@@ -5385,6 +5385,22 @@
       .dice-intro { transition: opacity 0.22s ease; }
       .dice-intro.is-leaving { transform: none; }
     }
+    /* ===== Mobil: loggan centrerad mellan sidans överkant och knappraden i matchvy =====
+       .player-bar har margin-top: -0.75rem (rad ~665). I matchvyn döljs underrubriken och
+       headerns marginal krymper till 0.55rem, så knappraden drogs upp ända mot loggan.
+       Headerns margin-bottom och knappradens margin-top kollapsar (största positiva +
+       största negativa), så avståndet under loggan blir headerns margin-bottom − 0.75rem.
+       Därför sätts margin-top till samma värde som body padding-top (1.15rem), vilket ger
+       lika stort avstånd över och under loggan. */
+    @media (max-width: 900px) {
+      .container.in-game .player-bar { margin-top: 1.15rem; }
+      /* Logoknappen är inline-flex och lämnar ibland några px under sig i headerns radbox.
+         Som flex-kolumn blir headern exakt lika hög som logoknappen. */
+      .container.in-game header { display: flex; flex-direction: column; align-items: center; }
+      /* Kompakt layout: .container är flex, så marginalerna kollapsar inte -> 0.2rem + 0.15rem = 0.35rem */
+      html[data-layout="compact"] .container.in-game .player-bar { margin-top: 0.15rem; }
+    }
+
   </style>
   <script>(function(){var r=document.documentElement;try{var raw=localStorage.getItem("4bokstaver_settings_v1");if(!raw)return;var s=JSON.parse(raw);if(!s||typeof s!=="object"||s.showSideTab!==true)return;r.setAttribute("data-side-tab","1");var q=s.sideTabSections;if(q&&typeof q==="object"){if(q.myGuesses===false)r.setAttribute("data-qd-hide-my","1");if(q.opponentGuesses===false)r.setAttribute("data-qd-hide-opp","1");if(q.alphabet===false)r.setAttribute("data-qd-hide-alpha","1");}}catch(e){}})();</script>
 </head>
