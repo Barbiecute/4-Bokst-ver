@@ -10994,8 +10994,14 @@
           if (res.ok && data && data.ok && data.game) {
             sendSyncPing();
             if (data.game.roomCode === activeServerRoom) applyServerGame(data.game, true);
+          } else if (chatInput && !chatInput.value) {
+            // Not saved (e.g. match busy): give the message back so it is not lost.
+            chatInput.value = text;
+            if (typeof autoGrowChat === "function") autoGrowChat();
           }
-        } catch (e) {} finally {
+        } catch (e) {
+          if (chatInput && !chatInput.value) chatInput.value = text;
+        } finally {
           if (btnChatSend) btnChatSend.disabled = false;
         }
       }
@@ -12045,6 +12051,7 @@
           gameStatus.textContent = g.opponent.solved
             ? (opp + " hittade ordet på " + og + " gissning" + (og === 1 ? "" : "ar") + "! Gissa klart för att få ditt resultat och poäng.")
             : (g.opponent.gaveUp ? (opp + " gav upp! Gissa klart ordet för att säkra vinstpoängen.") : ("Din tur mot " + opp + " – gissa ordet!"));
+          if (Date.now() < (window.__matchBusyNoticeUntil || 0)) { gameStatus.className = "status warning"; gameStatus.textContent = window.__matchBusyNoticeText; }
           setLiveStatus("Din tur · Match mot " + opp, "online-ok");
           guessInput.focus();
         } else {
@@ -12500,6 +12507,7 @@
             : (opponentGaveUp
               ? (opponentName + " gav upp! Gissa klart ordet för att säkra vinstpoängen.")
               : ("Din tur mot " + opponentName + " – gissa ordet!"));
+          if (Date.now() < (window.__matchBusyNoticeUntil || 0)) { gameStatus.className = "status warning"; gameStatus.textContent = window.__matchBusyNoticeText; }
           setLiveStatus("Din tur · Match mot " + opponentName, "online-ok");
         } else {
           setGuessWaiting();
@@ -12724,11 +12732,20 @@
           });
           const data = await res.json();
           if (!res.ok || !data || !data.ok) {
+            const guessErr = (data && data.error) || "Kunde inte skicka gissningen.";
             gameStatus.className = "status warning";
-            gameStatus.textContent = (data && data.error) || "Kunde inte skicka gissningen.";
+            gameStatus.textContent = guessErr;
             await syncActiveServerGame(true);
+            // Match busy (per-match lock): keep the message visible for a few seconds, also through background refreshes.
+            // The typed guess stays in the box so the player can just press Gissa again.
+            if (data && data.code === "MATCH_LOCK_BUSY") {
+              window.__matchBusyNoticeText = guessErr;
+              window.__matchBusyNoticeUntil = Date.now() + 5000;
+              gameStatus.className = "status warning"; gameStatus.textContent = guessErr;
+            }
             return false;
           }
+          window.__matchBusyNoticeUntil = 0;
           guessInput.value = "";
           if (activeServerState && activeServerState.roomCode === activeServerRoom) saveDraftFor(activeServerState, "");
           sendSyncPing();
