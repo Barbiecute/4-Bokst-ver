@@ -4694,6 +4694,11 @@
         gap: 0.3rem !important;
       }
     }
+    @media (min-width: 640px) {
+      .player-badge.is-logged-in { cursor: pointer; transition: background-color .15s ease, box-shadow .15s ease; }
+      .player-badge.is-logged-in:hover { background-color: color-mix(in srgb, var(--text) 7%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--text) 15%, transparent); }
+      .player-badge.is-logged-in:hover .player-name-line { text-decoration: underline; text-underline-offset: 3px; }
+    }
   
     /* ===== Kladd: flera kladdrader (Antal kladdrader 1–4) ===== */
     .scratch-row-head { display: none; }
@@ -7882,8 +7887,14 @@
           nm.title = playerName;
 
 
+          nm.title = "Öppna din profil";
+          badge.title = "Öppna din profil";
           badge.onclick = () => {
-            if (window.innerWidth < 640 && playerPopover) playerPopover.classList.toggle("hidden");
+            if (window.innerWidth < 640) {
+              if (playerPopover) playerPopover.classList.toggle("hidden");
+            } else {
+              openOwnProfile();
+            }
           };
           badge.appendChild(av);
           badge.appendChild(chev);
@@ -7906,8 +7917,15 @@
             avBtn.className = "player-popover-logout player-popover-avatar";
             avBtn.innerHTML = '<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 0 0-16 0"/></svg> Välj avatar';
             avBtn.addEventListener("click", () => { playerPopover.classList.add("hidden"); openAvatarPicker(); });
+            const profBtn = document.createElement("button");
+            profBtn.type = "button";
+            profBtn.id = "btn-popover-profile";
+            profBtn.className = "player-popover-logout player-popover-avatar";
+            profBtn.innerHTML = '<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.5"/><path d="M14 10h4M14 14h4M5.5 17a3.5 3.5 0 0 1 7 0"/></svg> Min profil';
+            profBtn.addEventListener("click", (e) => { e.stopPropagation(); playerPopover.classList.add("hidden"); openOwnProfile(); });
             playerPopover.appendChild(sub);
             playerPopover.appendChild(full);
+            playerPopover.appendChild(profBtn);
             playerPopover.appendChild(avBtn);
             const frBtn = document.createElement("button");
             frBtn.type = "button";
@@ -8280,6 +8298,27 @@
       }
 
       // ----- Profile & Challenge Modal -----
+      async function openOwnProfile() {
+        if (!currentUser || !playerName) return;
+        const slug = currentUser.slug || slugOf(playerName);
+        const find = () => (board && Array.isArray(board.players)) ? board.players.find((pl) => pl && pl.slug === slug) : null;
+        let p = find();
+        if (!p) {
+          try {
+            const res = await fetch(API, { cache: "no-store" });
+            if (res.ok) {
+              const data = await res.json();
+              if (data && Array.isArray(data.players)) { board = data; p = find(); }
+            }
+          } catch (e) {}
+        }
+        if (!p) {
+          p = { slug, name: playerName, avatar: currentUser.avatar !== undefined ? currentUser.avatar : avatarOf(slug), rating: 1500, matchesPlayed: 0, wins: 0, losses: 0, draws: 0, recentMatches: [] };
+        }
+        openProfileModal(p);
+      }
+      window.openOwnProfile = openOwnProfile;
+
       function openProfileModal(p) {
         if (!p) return;
         activeProfilePlayer = p;
