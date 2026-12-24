@@ -1,7 +1,7 @@
 import { getStore } from "@netlify/blobs";
 import { getSessionUser, slugify } from "./_auth.mjs";
 import { buildBoard } from "./scoreboard.mjs";
-import { getAllAvatars } from "./_avatar.mjs";
+import { getAllAvatars, avatarValue } from "./_avatar.mjs";
 import { getFriendSlugs, setFriendSlugs } from "./_friends.mjs";
 
 function json(body, status = 200) {
@@ -13,7 +13,7 @@ function card(p, avatars) {
   return {
     slug: p.slug,
     name: p.name || p.slug,
-    avatar: avatars[p.slug] || null,
+    avatar: avatarValue(avatars, p.slug),
     points: Number(p.points) || 0,
     rating: Number.isFinite(Number(p.rating)) ? Number(p.rating) : 1500,
     rd: Number.isFinite(Number(p.rd)) ? Number(p.rd) : 350,
