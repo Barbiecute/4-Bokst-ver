@@ -5123,6 +5123,116 @@
     }
     .scratch-row-use:disabled { opacity: 0.45; cursor: not-allowed; }
     #scratchpad-card.scratch-multi .scratch-row.is-active .scratch-row-label { color: var(--accent); }
+    /* ===== Flera kladdrader: komprimerat rutpapper utan låsknappar =====
+       Gäller bara när fler än 1 kladdrad är vald (#scratchpad-card.scratch-multi). En kladdrad ser ut som tidigare.
+       Låsknapparna döljs bara visuellt; sparade lås finns kvar och syns igen när man går tillbaka till 1 rad.
+       Rutornas stil (bakgrund, kant, skugga) är densamma; bara avstånd, radavstånd och hörnradie minskas så att
+       rutorna bildar ett sammanhängande rutnät. Reglaget "Storlek på kladdrutor" skalas med (--kladd-eff). */
+    #scratchpad-card.scratch-multi .scratch-lock { display: none !important; }
+    #scratchpad-card.scratch-multi .scratch-row + .scratch-row {
+      margin-top: 0 !important;
+      padding-top: 0 !important;
+      border-top: none !important;
+    }
+    #scratchpad-card.scratch-multi .scratch-row-head {
+      margin: 0.3rem 0 0.15rem;
+      gap: 0.3rem;
+    }
+    #scratchpad-card.scratch-multi .scratch-row[data-row="0"] .scratch-row-head { margin-top: 0.05rem; }
+    #scratchpad-card.scratch-multi .scratch-row-label { font-size: 0.72rem; }
+    #scratchpad-card.scratch-multi .scratch-row-btns { gap: 0.3rem; }
+    #scratchpad-card.scratch-multi .scratch-row-btns button {
+      min-height: 26px;
+      padding: 0.15rem 0.6rem;
+      font-size: 0.74rem;
+    }
+    #scratchpad-card.scratch-multi .scratch-slots,
+    html[data-kladd-sized] body .container.in-game #scratchpad-card.scratch-multi .scratch-slots {
+      gap: calc(3px * var(--kladd-eff, 1)) !important;
+      margin-top: 0.1rem;
+      margin-bottom: 0.1rem !important;
+    }
+    #scratchpad-card.scratch-multi input.scratch-input,
+    html[data-kladd-sized] body .container.in-game #scratchpad-card.scratch-multi input.scratch-input {
+      border-radius: calc(6px * var(--kladd-eff, 1)) !important;
+    }
+    /* Radrubrikerna (Rad N, Använd, Rensa) per rad ersätts av en gemensam list under rutnätet,
+       så att raderna ligger tätt ihop som ett rutpapper. */
+    #scratchpad-card.scratch-multi .scratch-row-head { display: none !important; }
+    .scratch-multi-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.3rem 0.5rem;
+      margin: 0.45rem 0 0.1rem;
+    }
+    .scratch-multi-bar[hidden] { display: none !important; }
+    .scratch-multi-pick { display: inline-flex; align-items: center; gap: 0.25rem; }
+    .scratch-multi-pick-label { font-size: 0.72rem; font-weight: 700; color: var(--text-muted); margin-right: 0.1rem; }
+    #scratchpad-card .scratch-multi-pick-btn {
+      flex: 0 0 auto;
+      width: 28px;
+      min-width: 28px;
+      height: 28px;
+      min-height: 28px;
+      margin: 0;
+      padding: 0;
+      border-radius: 8px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+    #scratchpad-card .scratch-multi-pick-btn[aria-pressed="true"] {
+      background: var(--accent) !important;
+      border-color: var(--accent) !important;
+      color: #FFFFFF !important;
+    }
+    #scratchpad-card .scratch-multi-pick-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    #scratchpad-card.scratch-multi .scratch-row.is-active .scratch-slots {
+      border-radius: 8px;
+      outline: 2px solid var(--accent-border, var(--accent));
+      outline-offset: 3px;
+    }
+    /* Platssiffrorna 1–4 visas bara ovanför första raden */
+    #scratchpad-card.scratch-multi .scratch-row-extra .scratch-pos { display: none !important; }
+    /* Låsta rutor beter sig som vanliga rutor när låsknapparna är dolda (låset finns kvar sparat) */
+    #scratchpad-card.scratch-multi input.scratch-input.locked {
+      background: linear-gradient(180deg, var(--tile-bg) 0%, var(--surface2) 100%) !important;
+      border-color: var(--tile-border) !important;
+      color: var(--text) !important;
+      box-shadow: inset 0 2px 3px rgba(15, 23, 42, 0.07), 0 3px 0 var(--tile-border), 0 5px 10px rgba(15, 23, 42, 0.06) !important;
+    }
+    #scratchpad-card.scratch-multi input.scratch-input.locked:not(:placeholder-shown) {
+      border-color: var(--accent-border) !important;
+      background: var(--surface) !important;
+    }
+    #scratchpad-card.scratch-multi input.scratch-input.locked:focus {
+      background: var(--surface) !important;
+      border-color: var(--accent) !important;
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.05), 0 0 0 4px var(--accent-soft), 0 2px 0 var(--accent) !important;
+    }
+    [data-theme="dark"] #scratchpad-card.scratch-multi input.scratch-input.locked {
+      background: linear-gradient(180deg, #1B3763 0%, #142B50 100%) !important;
+      border-color: #2D4F82 !important;
+      box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.28), 0 3px 0 #071122, 0 6px 12px rgba(0, 0, 0, 0.22) !important;
+    }
+    [data-theme="dark"] #scratchpad-card.scratch-multi input.scratch-input.locked:not(:placeholder-shown) {
+      border-color: #4C7CC0 !important;
+      background: linear-gradient(180deg, #21427A 0%, #18335F 100%) !important;
+    }
+    [data-theme="dark"] #scratchpad-card.scratch-multi input.scratch-input.locked:focus {
+      border-color: #60A5FA !important;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.25), 0 0 0 4px rgba(96, 165, 250, 0.28), 0 2px 0 #1D4ED8 !important;
+    }
+    /* Kladd utan rensa-knappar: "Använd ord" ensam och centrerad */
+    #scratchpad-card .scratch-actions { justify-content: center; }
+    #scratchpad-card .scratch-actions #btn-scratch-use,
+    html[data-preset] .container.in-game #scratchpad-card .scratch-actions #btn-scratch-use {
+      flex: 0 1 auto !important;
+      width: min(100%, 220px) !important;
+      min-width: 140px;
+    }
     /* Bottom bar: only "Ge upp" (+ "Visa ord" in solo), centered */
     .game-bottom-actions,
     .container.in-game #game-screen > .game-bottom-actions,
@@ -6343,14 +6453,13 @@
 
       
       <div class="card" id="scratchpad-card">
-        <label style="margin-bottom:0.35rem;">Kladd – testa kombinationer (lås kända bokstäver)</label>
+        <label style="margin-bottom:0.35rem;" id="scratch-card-label">Kladd – testa kombinationer (lås kända bokstäver)</label>
         <div class="scratch-rows" id="scratch-rows">
         <div class="scratch-row" data-row="0">
           <div class="scratch-row-head">
             <span class="scratch-row-label">Rad 1</span>
             <span class="scratch-row-btns">
               <button type="button" class="btn-primary scratch-row-use" data-row="0" disabled aria-label="Använd ordet på rad 1">Använd</button>
-              <button type="button" class="btn-secondary scratch-row-clear" data-row="0" aria-label="Rensa olåsta på rad 1">Rensa</button>
             </span>
           </div>
           <div class="scratch-slots" id="scratch-slots">
@@ -6381,7 +6490,6 @@
             <span class="scratch-row-label">Rad 2</span>
             <span class="scratch-row-btns">
               <button type="button" class="btn-primary scratch-row-use" data-row="1" disabled aria-label="Använd ordet på rad 2">Använd</button>
-              <button type="button" class="btn-secondary scratch-row-clear" data-row="1" aria-label="Rensa olåsta på rad 2">Rensa</button>
             </span>
           </div>
           <div class="scratch-slots">
@@ -6412,7 +6520,6 @@
             <span class="scratch-row-label">Rad 3</span>
             <span class="scratch-row-btns">
               <button type="button" class="btn-primary scratch-row-use" data-row="2" disabled aria-label="Använd ordet på rad 3">Använd</button>
-              <button type="button" class="btn-secondary scratch-row-clear" data-row="2" aria-label="Rensa olåsta på rad 3">Rensa</button>
             </span>
           </div>
           <div class="scratch-slots">
@@ -6443,7 +6550,6 @@
             <span class="scratch-row-label">Rad 4</span>
             <span class="scratch-row-btns">
               <button type="button" class="btn-primary scratch-row-use" data-row="3" disabled aria-label="Använd ordet på rad 4">Använd</button>
-              <button type="button" class="btn-secondary scratch-row-clear" data-row="3" aria-label="Rensa olåsta på rad 4">Rensa</button>
             </span>
           </div>
           <div class="scratch-slots">
@@ -6470,10 +6576,20 @@
           </div>
         </div>
         </div>
+        <div class="scratch-multi-bar" id="scratch-multi-bar" hidden>
+          <span class="scratch-multi-pick" role="group" aria-label="Vald kladdrad">
+            <span class="scratch-multi-pick-label" aria-hidden="true">Rad</span>
+            <button type="button" class="scratch-multi-pick-btn" data-pick-row="0" aria-pressed="true" aria-label="Välj rad 1">1</button>
+            <button type="button" class="scratch-multi-pick-btn" data-pick-row="1" aria-pressed="false" aria-label="Välj rad 2">2</button>
+            <button type="button" class="scratch-multi-pick-btn" data-pick-row="2" aria-pressed="false" aria-label="Välj rad 3">3</button>
+            <button type="button" class="scratch-multi-pick-btn" data-pick-row="3" aria-pressed="false" aria-label="Välj rad 4">4</button>
+          </span>
+          <span class="scratch-row-btns scratch-multi-btns">
+            <button type="button" class="btn-primary scratch-multi-use" id="btn-scratch-multi-use" disabled aria-label="Använd ordet på vald rad">Använd</button>
+          </span>
+        </div>
         <div class="scratch-actions">
           <button type="button" class="btn-primary" id="btn-scratch-use" disabled>Använd ord</button>
-          <button type="button" class="btn-secondary" id="btn-scratch-clear">Rensa olåsta</button>
-          <button type="button" class="btn-secondary" id="btn-scratch-reset">Rensa allt</button>
         </div>
       </div>
 
@@ -7377,8 +7493,6 @@
     const scratchLocks = Array.from(document.querySelectorAll('.scratch-row[data-row="0"] .scratch-lock'));
     const scratchLocked = [false, false, false, false];
     const btnScratchUse = document.getElementById("btn-scratch-use");
-    const btnScratchClear = document.getElementById("btn-scratch-clear");
-    const btnScratchReset = document.getElementById("btn-scratch-reset");
     const scratchpadCard = document.getElementById("scratchpad-card");
     const scratchRowsWrap = document.getElementById("scratch-rows");
     const scratchRowEls = scratchRowsWrap ? Array.from(scratchRowsWrap.querySelectorAll(".scratch-row")) : [];
@@ -7389,10 +7503,12 @@
       locks: r === 0 ? scratchLocks : Array.from(el.querySelectorAll(".scratch-lock")),
       locked: r === 0 ? scratchLocked : [false, false, false, false],
       useBtn: el.querySelector(".scratch-row-use"),
-      clearBtn: el.querySelector(".scratch-row-clear")
     }));
     let scratchRowCount = 1;
     let scratchActiveRow = 0;
+    const scratchMultiBar = document.getElementById("scratch-multi-bar");
+    const scratchMultiPickBtns = scratchMultiBar ? Array.from(scratchMultiBar.querySelectorAll(".scratch-multi-pick-btn")) : [];
+    const btnScratchMultiUse = document.getElementById("btn-scratch-multi-use");
 
     function scratchRowFilled(r) {
       const row = scratchRows[r];
@@ -7407,6 +7523,15 @@
       const b0 = scratchRows[0] && scratchRows[0].useBtn;
       if (b0) b0.disabled = !scratchRowFilled(0);
       scratchRows.forEach((row, r) => row.el.classList.toggle("is-active", scratchRowCount > 1 && r === scratchActiveRow && r < scratchRowCount));
+      scratchMultiPickBtns.forEach((b) => {
+        const pr = Number(b.dataset.pickRow);
+        b.hidden = pr >= scratchRowCount;
+        b.setAttribute("aria-pressed", pr === scratchActiveRow ? "true" : "false");
+      });
+      if (btnScratchMultiUse) {
+        btnScratchMultiUse.disabled = !scratchRowFilled(scratchActiveRow);
+        btnScratchMultiUse.setAttribute("aria-label", "Använd ordet på rad " + (scratchActiveRow + 1));
+      }
     }
 
     function updateScratchActions() {
@@ -7423,6 +7548,15 @@
     const LOCK_ICON_LOCKED = '<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg><span>Låst</span>';
     const LOCK_ICON_OPEN = '<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg><span>Lås</span>';
 
+    // Flera kladdrader: låsknapparna är dolda, så sparade lås påverkar inte skrivandet (de finns kvar och gäller igen vid 1 rad).
+    function scratchLockActive(row, idx) {
+      return scratchRowCount <= 1 && !!row.locked[idx];
+    }
+
+    function refreshScratchReadOnly() {
+      scratchRows.forEach((row) => row.inputs.forEach((inp, idx) => { inp.readOnly = scratchLockActive(row, idx); }));
+    }
+
     function setScratchRowLock(r, idx, locked) {
       const row = scratchRows[r];
       if (!row) return;
@@ -7430,7 +7564,7 @@
       const inp = row.inputs[idx];
       const btn = row.locks[idx];
       if (!inp || !btn) return;
-      inp.readOnly = locked;
+      inp.readOnly = scratchLockActive(row, idx);
       inp.classList.toggle("locked", locked);
       btn.classList.toggle("locked", locked);
       btn.innerHTML = locked ? LOCK_ICON_LOCKED : LOCK_ICON_OPEN;
@@ -7450,14 +7584,14 @@
     function focusNextUnlockedIn(r, fromIdx) {
       const row = scratchRows[r];
       for (let i = fromIdx + 1; i < row.inputs.length; i++) {
-        if (!row.locked[i]) { focusScratchSlot(r, i); return; }
+        if (!scratchLockActive(row, i)) { focusScratchSlot(r, i); return; }
       }
     }
 
     function focusPrevUnlockedIn(r, fromIdx) {
       const row = scratchRows[r];
       for (let i = fromIdx - 1; i >= 0; i--) {
-        if (!row.locked[i]) { focusScratchSlot(r, i); return; }
+        if (!scratchLockActive(row, i)) { focusScratchSlot(r, i); return; }
       }
     }
 
@@ -7474,19 +7608,12 @@
       }
     }
 
-    function clearScratchRowUnlocked(r) {
-      const row = scratchRows[r];
-      if (!row) return;
-      row.inputs.forEach((inp, idx) => {
-        if (!row.locked[idx]) inp.value = "";
-      });
-    }
 
     function bindScratchRow(r) {
       const row = scratchRows[r];
       row.inputs.forEach((inp, idx) => {
         inp.addEventListener("input", () => {
-          if (row.locked[idx]) return;
+          if (scratchLockActive(row, idx)) return;
           const letters = inp.value.toUpperCase().replace(/[^A-ZÅÄÖ]/g, "");
           inp.value = letters.length > 0 ? letters[letters.length - 1] : "";
           scratchActiveRow = r;
@@ -7497,7 +7624,23 @@
         });
 
         inp.addEventListener("keydown", (e) => {
-          if (e.key === "Backspace" && !row.locked[idx] && inp.value === "") {
+          if (e.key === "Delete" && !scratchLockActive(row, idx)) {
+            e.preventDefault();
+            if (inp.value !== "") {
+              inp.value = "";
+              scratchActiveRow = r;
+              inp.dispatchEvent(new Event("input", { bubbles: true }));
+              inp.value = "";
+              updateScratchActions();
+            }
+          } else if (e.key === "Backspace" && !scratchLockActive(row, idx) && inp.value !== "") {
+            e.preventDefault();
+            inp.value = "";
+            scratchActiveRow = r;
+            inp.dispatchEvent(new Event("input", { bubbles: true }));
+            inp.value = "";
+            updateScratchActions();
+          } else if (e.key === "Backspace" && !scratchLockActive(row, idx) && inp.value === "") {
             e.preventDefault();
             focusPrevUnlockedIn(r, idx);
           } else if (e.key === "ArrowRight") {
@@ -7522,7 +7665,7 @@
         });
 
         inp.addEventListener("focus", () => {
-          if (!row.locked[idx]) inp.select();
+          if (!scratchLockActive(row, idx)) inp.select();
           if (scratchActiveRow !== r) {
             scratchActiveRow = r;
             updateScratchActions();
@@ -7544,17 +7687,25 @@
           useScratchRow(r);
         });
       }
-      if (row.clearBtn) {
-        row.clearBtn.addEventListener("click", () => {
-          clearScratchRowUnlocked(r);
-          updateScratchActions();
-          const fu = row.locked.indexOf(false);
-          if (fu !== -1) focusScratchSlot(r, fu);
-        });
-      }
     }
 
     scratchRows.forEach((_, r) => bindScratchRow(r));
+
+    // Flera kladdrader: gemensam list under rutnätet väljer rad och har Använd för den valda raden.
+    scratchMultiPickBtns.forEach((b) => {
+      b.addEventListener("click", () => {
+        const pr = Number(b.dataset.pickRow);
+        if (!(pr >= 0 && pr < scratchRowCount)) return;
+        scratchActiveRow = pr;
+        updateScratchActions();
+        const row = scratchRows[pr];
+        const fu = row.inputs.findIndex((inp, i) => !scratchLockActive(row, i) && inp.value === "");
+        focusScratchSlot(pr, fu !== -1 ? fu : 0);
+      });
+    });
+    if (btnScratchMultiUse) {
+      btnScratchMultiUse.addEventListener("click", () => { useScratchRow(scratchActiveRow); });
+    }
 
     if (btnScratchUse) {
       btnScratchUse.addEventListener("click", () => {
@@ -7570,38 +7721,6 @@
       });
     }
 
-    function visibleScratchRowIndexes() {
-      const out = [];
-      for (let r = 0; r < scratchRows.length; r++) if (r < scratchRowCount || r === 0) out.push(r);
-      return out;
-    }
-
-    if (btnScratchClear) {
-      btnScratchClear.addEventListener("click", () => {
-        if (scratchRowCount <= 1) {
-          scratchInputs.forEach((inp, idx) => {
-            if (!scratchLocked[idx]) inp.value = "";
-          });
-          updateScratchActions();
-          const firstUnlocked = scratchLocked.indexOf(false);
-          if (firstUnlocked !== -1) scratchInputs[firstUnlocked].focus();
-          return;
-        }
-        // Several rows: clear unlocked slots in every visible row.
-        visibleScratchRowIndexes().forEach((r) => clearScratchRowUnlocked(r));
-        updateScratchActions();
-        const ar = scratchRows[scratchActiveRow] ? scratchActiveRow : 0;
-        const fu = scratchRows[ar].locked.indexOf(false);
-        if (fu !== -1) focusScratchSlot(ar, fu);
-      });
-    }
-
-    if (btnScratchReset) {
-      btnScratchReset.addEventListener("click", () => {
-        resetScratchpad();
-        if (scratchInputs[0]) scratchInputs[0].focus();
-      });
-    }
 
     function resetScratchpad() {
       scratchRows.forEach((row, r) => {
@@ -7627,7 +7746,11 @@
         row.el.hidden = r >= scratchRowCount;
       });
       if (scratchpadCard) scratchpadCard.classList.toggle("scratch-multi", scratchRowCount > 1);
+      if (scratchMultiBar) scratchMultiBar.hidden = scratchRowCount <= 1;
+      const scratchLabel = document.getElementById("scratch-card-label");
+      if (scratchLabel) scratchLabel.textContent = scratchRowCount > 1 ? "Kladd – testa kombinationer" : "Kladd – testa kombinationer (lås kända bokstäver)";
       if (scratchActiveRow >= scratchRowCount) scratchActiveRow = 0;
+      refreshScratchReadOnly();
       updateScratchActions();
     }
     window.__applyKladdRowCount = applyKladdRowCount;
@@ -11830,10 +11953,7 @@
         scratchRows.forEach((row) => {
           row.inputs.forEach((inp) => inp.addEventListener("input", onEdit));
           row.locks.forEach((btn) => btn.addEventListener("click", () => setTimeout(onEdit, 0)));
-          if (row.clearBtn) row.clearBtn.addEventListener("click", () => setTimeout(onEdit, 0));
         });
-        if (btnScratchClear) btnScratchClear.addEventListener("click", () => setTimeout(onEdit, 0));
-        if (btnScratchReset) btnScratchReset.addEventListener("click", () => setTimeout(onEdit, 0));
       }
       hookNoteAutoSave();
 
