@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <script>(function(){var r=document.documentElement;try{if(localStorage.getItem("4bokstaver_theme_v2")==="light"){r.removeAttribute("data-theme");r.style.background="";}else{r.setAttribute("data-theme","dark");}}catch(e){r.setAttribute("data-theme","dark");}})();</script>
   <script>(function(){var r=document.documentElement;try{if(sessionStorage.getItem("4b_intro_seen_v1")==="1")return;}catch(e){}r.classList.add("intro-pending");setTimeout(function(){r.classList.remove("intro-pending");var el=document.getElementById("dice-intro");if(el)el.remove();},2600);})();</script>
-  <script>(function(){var r=document.documentElement;try{var raw=localStorage.getItem("4bokstaver_settings_v1");if(!raw)return;var s=JSON.parse(raw);if(!s||typeof s!=="object")return;if(["xsmall","small","large","xlarge"].indexOf(s.textSize)>=0)r.setAttribute("data-text-size",s.textSize);if(s.highContrast)r.setAttribute("data-contrast","high");if(s.showOpponentGuesses===false)r.setAttribute("data-hide-opponent","1");if(s.plainScore)r.setAttribute("data-plain-score","1");if(s.largeMobileMenu)r.setAttribute("data-mobile-menu","large");if(s.sideBySideGuesses===true||(typeof s.sideBySideGuesses!=="boolean"&&s.preset==="young"))r.setAttribute("data-side-by-side","1");if(s.preset==="elder"||s.preset==="young"||s.preset==="custom")r.setAttribute("data-preset",s.preset);var lm=(s.layoutMode==="compact"||s.layoutMode==="normal"||s.layoutMode==="large")?s.layoutMode:(s.preset==="elder"?"large":(s.preset==="young"?"compact":"normal"));if(lm==="compact"||lm==="large")r.setAttribute("data-layout",lm);var kz=(typeof s.kladdSize==="number"&&isFinite(s.kladdSize)&&s.kladdSize>=70&&s.kladdSize<=150)?Math.round(s.kladdSize/5)*5:100;if(kz!==100){r.style.setProperty("--kladd-css",String(kz/100));r.setAttribute("data-kladd-sized","1");}}catch(e){}})();</script>
+  <script>(function(){var r=document.documentElement;try{var raw=localStorage.getItem("4bokstaver_settings_v1");if(!raw)return;var s=JSON.parse(raw);if(!s||typeof s!=="object")return;if(["xsmall","small","large","xlarge"].indexOf(s.textSize)>=0)r.setAttribute("data-text-size",s.textSize);if(s.highContrast)r.setAttribute("data-contrast","high");if(s.showOpponentGuesses===false)r.setAttribute("data-hide-opponent","1");if(s.plainScore)r.setAttribute("data-plain-score","1");if(s.largeMobileMenu)r.setAttribute("data-mobile-menu","large");if(s.sideBySideGuesses===true||(typeof s.sideBySideGuesses!=="boolean"&&s.preset==="young"))r.setAttribute("data-side-by-side","1");if(s.preset==="elder"||s.preset==="young"||s.preset==="custom")r.setAttribute("data-preset",s.preset);var lm=(s.layoutMode==="compact"||s.layoutMode==="normal"||s.layoutMode==="large")?s.layoutMode:(s.preset==="elder"?"large":(s.preset==="young"?"compact":"normal"));if(lm==="compact"||lm==="large")r.setAttribute("data-layout",lm);var kz=(typeof s.kladdSize==="number"&&isFinite(s.kladdSize)&&s.kladdSize>=70&&s.kladdSize<=150)?Math.round(s.kladdSize/5)*5:100;if(kz!==100){r.style.setProperty("--kladd-css",String(kz/100));r.setAttribute("data-kladd-sized","1");}if(s.kladdEnabled===false)r.setAttribute("data-kladd-off","1");}catch(e){}})();</script>
 
   <script>
     // ===== Player avatars: presets, global cache & renderer =====
@@ -6006,6 +6006,31 @@
     .rules-modal .help-section { margin-top: 0.4rem; }
     .rules-modal .help-content { display: block; border: 0; background: none; padding: 0; }
     .rules-modal { text-align: left; }
+
+  
+    /* ===== Kladdrutor på/av (inställningen "Visa kladdrutor", standard på) ===== */
+    .scratch-toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.35rem; }
+    .scratch-toggle-row > label { margin: 0 !important; min-width: 0; }
+    .scratch-off-note { display: none; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); }
+    .scratch-toggle {
+      flex: none; display: inline-flex; align-items: center; gap: 0.4rem;
+      min-height: 36px; min-width: 44px; margin: 0; padding: 0.2rem 0.55rem;
+      border: 1px solid var(--border); border-radius: 999px; background: transparent;
+      color: var(--text); font: inherit; font-size: 0.8rem; font-weight: 700; line-height: 1; cursor: pointer;
+    }
+    .scratch-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    .scratch-toggle-track { position: relative; width: 32px; height: 18px; border-radius: 999px; background: var(--accent); transition: background 0.15s; flex: none; }
+    .scratch-toggle-thumb { position: absolute; top: 2px; left: 16px; width: 14px; height: 14px; border-radius: 50%; background: #FFFFFF; transition: left 0.15s; }
+    .scratch-toggle[aria-checked="false"] .scratch-toggle-track { background: var(--border-strong, #94A3B8); }
+    .scratch-toggle[aria-checked="false"] .scratch-toggle-thumb { left: 2px; }
+    html[data-kladd-off="1"] #scratchpad-card .scratch-toggle-row > label,
+    html[data-kladd-off="1"] #scratchpad-card #scratch-rows,
+    html[data-kladd-off="1"] #scratchpad-card > .scratch-actions { display: none !important; }
+    html[data-kladd-off="1"] #scratchpad-card .scratch-off-note { display: inline; }
+    html[data-kladd-off="1"] #scratchpad-card .scratch-toggle-row { margin-bottom: 0; }
+    #scratchpad-card.scratch-off { padding-top: 0.45rem; padding-bottom: 0.45rem; }
+    .settings-kladd-off-note { display: none; }
+    html[data-kladd-off="1"] .settings-kladd-off-note { display: inline; }
   </style>
   <script>(function(){var r=document.documentElement;try{var raw=localStorage.getItem("4bokstaver_settings_v1");if(!raw)return;var s=JSON.parse(raw);if(!s||typeof s!=="object"||s.showSideTab!==true)return;r.setAttribute("data-side-tab","1");var q=s.sideTabSections;if(q&&typeof q==="object"){if(q.myGuesses===false)r.setAttribute("data-qd-hide-my","1");if(q.opponentGuesses===false)r.setAttribute("data-qd-hide-opp","1");if(q.alphabet===false)r.setAttribute("data-qd-hide-alpha","1");}}catch(e){}})();</script>
 </head>
@@ -6343,7 +6368,11 @@
 
       
       <div class="card" id="scratchpad-card">
-        <label style="margin-bottom:0.35rem;">Kladd – testa kombinationer (lås kända bokstäver)</label>
+        <div class="scratch-toggle-row">
+          <label style="margin-bottom:0.35rem;">Kladd – testa kombinationer (lås kända bokstäver)</label>
+          <span class="scratch-off-note" aria-hidden="true">Kladd är avstängt</span>
+          <button type="button" class="scratch-toggle" id="btn-scratch-toggle" role="switch" aria-checked="true" aria-label="Visa kladdrutor"><span class="scratch-toggle-state" aria-hidden="true">På</span><span class="scratch-toggle-track" aria-hidden="true"><span class="scratch-toggle-thumb"></span></span></button>
+        </div>
         <div class="scratch-rows" id="scratch-rows">
         <div class="scratch-row" data-row="0">
           <div class="scratch-row-head">
@@ -7004,10 +7033,20 @@
           </div>
         </div>
 
+        <div class="settings-row" id="settings-row-kladd-enabled">
+          <div class="settings-row-info">
+            <label class="settings-row-label" for="opt-kladd-enabled">Visa kladdrutor</label>
+            <span class="settings-row-desc">Stäng av kladden om du vill ha mer plats i matchen. Det du har skrivit sparas tills du slår på den igen.</span>
+          </div>
+          <label class="settings-switch">
+            <input type="checkbox" id="opt-kladd-enabled" role="switch" checked>
+            <span class="settings-switch-track" aria-hidden="true"></span>
+          </label>
+        </div>
         <div class="settings-row settings-row-stack" id="settings-row-kladd-rows">
           <div class="settings-row-info">
             <span class="settings-row-label" id="lbl-kladd-rows">Antal kladdrader</span>
-            <span class="settings-row-desc">Välj 1–4 kladdrader för att testa flera kombinationer samtidigt.</span>
+            <span class="settings-row-desc">Välj 1–4 kladdrader för att testa flera kombinationer samtidigt. <span class="settings-kladd-off-note">Visas när kladdrutorna är på.</span></span>
           </div>
           <div class="settings-seg" role="group" aria-labelledby="lbl-kladd-rows">
             <button type="button" class="settings-seg-btn" data-kladd-rows="1" aria-pressed="true">1</button>
@@ -7019,7 +7058,7 @@
         <div class="settings-row settings-row-stack" id="settings-row-kladd-size">
           <div class="settings-row-info">
             <label class="settings-row-label" for="opt-kladd-size">Storlek på kladdrutor</label>
-            <span class="settings-row-desc" id="desc-kladd-size">Gör de fyra rutorna i Kladd mindre eller större. 100 % är standardstorleken.</span>
+            <span class="settings-row-desc" id="desc-kladd-size">Gör de fyra rutorna i Kladd mindre eller större. 100 % är standardstorleken. <span class="settings-kladd-off-note">Visas när kladdrutorna är på.</span></span>
           </div>
           <div class="settings-kladd-size">
             <input type="range" id="opt-kladd-size" min="70" max="150" step="5" value="100" aria-describedby="desc-kladd-size" aria-valuetext="100 %">
@@ -13733,7 +13772,7 @@
         }
       };
 
-      const DEFAULTS = { preset: "custom", textSize: "normal", highContrast: false, showOpponentGuesses: true, plainScore: false, largeMobileMenu: false, sideBySideGuesses: false, kladdRows: 1, kladdSize: 100, layoutMode: "normal" };
+      const DEFAULTS = { preset: "custom", textSize: "normal", highContrast: false, showOpponentGuesses: true, plainScore: false, largeMobileMenu: false, sideBySideGuesses: false, kladdRows: 1, kladdSize: 100, kladdEnabled: true, layoutMode: "normal" };
 
       function normalizeKladdSize(v) {
         if (typeof v !== "number" || !isFinite(v) || v < 70 || v > 150) return 100;
@@ -13760,6 +13799,8 @@
             kladdRows: [1, 2, 3, 4].indexOf(Number(parsed.kladdRows)) >= 0 ? Number(parsed.kladdRows) : 1,
             // Storlek på kladdrutor (70–150 %, steg 5). Saknat eller ogiltigt värde = 100 %
             kladdSize: normalizeKladdSize(parsed.kladdSize),
+            // Kladdrutor på/av. Bara uttryckligt false stänger av; saknat eller udda värde = på
+            kladdEnabled: parsed.kladdEnabled !== false,
             // Bakåtkompatibelt: sparad "elder"/"young" utan layoutMode får sin tidigare layoutstil
             layoutMode: (parsed.layoutMode === "compact" || parsed.layoutMode === "normal" || parsed.layoutMode === "large")
               ? parsed.layoutMode
@@ -13877,6 +13918,39 @@
       }
       window.__onKladdSizeMax = function () { applyKladdSizeToDOM(normalizeKladdSize(settings.kladdSize)); };
 
+      const kladdEnabledInput = document.getElementById("opt-kladd-enabled");
+      const scratchToggleBtn = document.getElementById("btn-scratch-toggle");
+      function applyKladdEnabledToDOM(on) {
+        const root = document.documentElement;
+        const wasOff = root.hasAttribute("data-kladd-off");
+        if (on) root.removeAttribute("data-kladd-off"); else root.setAttribute("data-kladd-off", "1");
+        if (scratchpadCardEl()) scratchpadCardEl().classList.toggle("scratch-off", !on);
+        if (kladdEnabledInput && kladdEnabledInput.checked !== on) kladdEnabledInput.checked = on;
+        if (scratchToggleBtn) {
+          scratchToggleBtn.setAttribute("aria-checked", on ? "true" : "false");
+          const st = scratchToggleBtn.querySelector(".scratch-toggle-state");
+          if (st) st.textContent = on ? "På" : "Av";
+        }
+        if (!on) {
+          // Fokus får inte bli kvar i en dold kladdruta.
+          const a = document.activeElement;
+          const card = scratchpadCardEl();
+          if (a && card && card.contains(a) && a !== scratchToggleBtn) {
+            try { a.blur(); } catch (e) {}
+            if (scratchToggleBtn && scratchToggleBtn.offsetParent !== null) { try { scratchToggleBtn.focus({ preventScroll: true }); } catch (e) { scratchToggleBtn.focus(); } }
+          }
+        }
+        if (on && wasOff) {
+          // Rutorna var dolda: mät om storleken nu när de syns igen.
+          try { if (typeof window.__refreshKladdSizeMax === "function") window.__refreshKladdSizeMax(); } catch (e) {}
+          try { if (typeof window.__updateKladdSize === "function") window.__updateKladdSize(); } catch (e) {}
+        }
+      }
+      function scratchpadCardEl() { return document.getElementById("scratchpad-card"); }
+      window.__setKladdEnabled = function (on) { updateSettings({ kladdEnabled: !!on }); };
+      if (kladdEnabledInput) kladdEnabledInput.addEventListener("change", () => updateSettings({ kladdEnabled: !!kladdEnabledInput.checked }));
+      if (scratchToggleBtn) scratchToggleBtn.addEventListener("click", () => updateSettings({ kladdEnabled: scratchToggleBtn.getAttribute("aria-checked") !== "true" }));
+
       const kladdRowBtns = overlay ? Array.from(overlay.querySelectorAll(".settings-seg-btn[data-kladd-rows]")) : [];
       const layoutBtns = overlay ? Array.from(overlay.querySelectorAll(".settings-seg-btn[data-layout-mode]")) : [];
       const optSideTab = document.getElementById("opt-show-side-tab");
@@ -13961,6 +14035,7 @@
         });
         if (typeof window.__applyKladdRowCount === "function") window.__applyKladdRowCount(kr);
         applyKladdSizeToDOM(normalizeKladdSize(s.kladdSize));
+        applyKladdEnabledToDOM(s.kladdEnabled !== false);
 
         decorateAllHistory();
         applySideTabToDOM(s);
