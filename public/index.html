@@ -14942,24 +14942,25 @@
     // Tillbaka från lobbyskärmen -> steg 3
     var cancelOnline = $("btn-cancel-online");
     if (cancelOnline) cancelOnline.addEventListener("click", function () {
-      if (waysReturn) { waysReturn = false; setView("ways"); }
+      if (waysReturn) { waysReturn = false; setView("ways"); if (history.state && history.state.sm === "lobby") { try { history.back(); } catch (e) {} } }
     });
     function backToPicker() { if (pickerReturn) { pickerReturn = false; setView("picker"); } }
     var botBack = $("btn-bot-back"); if (botBack) botBack.addEventListener("click", backToPicker);
     var setupBack = $("btn-cancel-setup"); if (setupBack) setupBack.addEventListener("click", backToPicker);
 
+    var brand = $("btn-brand-home");
     // Loggan / "till startsidan" -> alltid första sidan
     function resetHome() { pickerReturn = false; view = "home"; waysReturn = false; render(); }
     // Loggan: backa även bort våra menysteg ur historiken så att bakåtknappen inte öppnar dem igen.
     if (brand) brand.addEventListener("click", function () { if (depth > 0) { var d = depth; depth = 0; try { history.go(-d); } catch (e) {} } }, true);
-    var brand = $("btn-brand-home"); if (brand) brand.addEventListener("click", resetHome);
+    if (brand) brand.addEventListener("click", resetHome);
 
     window.__smResetHome = function () { if (pickerReturn) { pickerReturn = false; view = "picker"; return; } view = "home"; waysReturn = false; };
 
     window.addEventListener("popstate", function (e) {
       var st = e.state || {};
       depth = st.smDepth ? st.smDepth : 0;
-      var target = st.sm === "picker" || st.sm === "ways" ? st.sm : "home";
+      var target = st.sm === "picker" || st.sm === "ways" || st.sm === "lobby" ? (st.sm === "lobby" ? "ways" : st.sm) : "home";
       if (st.smKind) kind = st.smKind;
       // Stäng öppna menyer (vänlista m.m.)? Låt dem vara; backa bara bland menystegen.
       var lobbyOpen = onlineScreen && !onlineScreen.classList.contains("hidden");
@@ -14985,7 +14986,7 @@
       var wasHidden = onlineScreen.classList.contains("hidden");
       new MutationObserver(function () {
         var isHidden = onlineScreen.classList.contains("hidden");
-        if (wasHidden && !isHidden && waysReturn) push("ways");
+        if (wasHidden && !isHidden && waysReturn) push("lobby");
         wasHidden = isHidden;
       }).observe(onlineScreen, { attributes: true, attributeFilter: ["class"] });
     }
