@@ -6735,6 +6735,7 @@
     <div class="sb-modal rules-modal">
       <div class="sb-head">
         <div class="sb-title" id="rules-modal-title">📖 Så här spelar du</div>
+        <button type="button" class="sb-refresh" id="btn-rules-close-top">Stäng</button>
       </div>
     <!-- Help -->
     <div class="help-section">
@@ -15014,6 +15015,7 @@
       var botOpen = botSetup && !botSetup.classList.contains("hidden");
       var gameOpen = gameScreen && !gameScreen.classList.contains("hidden");
       if (gameOpen) return; // pågående spel lämnas inte av webbläsarens bakåtknapp
+      if (window.__csOverlayOpen) { window.__csOverlayOpen = false; return; } // bakåt stänger bara Matcher/Regler
       if (lobbyOpen) {
         var lobbyInfo = $("lobby-info");
         if (lobbyInfo && !lobbyInfo.classList.contains("hidden")) return; // väntar i lobby: rör inte
@@ -15054,14 +15056,24 @@
         ns.csOverlay = tag;
         history.pushState(ns, "");
         pushed = tag;
+        window.__csOverlayOpen = true;
       } catch (e) { pushed = null; }
+    }
+    function onStartMenu() { var m = $("mode-screen"); return !!m && !m.classList.contains("hidden"); }
+    function dropHistFlag(tag) {
+      // Ta bort vår historikpost utan att backa (t.ex. när en match öppnas), så att bakåtknappen inte hoppar fel.
+      try {
+        var st = history.state;
+        if (st && st.csOverlay === tag) { var ns = {}; for (var k in st) if (k !== "csOverlay") ns[k] = st[k]; history.replaceState(ns, ""); }
+      } catch (e) {}
+      if (pushed === tag) pushed = null;
     }
     function closeOverlay(el, tag, fromPop) {
       if (!isOpen(el)) return;
       el.classList.add("hidden");
       if (!fromPop && pushed === tag && history.state && history.state.csOverlay === tag) {
-        pushed = null;
-        try { history.back(); } catch (e) {}
+        if (onStartMenu()) { pushed = null; try { history.back(); } catch (e) {} }
+        else dropHistFlag(tag);
       } else if (pushed === tag) pushed = null;
     }
     window.__csCloseGames = function () { closeOverlay(gamesOv, "games", false); };
@@ -15075,26 +15087,31 @@
       pushHist("rules");
       var c = $("btn-rules-close"); if (c) try { c.focus({ preventScroll: true }); } catch (e) {}
     });
+    var rulesCloseTop = $("btn-rules-close-top");
+    if (rulesCloseTop) rulesCloseTop.addEventListener("click", function () { closeOverlay(rulesOv, "rules", false); });
     var rulesClose = $("btn-rules-close");
     if (rulesClose) rulesClose.addEventListener("click", function () { closeOverlay(rulesOv, "rules", false); });
     if (rulesOv) rulesOv.addEventListener("click", function (e) { if (e.target === rulesOv) closeOverlay(rulesOv, "rules", false); });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape" && isOpen(rulesOv)) closeOverlay(rulesOv, "rules", false); });
 
     // Stäng-knappar och åtgärder i Matcher som stänger fönstret
+    function checkGamesClosed() {
+      if (isOpen(gamesOv) || pushed !== "games" || !history.state || history.state.csOverlay !== "games") return;
+      if (onStartMenu()) { pushed = null; try { history.back(); } catch (e2) {} }
+      else dropHistFlag("games");
+    }
     if (gamesOv) gamesOv.addEventListener("click", function (e) {
       var t = e.target;
       if (t === gamesOv || (t.closest && t.closest("#btn-games-close"))) { closeOverlay(gamesOv, "games", false); return; }
       // Öppna en match, anta utmaning, ny match osv.: fönstret stängs av appen -> städa historiken
-      setTimeout(function () {
-        if (!isOpen(gamesOv) && pushed === "games" && history.state && history.state.csOverlay === "games") {
-          pushed = null;
-          try { history.back(); } catch (e2) {}
-        }
-      }, 0);
+      setTimeout(checkGamesClosed, 0);
+      setTimeout(checkGamesClosed, 400);
+      setTimeout(checkGamesClosed, 1500);
     }, true);
 
     window.addEventListener("popstate", function (e) {
       var st = e.state || {};
+      if (!isOpen(gamesOv) && !isOpen(rulesOv)) window.__csOverlayOpen = false;
       if (isOpen(gamesOv) && st.csOverlay !== "games") { gamesOv.classList.add("hidden"); if (pushed === "games") pushed = null; }
       if (isOpen(rulesOv) && st.csOverlay !== "rules") { rulesOv.classList.add("hidden"); if (pushed === "rules") pushed = null; }
     });
@@ -15104,6 +15121,8 @@
       if (isOpen(rulesOv)) rulesOv.classList.add("hidden");
       if (isOpen(gamesOv)) gamesOv.classList.add("hidden");
     }, true);
+
+    if (gamesOv && window.MutationObserver) new MutationObserver(checkGamesClosed).observe(gamesOv, { attributes: true, attributeFilter: ["class"] });
 
     // ---- Samma ord i Matcher (bara om läget finns) ----
     function renderShared() {
@@ -15138,32 +15157,50 @@
     }
     function updateBadge() {
       if (!gamesBtn) return;
-      var badge = gamesBtn.querySelector(".cs-badge");
-      var n = 0;
-      if (loggedIn() && !gamesBtn.classList.contains("hidden")) {
-        var body = gamesOv && gamesOv.querySelector("[data-ag-body]");
-        if (body) n += body.querySelectorAll(".ag-row.needs-action").length;
-        var pl = $("pending-challenges-list");
-        if (pl) n += pl.querySelectorAll(".pch-actions .btn-primary").length;
-      }
-      gamesBtn.classList.toggle("has-turn", n > 0);
-      if (n > 0) {
-        if (!badge) { badge = document.createElement("span"); badge.className = "cs-badge"; badge.setAttribute("aria-hidden", "true"); gamesBtn.appendChild(badge); }
-        badge.textContent = n > 99 ? "99+" : String(n);
-        gamesBtn.setAttribute("aria-label", "Matcher, " + n + " att göra");
-      } else {
-        if (badge) badge.remove();
-        gamesBtn.setAttribute("aria-label", "Matcher");
+      // Koppla bort observatörerna medan vi själva ändrar knappen, annars kan våra egna
+      // ändringar (siffra, klass) trigga observatören i en oändlig loop.
+      observers.forEach(function (o) { o.disconnect(); });
+      try {
+        var old = gamesBtn.querySelector(".top-games-count");
+        if (old) old.remove(); // appens egen räknare ersätts av vår siffra
+        var badge = gamesBtn.querySelector(".cs-badge");
+        var n = 0;
+        if (loggedIn() && !gamesBtn.classList.contains("hidden")) {
+          var body = gamesOv && gamesOv.querySelector("[data-ag-body]");
+          if (body) n += body.querySelectorAll(".ag-row.needs-action").length;
+          var pl = $("pending-challenges-list");
+          if (pl) n += pl.querySelectorAll(".pch-actions .btn-primary").length;
+        }
+        if (gamesBtn.classList.contains("has-turn") !== (n > 0)) gamesBtn.classList.toggle("has-turn", n > 0);
+        if (n > 0) {
+          if (!badge) { badge = document.createElement("span"); badge.className = "cs-badge"; badge.setAttribute("aria-hidden", "true"); gamesBtn.appendChild(badge); }
+          var txt = n > 99 ? "99+" : String(n);
+          if (badge.textContent !== txt) badge.textContent = txt;
+          var al = "Matcher, " + n + " att göra";
+          if (gamesBtn.getAttribute("aria-label") !== al) gamesBtn.setAttribute("aria-label", al);
+        } else {
+          if (badge) badge.remove();
+          if (gamesBtn.getAttribute("aria-label") !== "Matcher") gamesBtn.setAttribute("aria-label", "Matcher");
+        }
+      } finally {
+        connect();
       }
     }
     window.__csUpdateBadge = updateBadge;
-    if (window.MutationObserver) {
-      var mo = new MutationObserver(function () { updateBadge(); });
-      [gamesOv && gamesOv.querySelector("[data-ag-body]"), $("pending-challenges-list"), gamesBtn, $("player-badge")].forEach(function (el) {
-        if (el) mo.observe(el, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+    var observers = [];
+    var scheduled = false;
+    function schedule() { if (scheduled) return; scheduled = true; setTimeout(function () { scheduled = false; updateBadge(); }, 0); }
+    function connect() {
+      observers.forEach(function (o, i) {
+        var el = observed[i];
+        if (el) o.observe(el, el === gamesBtn ? { childList: true, attributes: true, attributeFilter: ["class"] } : { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
       });
-      // Matcher-knappen byggs om av appen: lägg tillbaka siffran
-      if (gamesBtn) new MutationObserver(function () { if (gamesBtn.querySelector(".top-games-count") || !gamesBtn.querySelector(".cs-badge")) { var old = gamesBtn.querySelector(".top-games-count"); if (old) old.remove(); updateBadge(); } }).observe(gamesBtn, { childList: true });
+    }
+    var observed = [];
+    if (window.MutationObserver) {
+      observed = [gamesOv && gamesOv.querySelector("[data-ag-body]"), $("pending-challenges-list"), gamesBtn, $("player-badge")];
+      observed.forEach(function () { observers.push(new MutationObserver(schedule)); });
+      connect();
     }
     renderShared();
     updateBadge();
