@@ -15012,5 +15012,323 @@
     render();
   })();
   </script>
+
+    <!-- ===== RB-49 SAMMA ORD START (shared-word race mode) ===== -->
+    <style>
+      .sw-entry-wrap { margin-top: 0.75rem; }
+      .sw-screen { max-width: 720px; margin: 0 auto; }
+      .sw-screen h2 { margin: 0 0 0.5rem; font-size: 1.35rem; }
+      .sw-muted { color: var(--text-muted); font-size: 0.9rem; }
+      .sw-code { font-size: 2rem; font-weight: 700; letter-spacing: 0.25em; color: #93c5fd; text-align: center; margin: 0.25rem 0; }
+      .sw-players { list-style: none; padding: 0; margin: 0.5rem 0; display: grid; gap: 0.4rem; }
+      .sw-players li { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.5rem 0.7rem; border-radius: 10px; background: rgba(59,130,246,0.10); border: 1px solid rgba(59,130,246,0.25); }
+      .sw-players li.sw-me { border-color: #60a5fa; }
+      .sw-pname { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+      .sw-pstat { font-size: 0.85rem; color: var(--text-muted); white-space: nowrap; }
+      .sw-pstat.sw-solved { color: #86efac; font-weight: 600; }
+      .sw-msg { min-height: 1.3em; font-size: 0.9rem; margin: 0.4rem 0; }
+      .sw-msg.err { color: #fca5a5; }
+      .sw-msg.ok { color: #86efac; }
+      .sw-guess-row { display: flex; gap: 0.5rem; margin-top: 0.3rem; }
+      .sw-guess-row input { flex: 1; min-width: 0; text-transform: uppercase; letter-spacing: 0.15em; font-size: 1.1rem; }
+      .sw-hist { list-style: none; padding: 0; margin: 0.4rem 0 0; }
+      .sw-hist li { display: flex; justify-content: space-between; padding: 0.3rem 0; border-bottom: 1px solid rgba(148,163,184,0.2); }
+      .sw-hist .w { font-weight: 700; letter-spacing: 0.12em; }
+      .sw-alpha-mode { display: flex; gap: 0.4rem; margin: 0.5rem 0; }
+      .sw-alpha-mode button { flex: 1; }
+      .sw-alpha { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin-top: 0.4rem; }
+      .sw-alpha button { padding: 0.45rem 0; min-width: 0; font-weight: 700; border-radius: 8px; border: 1px solid rgba(148,163,184,0.35); background: rgba(30,58,138,0.35); color: inherit; cursor: pointer; }
+      .sw-alpha button.maybe { background: #b45309; color: #fff; }
+      .sw-alpha button.confirmed { background: #15803d; color: #fff; }
+      .sw-alpha button.eliminated { background: #374151; color: #9ca3af; text-decoration: line-through; }
+      .sw-type-bar { display: flex; gap: 0.4rem; align-items: center; margin-top: 0.4rem; }
+      .sw-type-prev { flex: 1; display: flex; gap: 4px; }
+      .sw-type-prev span { flex: 1; text-align: center; border: 1px solid rgba(148,163,184,0.4); border-radius: 6px; padding: 0.3rem 0; font-weight: 700; min-height: 1.6em; }
+      .sw-secret { font-size: 2rem; font-weight: 800; letter-spacing: 0.3em; text-align: center; color: #fde68a; margin: 0.3rem 0 0.6rem; }
+      .sw-results { list-style: none; padding: 0; margin: 0.5rem 0; display: grid; gap: 0.4rem; }
+      .sw-results li { display: flex; justify-content: space-between; gap: 0.5rem; padding: 0.5rem 0.7rem; border-radius: 10px; background: rgba(59,130,246,0.10); border: 1px solid rgba(59,130,246,0.25); }
+      .sw-results li.win { border-color: #facc15; background: rgba(250,204,21,0.12); }
+      .sw-card { margin-bottom: 0.75rem; }
+      .sw-btn-row { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.6rem; }
+      .sw-btn-row > button { flex: 1 1 auto; }
+      @media (max-width: 340px) { .sw-alpha { gap: 3px; } .sw-alpha button { font-size: 0.85rem; padding: 0.4rem 0; } .sw-code { font-size: 1.7rem; } }
+      [data-theme="light"] .sw-code { color: #1d4ed8; }
+      [data-theme="light"] .sw-alpha button { background: #e0e7ff; }
+    </style>
+    <div class="sw-entry-wrap" id="sw-entry-wrap">
+      <button type="button" class="btn-secondary" id="btn-shared-word" style="width:100%">🏁 Samma ord – 2–6 spelare gissar samma ord (orankad)</button>
+    </div>
+    <div id="sw-screen" class="sw-screen hidden" aria-live="polite"></div>
+    <script>
+    (function () {
+      "use strict";
+      const KEY = "4bok_sharedword_room";
+      const ALPHA = "ABCDEFGHIJKLMNOPQRSTUVWXYZÅÄÖ".split("");
+      const screen = document.getElementById("sw-screen");
+      const entry = document.getElementById("btn-shared-word");
+      if (!screen) return;
+      let code = null, room = null, poll = null, busy = false, typed = "";
+      let marks = {}; // letter -> 0..3
+      let alphaMode = "mark";
+      try { alphaMode = localStorage.getItem("4bok_alpha_mode_v1") === "type" ? "type" : (localStorage.getItem("4bok_sw_alpha") || "mark"); } catch (e) {}
+      const TOP = ["mode-screen", "online-screen", "setup-screen", "bot-setup-screen", "game-screen", "spectator-screen"];
+
+      const esc = (s) => String(s == null ? "" : s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+      const validSet = () => { try { return typeof VALID_WORDS !== "undefined" ? VALID_WORDS : null; } catch (e) { return null; } };
+      function isTouch() { try { return window.matchMedia("(pointer: coarse)").matches; } catch (e) { return false; } }
+
+      async function api(body, q) {
+        const res = await fetch("/api/sharedword" + (q || ""), body ? { method: "POST", headers: { "content-type": "application/json" }, credentials: "same-origin", body: JSON.stringify(body) } : { credentials: "same-origin" });
+        let j = {}; try { j = await res.json(); } catch (e) {}
+        j._status = res.status;
+        return j;
+      }
+      function saveCode(c) { code = c; try { if (c) localStorage.setItem(KEY, c); else localStorage.removeItem(KEY); } catch (e) {} }
+      function loadCode() { try { return localStorage.getItem(KEY) || null; } catch (e) { return null; } }
+
+      function hideOthers() {
+        TOP.forEach((id) => { const el = document.getElementById(id); if (el) el.classList.add("hidden"); });
+        const c = document.querySelector(".container"); if (c) c.classList.remove("in-game");
+      }
+      function stopPoll() { if (poll) { clearInterval(poll); poll = null; } }
+      function startPoll() { stopPoll(); poll = setInterval(refresh, 2500); }
+
+      function leaveView(forget) {
+        stopPoll();
+        screen.classList.add("hidden");
+        screen.innerHTML = "";
+        if (forget) { saveCode(null); room = null; }
+        const m = document.getElementById("mode-screen"); if (m) m.classList.remove("hidden");
+      }
+
+      async function refresh() {
+        if (!code || busy) return;
+        const j = await api(null, "?room=" + encodeURIComponent(code));
+        if (j.ok && j.room) {
+          const prev = room ? JSON.stringify(room) : "";
+          room = j.room;
+          if (JSON.stringify(room) !== prev) render();
+        } else if (j._status === 403 || j._status === 404) {
+          saveCode(null); room = null; renderMenu(j.error || "");
+        }
+      }
+
+      async function act(body) {
+        if (busy) return null;
+        busy = true;
+        let j;
+        try { j = await api(body); } finally { busy = false; }
+        if (j.ok && j.room) { room = j.room; render(); }
+        return j;
+      }
+
+      function msg(text, kind) { const m = screen.querySelector(".sw-msg"); if (m) { m.textContent = text || ""; m.className = "sw-msg " + (kind || ""); } }
+
+      function renderMenu(err, prefill) {
+        stopPoll();
+        screen.innerHTML = '<div class="card">' +
+          '<h2>🏁 Samma ord</h2>' +
+          '<p class="sw-muted">2–6 spelare får samma hemliga ord från datorn. Den som klarar ordet med minst antal gissningar vinner. Ni ser hur många gissningar de andra har gjort, men inte vilka ord. Orankat – ratingen påverkas inte.</p>' +
+          '<div class="sw-btn-row"><button type="button" class="btn-primary" id="sw-create">Skapa rum</button></div>' +
+          '<label for="sw-join-code" style="display:block;margin-top:1rem">Eller skriv rumskod</label>' +
+          '<div class="sw-guess-row"><input type="text" id="sw-join-code" maxlength="6" placeholder="ABC123" autocomplete="off" spellcheck="false" style="letter-spacing:0.2em"><button type="button" class="btn-secondary" id="sw-join">Gå med</button></div>' +
+          '<div class="sw-msg"></div>' +
+          '<div class="sw-btn-row"><button type="button" class="btn-secondary" id="sw-back">← Tillbaka</button></div></div>';
+        if (prefill) screen.querySelector("#sw-join-code").value = prefill;
+        if (err) msg(err, "err");
+        screen.querySelector("#sw-back").onclick = () => leaveView(false);
+        screen.querySelector("#sw-create").onclick = async () => {
+          const j = await act({ action: "create" });
+          if (j && j.ok) { saveCode(j.room.roomCode); marks = {}; typed = ""; startPoll(); }
+          else msg((j && j.error) || "Kunde inte skapa rum.", "err");
+        };
+        const join = async () => {
+          const c = screen.querySelector("#sw-join-code").value.toUpperCase().replace(/[^A-Z0-9]/g, "");
+          if (c.length < 4) return msg("Skriv rumskoden.", "err");
+          const j = await act({ action: "join", roomCode: c });
+          if (j && j.ok) { saveCode(c); marks = {}; typed = ""; startPoll(); }
+          else msg((j && j.error) || "Kunde inte gå med.", "err");
+        };
+        screen.querySelector("#sw-join").onclick = join;
+        screen.querySelector("#sw-join-code").addEventListener("keydown", (e) => { if (e.key === "Enter") join(); });
+      }
+
+      function playerLine(p) {
+        let s;
+        if (room.status === "lobby") s = p.isHost ? "Värd" : "Med";
+        else if (p.solved) s = "✓ Klar på " + p.guessCount + " gissningar";
+        else if (p.gaveUp) s = "Gav upp · " + p.guessCount + " gissningar";
+        else if (p.finished) s = " hann inte klart".trim() + " · " + p.guessCount + " gissningar";
+        else s = p.guessCount + (p.guessCount === 1 ? " gissning" : " gissningar");
+        return '<li class="' + (p.isYou ? "sw-me" : "") + '"><span class="sw-pname">' + esc(p.name) + (p.isYou ? " (du)" : "") + (p.isHost && room.status !== "lobby" ? " · värd" : "") + '</span><span class="sw-pstat' + (p.solved ? " sw-solved" : "") + '">' + esc(s) + "</span></li>";
+      }
+
+      function renderLobby() {
+        const me = room.you || {};
+        const n = room.players.length;
+        const link = location.origin + location.pathname + "?samma=" + room.roomCode;
+        screen.innerHTML = '<div class="card">' +
+          "<h2>🏁 Samma ord" + (room.round > 1 ? " · omgång " + room.round : "") + "</h2>" +
+          '<p class="sw-muted" style="text-align:center">Dela koden eller länken med de andra (2–6 spelare):</p>' +
+          '<div class="sw-code" id="sw-code">' + esc(room.roomCode) + "</div>" +
+          '<div class="sw-btn-row" style="justify-content:center"><button type="button" class="btn-secondary" id="sw-copy">Kopiera inbjudningslänk</button></div>' +
+          '<ul class="sw-players" id="sw-players">' + room.players.map(playerLine).join("") + "</ul>" +
+          '<p class="sw-muted">' + n + " av 6 spelare. " + (me.isHost ? (n < 2 ? "Väntar på minst en spelare till…" : "Tryck Starta när alla är med.") : "Väntar på att värden startar…") + "</p>" +
+          '<div class="sw-msg"></div>' +
+          '<div class="sw-btn-row">' + (me.isHost ? '<button type="button" class="btn-primary" id="sw-start"' + (n < 2 ? " disabled" : "") + ">Starta</button>" : "") +
+          '<button type="button" class="btn-secondary" id="sw-leave-lobby">' + (me.isHost ? "Stäng rummet" : "Lämna") + "</button>" +
+          '<button type="button" class="btn-secondary" id="sw-home">Till startsidan</button></div></div>';
+        screen.querySelector("#sw-copy").onclick = async () => { try { await navigator.clipboard.writeText(link); msg("Länken är kopierad!", "ok"); } catch (e) { msg(link, ""); } };
+        const st = screen.querySelector("#sw-start");
+        if (st) st.onclick = async () => { const j = await act({ action: "start", roomCode: code }); if (j && !j.ok) msg(j.error, "err"); };
+        screen.querySelector("#sw-leave-lobby").onclick = async () => { await act({ action: "leave", roomCode: code }); saveCode(null); room = null; renderMenu(); };
+        screen.querySelector("#sw-home").onclick = () => leaveView(false);
+      }
+
+      function meDone() { return !!(room.you && room.you.done); }
+
+      function renderPlay() {
+        const me = room.you;
+        const done = meDone();
+        const active = document.activeElement;
+        const keepVal = screen.querySelector("#sw-guess") ? screen.querySelector("#sw-guess").value : typed;
+        typed = keepVal;
+        let html = '<div class="card sw-card"><div style="display:flex;justify-content:space-between;gap:0.5rem;align-items:baseline"><h2 style="margin:0">🏁 Samma ord</h2><span class="sw-muted">Rum ' + esc(room.roomCode) + " · orankad</span></div>" +
+          '<ul class="sw-players" id="sw-players">' + room.players.map(playerLine).join("") + "</ul></div>";
+        html += '<div class="card sw-card">';
+        if (done) {
+          html += "<p><strong>" + (me.solved ? "Du klarade ordet på " + me.guesses.length + " gissningar! 🎉" : "Du gav upp.") + "</strong> Väntar på att de andra blir klara…</p>";
+          if (room.secret) html += '<p class="sw-muted" style="text-align:center;margin:0">Ordet var</p><div class="sw-secret">' + esc(room.secret) + "</div>";
+        } else {
+          html += '<label for="sw-guess">Din gissning</label><div class="sw-guess-row"><input type="text" id="sw-guess" maxlength="4" placeholder="4 BOKSTÄVER" autocomplete="off" spellcheck="false"' + (alphaMode === "type" && isTouch() ? ' inputmode="none" readonly' : "") + '><button type="button" class="btn-primary" id="sw-btn-guess">Gissa</button></div>';
+        }
+        html += '<div class="sw-msg"></div>';
+        html += '<div class="sw-muted" style="margin-top:0.3rem">Dina gissningar: ' + me.guesses.length + "</div><ul class='sw-hist' id='sw-hist'>" + me.guesses.map((g, i) => "<li><span>" + (i + 1) + '. <span class="w">' + esc(g.word) + "</span></span><span>" + esc(g.scoreText) + "</span></li>").join("") + "</ul>";
+        html += "</div>";
+        if (!done) {
+          html += '<div class="card sw-card"><div class="sw-alpha-mode" role="radiogroup" aria-label="Vad händer när du trycker på en bokstav">' +
+            '<button type="button" class="btn-secondary' + (alphaMode === "mark" ? " active" : "") + '" id="sw-am-mark" aria-pressed="' + (alphaMode === "mark") + '">✓ Markera</button>' +
+            '<button type="button" class="btn-secondary' + (alphaMode === "type" ? " active" : "") + '" id="sw-am-type" aria-pressed="' + (alphaMode === "type") + '">⌨ Skriv</button></div>' +
+            (alphaMode === "type" ? '<div class="sw-type-bar"><div class="sw-type-prev" id="sw-type-prev"></div><button type="button" class="btn-secondary" id="sw-type-del" aria-label="Radera">⌫</button></div>' : "") +
+            '<div class="sw-alpha" id="sw-alpha">' + ALPHA.map((L) => '<button type="button" data-l="' + L + '">' + L + "</button>").join("") + "</div>" +
+            '<p class="sw-muted" style="margin:0.4rem 0 0">' + (alphaMode === "type" ? "Tryck på bokstäverna för att skriva din gissning." : "Tryck på en bokstav för att byta färg: kanske → säker → finns inte.") + "</p></div>";
+        }
+        html += '<div class="sw-btn-row">' + (!done ? '<button type="button" class="btn-secondary" id="sw-giveup">Ge upp</button>' : "") + '<button type="button" class="btn-secondary" id="sw-home">Till startsidan</button></div>';
+        screen.innerHTML = html;
+        const inp = screen.querySelector("#sw-guess");
+        if (inp) {
+          inp.value = typed;
+          inp.addEventListener("input", () => { typed = inp.value; paintPrev(); });
+          inp.addEventListener("keydown", (e) => { if (e.key === "Enter") submitGuess(); });
+          screen.querySelector("#sw-btn-guess").onclick = submitGuess;
+          if (active && active.id === "sw-guess") { try { inp.focus(); } catch (e) {} }
+        }
+        const del = screen.querySelector("#sw-type-del");
+        if (del) del.onclick = () => { const i = screen.querySelector("#sw-guess"); if (!i) return; i.value = cleanLetters(i.value).slice(0, -1); typed = i.value; paintPrev(); };
+        const setMode = (m) => { alphaMode = m; try { localStorage.setItem("4bok_sw_alpha", m); } catch (e) {} render(); };
+        const bm = screen.querySelector("#sw-am-mark"), bt = screen.querySelector("#sw-am-type");
+        if (bm) bm.onclick = () => setMode("mark");
+        if (bt) bt.onclick = () => setMode("type");
+        screen.querySelectorAll("#sw-alpha button").forEach((b) => {
+          const L = b.dataset.l;
+          const paint = () => { b.classList.remove("maybe", "confirmed", "eliminated"); const k = marks[L] || 0; if (k === 1) b.classList.add("maybe"); if (k === 2) b.classList.add("confirmed"); if (k === 3) b.classList.add("eliminated"); };
+          paint();
+          b.onclick = () => {
+            if (alphaMode === "mark") { marks[L] = ((marks[L] || 0) + 1) % 4; paint(); return; }
+            const i = screen.querySelector("#sw-guess"); if (!i) return;
+            const v = cleanLetters(i.value);
+            if (v.length < 4) { i.value = v + L; typed = i.value; paintPrev(); }
+          };
+        });
+        paintPrev();
+        const gu = screen.querySelector("#sw-giveup");
+        if (gu) gu.onclick = async () => { if (!confirm("Vill du ge upp den här omgången?")) return; await act({ action: "give_up", roomCode: code }); };
+        screen.querySelector("#sw-home").onclick = () => leaveView(false);
+      }
+      function cleanLetters(v) { return String(v || "").normalize("NFC").toLocaleUpperCase("sv-SE").replace(/[^A-ZÅÄÖ]/g, "").slice(0, 4); }
+      function paintPrev() {
+        const p = screen.querySelector("#sw-type-prev"); if (!p) return;
+        const i = screen.querySelector("#sw-guess");
+        const v = cleanLetters(i ? i.value : typed);
+        p.innerHTML = [0, 1, 2, 3].map((k) => "<span>" + (v[k] || "") + "</span>").join("");
+      }
+      async function submitGuess() {
+        const i = screen.querySelector("#sw-guess"); if (!i) return;
+        const w = cleanLetters(i.value).toLowerCase();
+        if (w.length !== 4) return msg("Skriv ett ord med 4 bokstäver.", "err");
+        if (new Set([...w]).size !== 4) return msg("Ordet måste ha 4 olika bokstäver.", "err");
+        const vs = validSet();
+        if (vs && !vs.has(w)) return msg("Ordet finns inte i ordlistan.", "err");
+        const j = await act({ action: "guess", roomCode: code, guess: w });
+        if (j && j.ok) { typed = ""; const i2 = screen.querySelector("#sw-guess"); if (i2) i2.value = ""; paintPrev(); }
+        else msg((j && j.error) || "Kunde inte gissa.", "err");
+      }
+
+      function renderResult() {
+        const closed = room.finishReason === "closed";
+        let title = "Resultat";
+        const winners = (room.results || []).filter((r) => r.winner);
+        if (closed) title = "Rummet stängdes";
+        else if (room.finishReason === "expired") title = "Matchen gick ut på tid";
+        screen.innerHTML = '<div class="card">' +
+          "<h2>🏁 Samma ord · " + esc(title) + "</h2>" +
+          (room.secret ? '<p class="sw-muted" style="text-align:center;margin:0">Ordet var</p><div class="sw-secret" id="sw-secret">' + esc(room.secret) + "</div>" : "") +
+          (!closed && winners.length ? '<p style="text-align:center" id="sw-winner">' + (winners.length > 1 ? "Delad seger: " : "Vinnare: ") + "<strong>" + winners.map((w) => esc(w.name)).join(", ") + "</strong></p>" : "") +
+          (!closed && !winners.length ? '<p style="text-align:center">Ingen klarade ordet den här gången.</p>' : "") +
+          (closed ? "" : '<ol class="sw-results" id="sw-results">' + (room.results || []).map((r) => "<li class='" + (r.winner ? "win" : "") + "'><span class='sw-pname'>" + (r.winner ? "🏆 " : "") + esc(r.name) + "</span><span>" + (r.solved ? (r.guesses === 1 ? "1 gissning" : r.guesses + " gissningar") : (r.gaveUp ? "Gav upp" : "Klarade inte ordet") + " · " + (r.guesses === 1 ? "1 gissning" : r.guesses + " gissningar")) + "</span></li>").join("") + "</ol>") +
+          '<div class="sw-msg"></div>' +
+          '<div class="sw-btn-row">' + (!closed ? '<button type="button" class="btn-primary" id="sw-rematch">🔁 Spela igen</button>' : "") + '<button type="button" class="btn-secondary" id="sw-exit">Till startsidan</button></div></div>';
+        const rm = screen.querySelector("#sw-rematch");
+        if (rm) rm.onclick = async () => { const j = await act({ action: "rematch", roomCode: code }); if (j && !j.ok) msg(j.error, "err"); else { marks = {}; typed = ""; } };
+        screen.querySelector("#sw-exit").onclick = () => leaveView(true);
+      }
+
+      function render() {
+        if (!room) return renderMenu();
+        if (!room.isMember) { saveCode(null); room = null; return renderMenu(); }
+        if (room.status === "lobby") renderLobby();
+        else if (room.status === "playing") renderPlay();
+        else renderResult();
+      }
+
+      async function open(joinCode) {
+        hideOthers();
+        screen.classList.remove("hidden");
+        const saved = joinCode || loadCode();
+        if (saved) {
+          const j = await api(null, "?room=" + encodeURIComponent(saved));
+          if (j.ok && j.room) { saveCode(saved); room = j.room; render(); startPoll(); return; }
+          if (joinCode && j._status !== 403) { renderMenu(j.error, joinCode); return; }
+          if (joinCode) {
+            const jj = await api({ action: "join", roomCode: joinCode });
+            if (jj.ok && jj.room) { saveCode(joinCode); room = jj.room; render(); startPoll(); return; }
+            saveCode(null); room = null; renderMenu(jj.error, joinCode); return;
+          }
+          saveCode(null);
+        }
+        room = null;
+        renderMenu();
+      }
+      window.openSharedWordMode = function () { open(null); };
+      if (entry) entry.addEventListener("click", () => open(null));
+
+      // Brand/home button closes this view too.
+      const brand = document.getElementById("btn-brand-home");
+      if (brand) brand.addEventListener("click", () => { if (!screen.classList.contains("hidden")) { stopPoll(); screen.classList.add("hidden"); } });
+
+      // Invite link ?samma=CODE and resume after reload.
+      window.addEventListener("load", () => {
+        let link = "";
+        try {
+          const p = new URLSearchParams(location.search);
+          link = (p.get("samma") || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+          if (link) { p.delete("samma"); const qs = p.toString(); history.replaceState(null, "", location.pathname + (qs ? "?" + qs : "") + location.hash); }
+        } catch (e) {}
+        const saved = loadCode();
+        if (link.length >= 4 || saved) setTimeout(() => open(link.length >= 4 ? link : null), 600);
+      });
+    })();
+    </script>
+    <!-- ===== RB-49 SAMMA ORD END ===== -->
 </body>
 </html>
