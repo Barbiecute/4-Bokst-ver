@@ -15295,7 +15295,12 @@
       async function open(joinCode) {
         hideOthers();
         screen.classList.remove("hidden");
-        const saved = joinCode || loadCode();
+        if (joinCode) {
+          const jj = await api({ action: "join", roomCode: joinCode });
+          if (jj.ok && jj.room) { saveCode(joinCode); room = jj.room; marks = {}; typed = ""; render(); startPoll(); return; }
+          renderMenu(jj.error, joinCode); return;
+        }
+        const saved = loadCode();
         if (saved) {
           const j = await api(null, "?room=" + encodeURIComponent(saved));
           if (j.ok && j.room) { saveCode(saved); room = j.room; render(); startPoll(); return; }
