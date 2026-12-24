@@ -8572,6 +8572,7 @@
     }
 
     function showOnlineScreen() {
+      if (typeof window.__hideBotSetup === "function") window.__hideBotSetup();
       modeScreen.classList.add("hidden");
       setupScreen.classList.add("hidden");
       gameScreen.classList.add("hidden");
@@ -9350,6 +9351,9 @@
       });
       document.getElementById("bot-diff-desc").textContent = BOT_DIFF_DESC[d];
     }
+    // Rutan "Mot datorn" ska aldrig ligga kvar ovanför en onlinematch, lobbyn eller en annan skärm
+    function hideBotSetup() { botSetupScreen.classList.add("hidden"); }
+    window.__hideBotSetup = hideBotSetup;
     function openBotSetup(tab) {
       if (typeof window.__mgLeaveView === "function") window.__mgLeaveView();
       if (bot.timer) { clearTimeout(bot.timer); bot.timer = null; }
@@ -9374,6 +9378,7 @@
       if (val.length !== 4) return botShowError("Skriv exakt 4 bokstäver (eller tryck Slumpa).");
       if (!hasUniqueLetters(val)) return botShowError("Inga upprepade bokstäver är tillåtna.");
       if (!isValidWord(val)) return botShowError("Måste vara ett vanligt svenskt ord – prova Slumpa!");
+      if (typeof window.__mgLeaveView === "function") window.__mgLeaveView(); // släpp en eventuell onlinematch först
       if (bot.timer) { clearTimeout(bot.timer); bot.timer = null; }
       mode = "bot-duel";
       guessInput.value = "";
@@ -13166,6 +13171,7 @@
 
         const os = document.getElementById("online-screen");
         modeScreen.classList.add("hidden");
+        if (typeof window.__hideBotSetup === "function") window.__hideBotSetup();
         if (os) os.classList.add("hidden");
 
         const gNotesKey = notesKeyFor(g);
