@@ -61,20 +61,93 @@
         return '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">' + p.svg + '</svg>';
       };
       // Fill a circular element with a player's avatar (preset / uploaded image / initials fallback)
+      // Uploaded avatar pictures that have loaded once, keyed by their URL (which includes v=,
+      // so a changed avatar is a new key). A rebuilt list draws the stored copy straight away
+      // instead of asking the network again, so a failed image read cannot turn it into initials.
+      var avImgCache = {};
+      var avImgCacheN = 0;
+      // Last avatar (picture or preset) actually drawn for each player, so a rebuilt badge can
+      // keep showing it if a new picture cannot be loaded yet.
+      var avLastShown = {};
+      var avWanted = typeof WeakMap === "function" ? new WeakMap() : null;
+      function avCachePut(url, img) {
+        if (!url || avImgCache[url] || !img.naturalWidth) return;
+        try {
+          var c = document.createElement("canvas");
+          c.width = img.naturalWidth;
+          c.height = img.naturalHeight;
+          c.getContext("2d").drawImage(img, 0, 0);
+          var d = c.toDataURL("image/png");
+          if (d && d.length > 6) {
+            if (avImgCacheN > 60) { avImgCache = {}; avImgCacheN = 0; }
+            avImgCache[url] = d;
+            avImgCacheN++;
+          }
+        } catch (e) {}
+      }
+      function avKnown(slug) {
+        return !!(slug && Object.prototype.hasOwnProperty.call(window.__avatars, slug));
+      }
+      function avKeyFor(who, avatar, name) {
+        if (typeof avatar === "string" && avatar.indexOf("preset:") === 0 && P[avatar.slice(7)]) return "p:" + avatar;
+        if (typeof avatar === "string" && (avatar.indexOf("/api/avatar") === 0 || avatar.indexOf("data:image/") === 0)) return "i:" + avatar;
+        return "n:" + (Array.from(name)[0] || "?").toUpperCase() + ":" + (who.initialsBg || initialColor(who.slug || name));
+      }
+      function avShown(el) {
+        if (el.classList.contains("av-img")) { var im = el.querySelector("img"); return !!(im && ((im.complete && im.naturalWidth > 0) || im.__avPending)); }
+        if (el.classList.contains("av-preset")) return !!el.querySelector("svg");
+        if (el.classList.contains("av-initials")) return !!el.textContent.trim();
+        return false;
+      }
+      function avCurrentKey(el) {
+        if (el.classList.contains("av-img")) { var im = el.querySelector("img"); var s = im && (im.__avUrl || im.getAttribute("src")); return s ? "i:" + s : null; }
+        return el.__avKey || null;
+      }
       window.avatarFill = function (el, who) {
         if (!el) return el;
         who = who || {};
-        var avatar = who.avatar !== undefined && who.avatar !== null ? who.avatar : window.avatarOf(who.slug, null);
-        el.textContent = "";
+        var slug = who.slug;
+        var given = who.avatar;
+        var avatar;
+        if (given !== undefined && given !== null) {
+          avatar = given;
+          if (slug) window.rememberAvatar(slug, given);
+        } else if (given === null) {
+          // Explicit "no avatar".
+          avatar = null;
+          if (slug) window.rememberAvatar(slug, null);
+        } else {
+          // Field left out: the server could not read the avatar. Keep the last one we know of.
+          avatar = avKnown(slug) ? window.__avatars[slug] : undefined;
+          if (avatar === undefined) {
+            // Nothing known: keep whatever this element already shows instead of falling back to initials.
+            var im0 = el.querySelector("img");
+            if (el.classList.contains("av-img") && im0 && (im0.__avUrl || im0.getAttribute("src"))) avatar = im0.__avUrl || im0.getAttribute("src");
+            else if (el.__avKey && el.__avKey.indexOf("p:") === 0) avatar = el.__avKey.slice(2);
+            else avatar = null;
+          }
+        }
+        var name = String(who.name || slug || "?").trim();
+        var key0 = avKeyFor(who, avatar, name);
         el.classList.add("av");
+        // Same avatar already shown here: leave it alone.
+        if (el.__avKey === key0 && (el.getAttribute("data-name") || "") === (name || "") && avShown(el)) return el;
+        el.__avKey = key0;
+        // Keep what is shown now, in case a new picture cannot be loaded.
+        var avPrev = null;
+        if (el.isConnected && avShown(el) && (el.classList.contains("av-img") || el.classList.contains("av-preset"))) {
+          avPrev = { nodes: Array.prototype.slice.call(el.childNodes), cls: el.className, bg: el.style.background };
+        }
+        if (!avPrev && slug && avLastShown[slug]) avPrev = avLastShown[slug];
+        if (avWanted) avWanted.set(el, key0);
+        el.textContent = "";
         el.classList.remove("av-preset", "av-img", "av-initials");
         el.style.background = "";
-        var name = String(who.name || who.slug || "?").trim();
         function initials() {
           el.textContent = "";
           el.classList.remove("av-preset", "av-img");
           el.classList.add("av-initials");
-          el.style.background = who.initialsBg || initialColor(who.slug || name);
+          el.style.background = who.initialsBg || initialColor(slug || name);
           el.textContent = (Array.from(name)[0] || "?").toUpperCase();
         }
         if (typeof avatar === "string" && avatar.indexOf("preset:") === 0 && P[avatar.slice(7)]) {
@@ -82,17 +155,66 @@
           el.classList.add("av-preset");
           el.style.background = "linear-gradient(145deg, " + pr.g[0] + ", " + pr.g[1] + ")";
           el.innerHTML = window.presetSvg(avatar.slice(7));
+          if (slug) avLastShown[slug] = { nodes: Array.prototype.slice.call(el.childNodes), cls: el.className, bg: el.style.background };
         } else if (typeof avatar === "string" && (avatar.indexOf("/api/avatar") === 0 || avatar.indexOf("data:image/") === 0)) {
           el.classList.add("av-img");
           var img = document.createElement("img");
           img.alt = "";
           img.decoding = "async";
-          img.loading = "lazy";
-          img.src = avatar;
-          img.onerror = initials;
-          el.appendChild(img);
+          img.__avUrl = avatar;
+          var cached = avatar.indexOf("/api/avatar") === 0 ? avImgCache[avatar] : null;
+          var avWantKey = key0;
+          var avPaint = function () {
+            if (avWanted && avWanted.get(el) !== avWantKey) return false;
+            el.textContent = "";
+            el.classList.remove("av-preset", "av-img", "av-initials");
+            el.classList.add("av-img");
+            el.style.background = "";
+            el.appendChild(img);
+            if (slug) avLastShown[slug] = { nodes: [img], cls: el.className, bg: "" };
+            return true;
+          };
+          var avPrevUsable = !!(avPrev && !(avPrev.nodes.length === 1 && avPrev.nodes[0] === img));
+          if (!cached && avPrevUsable && avatar.indexOf("/api/avatar") === 0) {
+            // Show the previous avatar until the new picture has loaded.
+            el.textContent = "";
+            el.className = avPrev.cls;
+            el.style.background = avPrev.bg;
+            avPrev.nodes.forEach(function (n) { el.appendChild(n.cloneNode(true)); });
+          }
+          if (cached) {
+            img.src = cached;
+          } else {
+            if (!(avPrevUsable && avatar.indexOf("/api/avatar") === 0)) img.loading = "lazy";
+            img.__avPending = true;
+            img.src = avatar;
+            img.onload = function () { img.__avPending = false; avCachePut(avatar, img); if (img.parentNode !== el) avPaint(); };
+          }
+          img.onerror = function () {
+            img.__avPending = false;
+            if (avatar.indexOf("/api/avatar") === 0 && avImgCache[avatar] && img.getAttribute("src") !== avImgCache[avatar]) {
+              img.src = avImgCache[avatar];
+              return;
+            }
+            if (avPrevUsable && (img.parentNode === el || el.classList.contains("av-img") || el.classList.contains("av-preset"))) {
+              // Keep the avatar that was shown before instead of blinking to initials.
+              if (img.parentNode === el) {
+                el.textContent = "";
+                el.className = avPrev.cls;
+                el.style.background = avPrev.bg;
+                avPrev.nodes.forEach(function (n) { el.appendChild(n.cloneNode(true)); });
+              }
+            } else {
+              initials();
+            }
+            // The picture failed to load: allow a retry on the next render.
+            el.__avKey = null;
+          };
+          if (cached || !avPrevUsable || img.parentNode === el || avatar.indexOf("/api/avatar") !== 0) avPaint();
+          else if (img.complete && img.naturalWidth > 0) { img.__avPending = false; avCachePut(avatar, img); avPaint(); }
         } else {
           initials();
+          if (slug && avatar === null) delete avLastShown[slug];
         }
         if (name) el.setAttribute("data-name", name);
         return el;
@@ -10621,7 +10743,7 @@
           window.__matchRatings = data.matchRatings || {};
           try { window.__mySlug = (currentUser && currentUser.slug) || (playerName ? slugOf(playerName) : "") || ""; } catch (e) {}
           setTimeout(() => window.paintRatingBadges(document), 0);
-          data.players.forEach((pl) => rememberAvatar(pl.slug, pl.avatar || null));
+          data.players.forEach((pl) => { if (pl.avatar !== undefined) rememberAvatar(pl.slug, pl.avatar); });
           if (currentUser && currentUser.slug && Object.prototype.hasOwnProperty.call(window.__avatars, currentUser.slug) && currentUser.avatar !== window.__avatars[currentUser.slug] && !avatarSaving) {
             currentUser.avatar = window.__avatars[currentUser.slug];
             renderBadge();
