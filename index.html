@@ -5716,6 +5716,117 @@
       padding: 0.35rem 0.7rem;
     }
     .settings-kladd-size-reset:disabled { opacity: 0.45; cursor: default; }
+    /* ===== Alphabet modes: "Markera" (colour letters, default) and "Skriv" (tap letters to type the guess) ===== */
+    .alpha-mode {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      padding: 4px;
+      margin: 0 0 0.6rem;
+      border-radius: 14px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+    }
+    .alpha-mode-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      min-height: 44px;
+      padding: 0.4rem 0.6rem;
+      border: 0;
+      border-radius: 10px;
+      background: transparent;
+      color: var(--text);
+      font: inherit;
+      font-weight: 700;
+      font-size: 0.95rem;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .alpha-mode-btn .ui-ico { width: 1.05em; height: 1.05em; flex: none; }
+    .alpha-mode-btn.active { background: var(--accent); color: #FFFFFF; box-shadow: 0 4px 14px rgba(37, 99, 235, 0.28); }
+    .alpha-mode-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    [data-theme="dark"] .alpha-mode { background: #0E2242; border-color: #2B4A78; }
+    [data-theme="dark"] .alpha-mode-btn { color: #E2E8F0; }
+    [data-theme="dark"] .alpha-mode-btn.active { background: #2563EB; color: #FFFFFF; }
+    html[data-contrast="high"] .alpha-mode { border: 2px solid var(--border-strong); }
+    html[data-contrast="high"] .alpha-mode-btn.active { outline: 2px solid var(--text); outline-offset: -2px; }
+
+    .alpha-type-bar {
+      display: flex;
+      align-items: stretch;
+      gap: 0.45rem;
+      margin: 0 0 0.6rem;
+    }
+    .alpha-type-bar.hidden { display: none !important; }
+    .alpha-type-preview {
+      flex: 1 1 auto;
+      min-width: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.3rem;
+      min-height: 46px;
+      padding: 3px 0.4rem;
+      border-radius: 12px;
+      border: 1.5px dashed var(--border-strong);
+      background: var(--surface2);
+    }
+    .alpha-type-slot {
+      flex: 0 1 2.1rem;
+      width: 2.1rem;
+      height: 2.25rem;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--surface, #fff);
+      color: var(--text);
+      font-weight: 800;
+      font-size: 1.15rem;
+      line-height: 1;
+    }
+    .alpha-type-slot.next { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+    .alpha-type-preview.waiting .alpha-type-slot.next { border-color: var(--border-strong); box-shadow: none; }
+    .alpha-type-preview.locked { opacity: 0.6; }
+    [data-theme="dark"] .alpha-type-preview { background: #0E2242; border-color: #2B4A78; }
+    [data-theme="dark"] .alpha-type-slot { background: #162E54; border-color: #2D4F82; color: #F1F5F9; }
+    .alpha-type-del {
+      flex: none;
+      width: 52px;
+      min-height: 46px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      border: 1.5px solid var(--border-strong);
+      background: var(--surface2);
+      color: var(--text);
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+    .alpha-type-del .ui-ico { width: 1.35rem; height: 1.35rem; }
+    [data-theme="dark"] .alpha-type-del { background: #162E54; border-color: #2D4F82; color: #F1F5F9; }
+    .alpha-type-submit {
+      flex: none;
+      min-width: 76px;
+      min-height: 46px;
+      margin: 0 !important;
+      padding: 0.4rem 0.9rem !important;
+      touch-action: manipulation;
+    }
+    .alpha-type-del:disabled, .alpha-type-submit:disabled { opacity: 0.5; cursor: default; }
+    #letter-card.alpha-typing .letter-btn.alpha-typed { outline: 2px solid var(--accent); outline-offset: -2px; }
+    html[data-layout="compact"] .container.in-game .alpha-mode { margin-bottom: 0.35rem; }
+    html[data-layout="compact"] .container.in-game .alpha-type-bar { margin-bottom: 0.35rem; }
+    @media (max-width: 340px) {
+      .alpha-type-bar { gap: 0.35rem; }
+      .alpha-type-del { width: 46px; }
+      .alpha-type-submit { min-width: 66px; padding: 0.4rem 0.6rem !important; }
+      .alpha-type-slot { flex-basis: 1.8rem; width: 1.8rem; }
+    }
   </style>
   <script>(function(){var r=document.documentElement;try{var raw=localStorage.getItem("4bokstaver_settings_v1");if(!raw)return;var s=JSON.parse(raw);if(!s||typeof s!=="object"||s.showSideTab!==true)return;r.setAttribute("data-side-tab","1");var q=s.sideTabSections;if(q&&typeof q==="object"){if(q.myGuesses===false)r.setAttribute("data-qd-hide-my","1");if(q.opponentGuesses===false)r.setAttribute("data-qd-hide-opp","1");if(q.alphabet===false)r.setAttribute("data-qd-hide-alpha","1");}}catch(e){}})();</script>
 </head>
@@ -6267,8 +6378,17 @@
             <span class="alpha-pill eliminated">Finns inte</span>
           </div>
         </div>
+        <div class="alpha-mode" id="alpha-mode" role="radiogroup" aria-label="Vad händer när du trycker på en bokstav">
+          <button type="button" class="alpha-mode-btn active" id="alpha-mode-mark" role="radio" aria-checked="true" data-alpha-mode="mark" tabindex="0"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span>Markera</span></button>
+          <button type="button" class="alpha-mode-btn" id="alpha-mode-type" role="radio" aria-checked="false" data-alpha-mode="type" tabindex="-1"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg><span>Skriv</span></button>
+        </div>
+        <div class="alpha-type-bar hidden" id="alpha-type-bar">
+          <div class="alpha-type-preview" id="alpha-type-preview" role="status" aria-live="polite" aria-label="Din gissning"></div>
+          <button type="button" class="alpha-type-del" id="alpha-type-del" aria-label="Radera sista bokstaven" title="Radera sista bokstaven"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg></button>
+          <button type="button" class="btn-primary alpha-type-submit" id="alpha-type-submit">Gissa</button>
+        </div>
         <div class="letter-grid" id="letter-grid"></div>
-        <p class="alpha-hint">Tips: Tryck på en bokstav i dina gissningar för att stryka över den.</p>
+        <p class="alpha-hint" id="alpha-hint">Tips: Tryck på en bokstav i dina gissningar för att stryka över den.</p>
       </div>
 
       </div>
@@ -6920,6 +7040,8 @@
         btn.textContent = L;
         btn.dataset.letter = L;
         btn.addEventListener("click", () => {
+          // "Skriv" mode: the letter types into the guess instead of changing colour
+          if (typeof window.__alphaTypeTap === "function" && window.__alphaTypeTap(L)) return;
           if (btn.classList.contains("eliminated")) {
             // eliminated -> normal
             eliminated.delete(L);
@@ -14308,5 +14430,213 @@
     <div class="ch-notice-msg" id="ch-notice-msg"></div>
     <div class="ch-notice-actions" id="ch-notice-actions"></div>
   </div>
+  <script>
+    // ===== Alphabet modes: "Markera" (default, tap a letter to change its colour) and "Skriv"
+    // (tap letters to type the guess, so the phone keyboard is not needed). =====
+    (function () {
+      const KEY = "4bokstaver_alpha_mode_v1";
+      const card = document.getElementById("letter-card");
+      const grid = document.getElementById("letter-grid");
+      const input = document.getElementById("guess-input");
+      const btnGuess = document.getElementById("btn-guess");
+      const group = document.getElementById("alpha-mode");
+      const btnMark = document.getElementById("alpha-mode-mark");
+      const btnType = document.getElementById("alpha-mode-type");
+      const bar = document.getElementById("alpha-type-bar");
+      const preview = document.getElementById("alpha-type-preview");
+      const delBtn = document.getElementById("alpha-type-del");
+      const submitBtn = document.getElementById("alpha-type-submit");
+      const hint = document.getElementById("alpha-hint");
+      const gameScreen = document.getElementById("game-screen");
+      if (!card || !grid || !input || !btnGuess || !group || !bar || !preview) return;
+      const ALPHA = "ABCDEFGHIJKLMNOPQRSTUVWXYZÅÄÖ";
+      const HINT_MARK = hint ? hint.textContent : "";
+      const HINT_TYPE = "Tryck på bokstäverna för att skriva din gissning. Välj Markera för att ändra färg.";
+      const hadInputmode = input.hasAttribute("inputmode");
+      const origInputmode = input.getAttribute("inputmode");
+
+      function readMode() {
+        try { return localStorage.getItem(KEY) === "type" ? "type" : "mark"; } catch (e) { return "mark"; }
+      }
+      let mode = readMode();
+      const isType = () => mode === "type";
+
+      // Touch device (phone/tablet): keep the guess box from taking focus in Skriv mode, so no
+      // on-screen keyboard can open (iPhone Safari ignores inputmode="none"). Devices with a mouse
+      // keep normal focus so a physical keyboard works as usual.
+      function isTouchDevice() {
+        try {
+          if (window.matchMedia && window.matchMedia("(any-pointer: coarse)").matches && !window.matchMedia("(any-pointer: fine)").matches) return true;
+          if (window.matchMedia && window.matchMedia("(pointer: coarse)").matches) return true;
+        } catch (e) {}
+        return false;
+      }
+
+      function inMatch() { return gameScreen && !gameScreen.classList.contains("hidden"); }
+      function clean(v) { return String(v || "").normalize("NFC").toLocaleUpperCase("sv-SE").replace(/[^A-ZÅÄÖ]/g, "").slice(0, 4); }
+
+      function setGuessValue(v) {
+        if (input.value === v) return;
+        input.value = v;
+        // Same event as typing, so the letter filter and the per-match draft saving run as usual.
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+
+      function applyKeyboardGuard() {
+        const on = isType();
+        if (on) {
+          input.setAttribute("inputmode", "none");
+          input.setAttribute("autocomplete", "off");
+          input.classList.add("alpha-nokbd");
+          if (isTouchDevice()) {
+            input.readOnly = true;
+            if (document.activeElement === input) { try { input.blur(); } catch (e) {} }
+          } else {
+            input.readOnly = false;
+          }
+        } else {
+          if (hadInputmode) input.setAttribute("inputmode", origInputmode); else input.removeAttribute("inputmode");
+          input.classList.remove("alpha-nokbd");
+          input.readOnly = false;
+        }
+      }
+
+      function renderPreview() {
+        if (!isType()) return;
+        const v = clean(input.value);
+        const locked = input.disabled;
+        const waiting = !locked && btnGuess.disabled;
+        preview.classList.toggle("locked", locked);
+        preview.classList.toggle("waiting", waiting);
+        let html = "";
+        for (let i = 0; i < 4; i++) {
+          const ch = v[i] || "";
+          const next = !locked && !waiting && i === v.length;
+          html += '<span class="alpha-type-slot' + (next ? " next" : "") + '" aria-hidden="true">' + ch + "</span>";
+        }
+        if (preview.dataset.v !== v + "|" + locked + "|" + waiting) {
+          preview.innerHTML = html;
+          preview.dataset.v = v + "|" + locked + "|" + waiting;
+          preview.setAttribute("aria-label", v ? "Din gissning: " + v.split("").join(" ") : "Din gissning: tom");
+        }
+        delBtn.disabled = locked || v.length === 0;
+        submitBtn.disabled = locked || btnGuess.disabled;
+        // Letters already in the guess get a thin outline, without changing their colour marking.
+        grid.querySelectorAll(".letter-btn").forEach((b) => {
+          b.classList.toggle("alpha-typed", !!b.dataset.letter && v.includes(b.dataset.letter));
+        });
+      }
+
+      function renderMode() {
+        const t = isType();
+        btnMark.classList.toggle("active", !t);
+        btnType.classList.toggle("active", t);
+        btnMark.setAttribute("aria-checked", String(!t));
+        btnType.setAttribute("aria-checked", String(t));
+        btnMark.tabIndex = t ? -1 : 0;
+        btnType.tabIndex = t ? 0 : -1;
+        bar.classList.toggle("hidden", !t);
+        card.classList.toggle("alpha-typing", t);
+        if (hint) hint.textContent = t ? HINT_TYPE : HINT_MARK;
+        if (!t) grid.querySelectorAll(".letter-btn.alpha-typed").forEach((b) => b.classList.remove("alpha-typed"));
+        applyKeyboardGuard();
+        renderPreview();
+      }
+
+      function setMode(m, save) {
+        mode = m === "type" ? "type" : "mark";
+        if (save) { try { localStorage.setItem(KEY, mode); } catch (e) {} }
+        renderMode();
+      }
+
+      btnMark.addEventListener("click", () => setMode("mark", true));
+      btnType.addEventListener("click", () => setMode("type", true));
+      group.addEventListener("keydown", (e) => {
+        const k = e.key;
+        if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].indexOf(k) < 0) return;
+        e.preventDefault();
+        const next = (k === "Home") ? "mark" : (k === "End") ? "type" : (isType() ? "mark" : "type");
+        setMode(next, true);
+        (next === "type" ? btnType : btnMark).focus();
+      });
+      window.addEventListener("storage", (e) => { if (e.key === KEY) setMode(readMode(), false); });
+
+      // Letter tapped in the grid. Returns true when handled (Skriv), false to let colour marking run.
+      window.__alphaTypeTap = function (L) {
+        if (!isType()) return false;
+        if (input.disabled) return true;
+        const v = clean(input.value);
+        if (v.length >= 4) return true;
+        setGuessValue(v + L);
+        renderPreview();
+        return true;
+      };
+
+      function deleteLast() {
+        if (!isType() || input.disabled) return;
+        const v = clean(input.value);
+        if (!v.length) return;
+        setGuessValue(v.slice(0, -1));
+        renderPreview();
+      }
+      delBtn.addEventListener("click", deleteLast);
+      // Same path as the ordinary "Gissa" button, so all validation and messages are unchanged.
+      submitBtn.addEventListener("click", () => { if (!submitBtn.disabled) btnGuess.click(); renderPreview(); });
+
+      // Touch devices: a tap on the guess box must not open the keyboard in Skriv mode.
+      input.addEventListener("pointerdown", (e) => {
+        if (isType() && isTouchDevice() && e.pointerType !== "mouse") e.preventDefault();
+      });
+      input.addEventListener("focus", () => {
+        if (isType() && isTouchDevice()) { input.readOnly = true; setTimeout(() => { if (isType() && document.activeElement === input) input.blur(); }, 0); }
+      });
+
+      // Physical keyboard in Skriv mode: letters, Backspace and Enter also work when the guess box
+      // has no focus (touch devices). When the box itself is focused and editable, it handles keys itself.
+      document.addEventListener("keydown", (e) => {
+        if (!isType() || !inMatch()) return;
+        if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
+        const t = e.target;
+        if (t === input && !input.readOnly) return;
+        if (t && t !== input && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT" || t.isContentEditable)) return;
+        // Enter/Space on a focused button keeps its normal meaning, except on the letter keys,
+        // where Enter submits the guess (as in the guess box).
+        if (t && t !== input && t !== document.body && (t.tagName === "BUTTON" || t.tagName === "A") && (e.key === "Enter" || e.key === " ")) {
+          if (!(e.key === "Enter" && t.classList && t.classList.contains("letter-btn"))) return;
+        }
+        if (document.querySelector(".sb-overlay:not(.hidden), [role=dialog]:not(.hidden)")) return;
+        if (input.disabled) return;
+        if (e.key === "Backspace") { e.preventDefault(); deleteLast(); return; }
+        if (e.key === "Enter") {
+          if (btnGuess.disabled) return;
+          e.preventDefault();
+          btnGuess.click();
+          return;
+        }
+        if (typeof e.key === "string" && e.key.length === 1) {
+          const ch = e.key.normalize("NFC").toLocaleUpperCase("sv-SE");
+          if (ch.length === 1 && ALPHA.includes(ch)) {
+            e.preventDefault();
+            const v = clean(input.value);
+            if (v.length < 4) { setGuessValue(v + ch); renderPreview(); }
+          }
+        }
+      });
+
+      // Keep the preview and the keyboard guard in sync with whatever the rest of the game does
+      // (polling, reveal, "Använd ord", new match). Cheap check a few times per second.
+      let lastSig = "";
+      setInterval(() => {
+        if (!isType()) return;
+        const sig = input.value + "|" + input.disabled + "|" + btnGuess.disabled + "|" + input.readOnly + "|" + input.getAttribute("inputmode");
+        if (sig !== lastSig) { lastSig = sig; applyKeyboardGuard(); renderPreview(); }
+      }, 150);
+      new MutationObserver(() => { if (isType()) { applyKeyboardGuard(); renderPreview(); } })
+        .observe(input, { attributes: true, attributeFilter: ["disabled"] });
+      input.addEventListener("input", () => renderPreview());
+
+      renderMode();
+    })();
+  </script>
 </body>
 </html>
