@@ -5993,6 +5993,19 @@
     html:not([data-theme="dark"]) #btn-sm-ranked:focus-visible { outline-color: #475569; }
     html[data-contrast="high"] #btn-sm-ranked::after { display: none; }
     @media (prefers-reduced-motion: reduce) { #btn-sm-ranked::after { animation: none; opacity: 0; } }
+    /* ===== Ren startsida: Matcher och Regler högst upp ===== */
+    #active-games-card[hidden], #help-toggle { display: none !important; }
+    #games-overlay .live-now-card, #games-overlay .pch-card { margin: 0 0 0.8rem; }
+    .cs-shared { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 0.8rem; padding: 0.7rem 0.8rem; border-radius: 14px; border: 1px solid var(--border); background: var(--surface2); }
+    .cs-shared.hidden { display: none !important; }
+    .cs-shared-text { flex: 1; min-width: 0; }
+    .cs-shared .btn-primary { flex: 0 0 auto; width: auto; padding: 0.6rem 1.1rem; }
+    #btn-games-top { position: relative; }
+    #btn-games-top .top-games-count, #btn-games-top .top-games-dot { display: none !important; }
+    .cs-badge { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #EF4444; color: #fff; font-size: 0.7rem; font-weight: 800; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px var(--bg, #0B1220); pointer-events: none; }
+    .rules-modal .help-section { margin-top: 0.4rem; }
+    .rules-modal .help-content { display: block; border: 0; background: none; padding: 0; }
+    .rules-modal { text-align: left; }
   </style>
   <script>(function(){var r=document.documentElement;try{var raw=localStorage.getItem("4bokstaver_settings_v1");if(!raw)return;var s=JSON.parse(raw);if(!s||typeof s!=="object"||s.showSideTab!==true)return;r.setAttribute("data-side-tab","1");var q=s.sideTabSections;if(q&&typeof q==="object"){if(q.myGuesses===false)r.setAttribute("data-qd-hide-my","1");if(q.opponentGuesses===false)r.setAttribute("data-qd-hide-opp","1");if(q.alphabet===false)r.setAttribute("data-qd-hide-alpha","1");}}catch(e){}})();</script>
 </head>
@@ -6074,6 +6087,7 @@
         <button type="button" class="top-score-btn hidden" id="btn-friends-top" aria-label="Vänner" title="Vänner"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg><span class="top-btn-label">Vänner</span></button>
         <button type="button" class="top-score-btn" id="btn-scoreboard-top" aria-label="Topplista" title="Topplista"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg><span class="top-btn-label">Topplista</span></button>
         <button type="button" class="top-notif-btn hidden" id="btn-notif-toggle" aria-label="Notiser" title="Notiser"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg><span class="top-btn-label">Notiser</span></button>
+        <button type="button" class="top-score-btn" id="btn-rules-top" aria-label="Regler" title="Regler" aria-haspopup="dialog" aria-controls="rules-overlay"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg><span class="top-btn-label">Regler</span></button>
         <button type="button" class="top-settings-btn" id="btn-settings-top" aria-label="Inställningar" title="Inställningar" aria-haspopup="dialog" aria-controls="settings-overlay"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg><span class="top-settings-label">Inställningar</span></button>
       </div>
     </div>
@@ -6178,21 +6192,7 @@
             </div>
           </div>
           <!-- Active Games (start screen) -->
-          <!-- Live just nu: Live-matcher där du är vän till någon av spelarna (eller spelar själv) -->
-          <div class="live-now-card hidden" id="live-now-card" aria-live="polite">
-            <div class="live-now-head">
-              <div class="live-now-title"><span class="live-badge">LIVE</span> Live just nu</div>
-              <div class="live-now-sub">Vänners matcher</div>
-            </div>
-            <div class="live-now-list" id="live-now-list"></div>
-          </div>
-
-          <div class="pch-card hidden" id="pending-challenges-card" aria-live="polite">
-            <div class="pch-head"><span>⏳ Väntande utmaningar</span></div>
-            <ul class="pch-list" id="pending-challenges-list"></ul>
-          </div>
-
-          <div class="ag-card hidden" id="active-games-card">
+          <div class="ag-card hidden" id="active-games-card" hidden>
             <div class="sb-head">
               <div class="sb-title"><span class="sb-title-ico"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg></span> Dina matcher</div>
             </div>
@@ -6727,10 +6727,23 @@
 
     <div id="sw-screen" class="sw-screen hidden" aria-live="polite"></div>
 
+    <footer>
+      4 Bokstäver · Endast vanliga svenska ord · Inga namn, förkortningar eller företag · Inga dubbla bokstäver
+    </footer>
+  </div>
+
+
+  <!-- Regler -->
+  <div class="sb-overlay hidden" id="rules-overlay" role="dialog" aria-modal="true" aria-labelledby="rules-modal-title">
+    <div class="sb-modal rules-modal">
+      <div class="sb-head">
+        <div class="sb-title" id="rules-modal-title">📖 Så här spelar du</div>
+        <button type="button" class="sb-refresh" id="btn-rules-close-top">Stäng</button>
+      </div>
     <!-- Help -->
     <div class="help-section">
       <button class="help-toggle" id="help-toggle">Så här spelar du ▾</button>
-      <div class="help-content hidden" id="help-content">
+      <div class="help-content" id="help-content">
         <div class="help-example-box">
           <div class="help-ex-tiles" aria-hidden="true">
             <span class="help-ex-tile hit">K</span>
@@ -6765,11 +6778,11 @@
       </div>
     </div>
 
-    <footer>
-      4 Bokstäver · Endast vanliga svenska ord · Inga namn, förkortningar eller företag · Inga dubbla bokstäver
-    </footer>
+      <div class="sb-close-row">
+        <button type="button" class="btn-secondary" id="btn-rules-close">Stäng</button>
+      </div>
+    </div>
   </div>
-
 
   <!-- Auth modal (Logga in / Skapa konto) -->
   <div class="sb-overlay hidden" id="name-overlay" role="dialog" aria-modal="true" aria-labelledby="name-title">
@@ -7216,6 +7229,22 @@
         <div class="sb-title" id="games-modal-title">Dina matcher</div>
         <button type="button" class="sb-refresh" id="btn-games-refresh">Uppdatera</button>
       </div>
+          <!-- Live just nu: Live-matcher där du är vän till någon av spelarna (eller spelar själv) -->
+          <div class="live-now-card hidden" id="live-now-card" aria-live="polite">
+            <div class="live-now-head">
+              <div class="live-now-title"><span class="live-badge">LIVE</span> Live just nu</div>
+              <div class="live-now-sub">Vänners matcher</div>
+            </div>
+            <div class="live-now-list" id="live-now-list"></div>
+          </div>
+
+          <div class="pch-card hidden" id="pending-challenges-card" aria-live="polite">
+            <div class="pch-head"><span>⏳ Väntande utmaningar</span></div>
+            <ul class="pch-list" id="pending-challenges-list"></ul>
+          </div>
+          <!-- Samma ord (visas bara om läget finns) -->
+          <div class="cs-shared hidden" id="cs-shared-word"></div>
+
       <div data-ag-body><p class="sb-empty">Inga pågående onlinematcher just nu.</p></div>
       <div class="ag-modal-footer">
         <button type="button" class="btn-primary" id="btn-games-new">+ Ny onlinematch</button>
@@ -9448,7 +9477,7 @@
 
     const helpToggle = document.getElementById("help-toggle");
     const helpContent = document.getElementById("help-content");
-    helpToggle.addEventListener("click", () => {
+    if (helpToggle && helpContent) helpToggle.addEventListener("click", () => {
       helpContent.classList.toggle("hidden");
       helpToggle.textContent = helpContent.classList.contains("hidden")
         ? "Så här spelar du ▾"
@@ -10302,13 +10331,13 @@
         chTitle.textContent = "";
         chTitle.appendChild(makeAvatar({ slug: ch.fromSlug, name: ch.fromName }, "av-sm ch-av"));
         chTitle.appendChild(document.createTextNode(" " + ch.fromName + " utmanar dig!"));
-        chSub.textContent = (ch.timeControl === "blitz10" ? "⚡ Snabbmatch (10 min) · " : "") + "Rumskod: " + ch.roomCode;
+        chSub.textContent = [ch.timeControl === "blitz10" ? "⚡ Snabbmatch (10 min)" : "", ch.roomCode ? "Rumskod: " + ch.roomCode : ""].filter(Boolean).join(" · ");
         const oldLive = chSub.querySelector(".live-badge");
         if (oldLive) oldLive.remove();
         const oldUnr = chSub.querySelector(".unranked-badge");
         if (oldUnr) oldUnr.remove();
         if (ch.unranked === true) {
-          chSub.appendChild(document.createTextNode(" · "));
+          if (chSub.textContent) chSub.appendChild(document.createTextNode(" · "));
           chSub.appendChild(makeUnrankedBadge());
         }
         if (ch.isLive === true && ch.timeControl === "blitz10") {
@@ -14989,6 +15018,7 @@
       var botOpen = botSetup && !botSetup.classList.contains("hidden");
       var gameOpen = gameScreen && !gameScreen.classList.contains("hidden");
       if (gameOpen) return; // pågående spel lämnas inte av webbläsarens bakåtknapp
+      if (window.__csOverlayOpen) { window.__csOverlayOpen = false; return; } // bakåt stänger bara Matcher/Regler
       if (lobbyOpen) {
         var lobbyInfo = $("lobby-info");
         if (lobbyInfo && !lobbyInfo.classList.contains("hidden")) return; // väntar i lobby: rör inte
@@ -15012,6 +15042,172 @@
       }).observe(onlineScreen, { attributes: true, attributeFilter: ["class"] });
     }
     render();
+  })();
+  </script>
+  <script>
+  // ===== Ren startsida: Matcher och Regler högst upp =====
+  (function () {
+    var $ = function (id) { return document.getElementById(id); };
+    var gamesOv = $("games-overlay"), rulesOv = $("rules-overlay"), gamesBtn = $("btn-games-top");
+    var pushed = null; // "games" | "rules" om vi lade till en historikpost
+
+    function isOpen(el) { return !!el && !el.classList.contains("hidden"); }
+    function pushHist(tag) {
+      try {
+        var st = history.state && typeof history.state === "object" ? history.state : {};
+        var ns = {}; for (var k in st) ns[k] = st[k];
+        ns.csOverlay = tag;
+        history.pushState(ns, "");
+        pushed = tag;
+        window.__csOverlayOpen = true;
+      } catch (e) { pushed = null; }
+    }
+    function onStartMenu() { var m = $("mode-screen"); return !!m && !m.classList.contains("hidden"); }
+    function dropHistFlag(tag) {
+      // Ta bort vår historikpost utan att backa (t.ex. när en match öppnas), så att bakåtknappen inte hoppar fel.
+      try {
+        var st = history.state;
+        if (st && st.csOverlay === tag) { var ns = {}; for (var k in st) if (k !== "csOverlay") ns[k] = st[k]; history.replaceState(ns, ""); }
+      } catch (e) {}
+      if (pushed === tag) pushed = null;
+    }
+    function closeOverlay(el, tag, fromPop) {
+      if (!isOpen(el)) return;
+      el.classList.add("hidden");
+      if (!fromPop && pushed === tag && history.state && history.state.csOverlay === tag) {
+        if (onStartMenu()) { pushed = null; try { history.back(); } catch (e) {} }
+        else dropHistFlag(tag);
+      } else if (pushed === tag) pushed = null;
+    }
+    window.__csCloseGames = function () { closeOverlay(gamesOv, "games", false); };
+
+    // Öppning: lägg till historikpost (klick på knappen sker efter befintliga lyssnare)
+    if (gamesBtn) gamesBtn.addEventListener("click", function () { if (isOpen(gamesOv) && pushed !== "games") pushHist("games"); renderShared(); updateBadge(); });
+    var rulesBtn = $("btn-rules-top");
+    if (rulesBtn) rulesBtn.addEventListener("click", function () {
+      if (!rulesOv) return;
+      rulesOv.classList.remove("hidden");
+      pushHist("rules");
+      var c = $("btn-rules-close"); if (c) try { c.focus({ preventScroll: true }); } catch (e) {}
+    });
+    var rulesCloseTop = $("btn-rules-close-top");
+    if (rulesCloseTop) rulesCloseTop.addEventListener("click", function () { closeOverlay(rulesOv, "rules", false); });
+    var rulesClose = $("btn-rules-close");
+    if (rulesClose) rulesClose.addEventListener("click", function () { closeOverlay(rulesOv, "rules", false); });
+    if (rulesOv) rulesOv.addEventListener("click", function (e) { if (e.target === rulesOv) closeOverlay(rulesOv, "rules", false); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape" && isOpen(rulesOv)) closeOverlay(rulesOv, "rules", false); });
+
+    // Stäng-knappar och åtgärder i Matcher som stänger fönstret
+    function checkGamesClosed() {
+      if (isOpen(gamesOv) || pushed !== "games" || !history.state || history.state.csOverlay !== "games") return;
+      if (onStartMenu()) { pushed = null; try { history.back(); } catch (e2) {} }
+      else dropHistFlag("games");
+    }
+    if (gamesOv) gamesOv.addEventListener("click", function (e) {
+      var t = e.target;
+      if (t === gamesOv || (t.closest && t.closest("#btn-games-close"))) { closeOverlay(gamesOv, "games", false); return; }
+      // Öppna en match, anta utmaning, ny match osv.: fönstret stängs av appen -> städa historiken
+      setTimeout(checkGamesClosed, 0);
+      setTimeout(checkGamesClosed, 400);
+      setTimeout(checkGamesClosed, 1500);
+    }, true);
+
+    window.addEventListener("popstate", function (e) {
+      var st = e.state || {};
+      if (!isOpen(gamesOv) && !isOpen(rulesOv)) window.__csOverlayOpen = false;
+      if (isOpen(gamesOv) && st.csOverlay !== "games") { gamesOv.classList.add("hidden"); if (pushed === "games") pushed = null; }
+      if (isOpen(rulesOv) && st.csOverlay !== "rules") { rulesOv.classList.add("hidden"); if (pushed === "rules") pushed = null; }
+    });
+    // Loggan: stäng fönstren
+    var brand = $("btn-brand-home");
+    if (brand) brand.addEventListener("click", function () {
+      if (isOpen(rulesOv)) rulesOv.classList.add("hidden");
+      if (isOpen(gamesOv)) gamesOv.classList.add("hidden");
+    }, true);
+
+    if (gamesOv && window.MutationObserver) new MutationObserver(checkGamesClosed).observe(gamesOv, { attributes: true, attributeFilter: ["class"] });
+
+    // ---- Samma ord i Matcher (bara om läget finns) ----
+    function renderShared() {
+      var box = $("cs-shared-word");
+      if (!box) return;
+      var info = null;
+      if (typeof window.getSharedWordOngoing === "function") {
+        try { info = window.getSharedWordOngoing(); } catch (e) { info = null; }
+      }
+      box.textContent = "";
+      if (!info || typeof info !== "object") { box.classList.add("hidden"); return; }
+      box.classList.remove("hidden");
+      var txt = document.createElement("div");
+      txt.className = "cs-shared-text";
+      var t1 = document.createElement("div"); t1.className = "pch-title"; t1.textContent = "🏁 Samma ord";
+      var t2 = document.createElement("div"); t2.className = "pch-sub";
+      t2.textContent = (info.label ? String(info.label) : "Pågående rum") + (info.roomCode ? " · Kod: " + String(info.roomCode) : "");
+      txt.appendChild(t1); txt.appendChild(t2);
+      var btn = document.createElement("button");
+      btn.type = "button"; btn.className = "btn-primary"; btn.id = "btn-cs-shared-open"; btn.textContent = "Öppna";
+      btn.addEventListener("click", function () {
+        if (gamesOv) gamesOv.classList.add("hidden");
+        if (typeof window.openSharedWordMode === "function") { try { window.openSharedWordMode(); } catch (e) {} }
+      });
+      box.appendChild(txt); box.appendChild(btn);
+    }
+    window.addEventListener("sharedword:change", function () { renderShared(); updateBadge(); });
+
+    // ---- Siffra på Matcher: matcher där det är din tur + inkommande utmaningar ----
+    function loggedIn() {
+      try { return typeof window.__sbGetPlayerName === "function" && !!window.__sbGetPlayerName(); } catch (e) { return false; }
+    }
+    function updateBadge() {
+      if (!gamesBtn) return;
+      // Koppla bort observatörerna medan vi själva ändrar knappen, annars kan våra egna
+      // ändringar (siffra, klass) trigga observatören i en oändlig loop.
+      observers.forEach(function (o) { o.disconnect(); });
+      try {
+        var old = gamesBtn.querySelector(".top-games-count");
+        if (old) old.remove(); // appens egen räknare ersätts av vår siffra
+        var badge = gamesBtn.querySelector(".cs-badge");
+        var n = 0;
+        if (loggedIn() && !gamesBtn.classList.contains("hidden")) {
+          var body = gamesOv && gamesOv.querySelector("[data-ag-body]");
+          if (body) n += body.querySelectorAll(".ag-row.needs-action").length;
+          var pl = $("pending-challenges-list");
+          if (pl) n += pl.querySelectorAll(".pch-actions .btn-primary").length;
+        }
+        if (gamesBtn.classList.contains("has-turn") !== (n > 0)) gamesBtn.classList.toggle("has-turn", n > 0);
+        if (n > 0) {
+          if (!badge) { badge = document.createElement("span"); badge.className = "cs-badge"; badge.setAttribute("aria-hidden", "true"); gamesBtn.appendChild(badge); }
+          var txt = n > 99 ? "99+" : String(n);
+          if (badge.textContent !== txt) badge.textContent = txt;
+          var al = "Matcher, " + n + " att göra";
+          if (gamesBtn.getAttribute("aria-label") !== al) gamesBtn.setAttribute("aria-label", al);
+        } else {
+          if (badge) badge.remove();
+          if (gamesBtn.getAttribute("aria-label") !== "Matcher") gamesBtn.setAttribute("aria-label", "Matcher");
+        }
+      } finally {
+        connect();
+      }
+    }
+    window.__csUpdateBadge = updateBadge;
+    var observers = [];
+    var scheduled = false;
+    function schedule() { if (scheduled) return; scheduled = true; setTimeout(function () { scheduled = false; updateBadge(); }, 0); }
+    function connect() {
+      observers.forEach(function (o, i) {
+        var el = observed[i];
+        if (el) o.observe(el, el === gamesBtn ? { childList: true, attributes: true, attributeFilter: ["class"] } : { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
+      });
+    }
+    var observed = [];
+    if (window.MutationObserver) {
+      observed = [gamesOv && gamesOv.querySelector("[data-ag-body]"), $("pending-challenges-list"), gamesBtn, $("player-badge")];
+      observed.forEach(function () { observers.push(new MutationObserver(schedule)); });
+      connect();
+    }
+    renderShared();
+    updateBadge();
+    setInterval(updateBadge, 5000);
   })();
   </script>
 
@@ -15243,7 +15439,7 @@
       }
       function noteOngoingFromRoom(r) {
         if (!r || r.roomCode !== loadCode()) return;
-        if (isOngoingRoom(r)) setOngoing({ roomCode: r.roomCode, status: r.status, label: "Pågående: Samma ord" });
+        if (isOngoingRoom(r)) setOngoing({ roomCode: r.roomCode, status: r.status, label: "Pågående" });
         else setOngoing(null);
       }
       function scheduleOngoing(ms) { if (ongoingTimer) clearTimeout(ongoingTimer); ongoingTimer = setTimeout(checkOngoing, ms || 0); }
@@ -15257,7 +15453,7 @@
         for (const c of cands) {
           const j = await api(null, "?room=" + encodeURIComponent(c));
           if (j.ok && j.room) {
-            if (isOngoingRoom(j.room)) { if (!found) found = { roomCode: c, status: j.room.status, label: "Pågående: Samma ord" }; if (c !== saved) keepPrev.push(c); }
+            if (isOngoingRoom(j.room)) { if (!found) found = { roomCode: c, status: j.room.status, label: "Pågående" }; if (c !== saved) keepPrev.push(c); }
           } else if (j._status !== 403 && j._status !== 404 && c !== saved) keepPrev.push(c); // network error: keep
           else if (c === saved && (j._status === 403 || j._status === 404)) { /* gone */ }
         }
