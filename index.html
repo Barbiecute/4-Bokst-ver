@@ -15042,6 +15042,7 @@
       .sw-hist .w { font-weight: 700; letter-spacing: 0.12em; }
       .sw-alpha-mode { display: flex; gap: 0.4rem; margin: 0.5rem 0; }
       .sw-alpha-mode button { flex: 1; }
+      .sw-screen .sw-alpha-mode button.active { background: var(--accent) !important; border-color: var(--accent) !important; color: #fff !important; }
       .sw-alpha { display: grid; grid-template-columns: repeat(10, 1fr); gap: 4px; margin-top: 0.4rem; }
       .sw-alpha button { padding: 0.45rem 0; min-width: 0; font-weight: 700; border-radius: 8px; border: 1px solid rgba(148,163,184,0.35); background: rgba(30,58,138,0.35); color: inherit; cursor: pointer; }
       .sw-alpha button.maybe { background: #b45309; color: #fff; }
@@ -15202,7 +15203,7 @@
 
       document.addEventListener("visibilitychange", () => {
         if (document.hidden) { stopPoll(); return; }
-        if (isVisible() && code && room) { refresh(); startPoll(); }
+        if (isVisible() && code && room && !menuOverride) { refresh(); startPoll(); }
         scheduleOngoing(50);
       });
 
