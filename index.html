@@ -6182,6 +6182,9 @@
             if (prev === null) gs.removeAttribute("style"); else gs.setAttribute("style", prev);
             if (hadHidden) gs.classList.add("hidden");
             if (!hadIn) cont.classList.remove("in-game");
+            // Kasta bort de ändringar som vår tillfälliga mätning orsakade, annars loopar observatörerna.
+            void document.body.offsetHeight;
+            drainObservers();
           }
         }
         return res;
@@ -6228,20 +6231,27 @@
         if (root.style.getPropertyValue("--kladd-eff") !== v) root.style.setProperty("--kladd-eff", v);
       }
       window.__updateKladdSize = update;
+      var observers = [];
+      function drainObservers() {
+        observers.forEach(function (o) { try { if (o.takeRecords) o.takeRecords(); } catch (e) {} });
+      }
       function start() {
         update();
         var card = document.getElementById("scratchpad-card");
         if (card && typeof ResizeObserver === "function") {
           var ro = new ResizeObserver(function () { update(); });
+          observers.push(ro);
           ro.observe(card);
           var rows = document.getElementById("scratch-rows");
           if (rows) ro.observe(rows);
         }
         window.addEventListener("resize", update);
         window.addEventListener("orientationchange", update);
-        new MutationObserver(update).observe(root, { attributes: true, attributeFilter: ["data-layout", "data-text-size", "data-kladd-sized", "style"] });
+        var mo1 = new MutationObserver(update); mo1.observe(root, { attributes: true, attributeFilter: ["data-layout", "data-text-size", "data-kladd-sized", "style"] }); observers.push(mo1);
         var cont = document.querySelector(".container");
-        if (cont) new MutationObserver(update).observe(cont, { attributes: true, attributeFilter: ["class"] });
+        if (cont) { var mo2 = new MutationObserver(update); mo2.observe(cont, { attributes: true, attributeFilter: ["class"] }); observers.push(mo2); }
+        var gs0 = document.getElementById("game-screen");
+        if (gs0) { var mo3 = new MutationObserver(update); mo3.observe(gs0, { attributes: true, attributeFilter: ["class"] }); observers.push(mo3); }
       }
       if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);
       else start();
