@@ -5949,6 +5949,31 @@
       .alpha-type-submit { min-width: 66px; padding: 0.4rem 0.6rem !important; }
       .alpha-type-slot { flex-basis: 1.8rem; width: 1.8rem; }
     }
+    /* ===== RB-50: startmeny (Spela online -> välj spelläge) ===== */
+    .sm-legacy, #btn-shared-word, .start-col-right[hidden] { display: none !important; }
+    @media (min-width: 960px) {
+      .start-grid { display: block; max-width: 620px; margin: 0 auto; }
+    }
+    #btn-online .mode-hero-title { font-size: 1.3rem; }
+    .sm-panel { margin-bottom: 0.5rem; }
+    .sm-head { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.75rem; flex-wrap: wrap; }
+    .sm-head .sm-title { margin: 0; }
+    .sm-back { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.5rem 0.85rem; min-height: 40px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--surface2); color: var(--text); font-weight: 700; font-size: 0.9rem; cursor: pointer; }
+    .sm-back:hover, .sm-back:focus-visible { border-color: var(--accent, #3B82F6); }
+    .sm-list { display: flex; flex-direction: column; gap: 0.6rem; }
+    .sm-opt { width: 100%; display: flex; align-items: center; gap: 0.8rem; text-align: left; padding: 0.8rem 0.9rem; border-radius: 14px; background: var(--surface2); color: var(--text); border: 1px solid var(--border); cursor: pointer; transition: background 0.15s, border-color 0.15s; }
+    .sm-opt[hidden] { display: none !important; }
+    .sm-opt:hover, .sm-opt:focus-visible { border-color: var(--accent, #3B82F6); }
+    .sm-opt-primary { background: linear-gradient(135deg, #2563EB 0%, #4F46E5 100%); color: #FFFFFF; border-color: transparent; }
+    .sm-opt-primary .sm-opt-desc { color: rgba(255, 255, 255, 0.88); }
+    .sm-opt-icon { width: 40px; height: 40px; border-radius: 11px; background: var(--surface); border: 1px solid var(--border); display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 1.2rem; }
+    .sm-opt-text { flex: 1; min-width: 0; }
+    .sm-opt-title { display: block; font-family: var(--font-display); font-weight: 700; font-size: 1.02rem; }
+    .sm-opt-desc { display: block; font-size: 0.8rem; line-height: 1.35; color: var(--text-muted); margin-top: 0.12rem; }
+    .sm-arrow { flex-shrink: 0; opacity: 0.7; font-weight: 700; }
+    .sm-ways-note { font-size: 0.82rem; color: var(--text-muted); margin: 0 0 0.7rem; line-height: 1.35; }
+    .sm-ways-note:empty { display: none; }
+    @media (max-width: 339px) { .sm-opt { padding: 0.7rem 0.7rem; gap: 0.6rem; } .sm-opt-icon { width: 34px; height: 34px; } }
   </style>
   <script>(function(){var r=document.documentElement;try{var raw=localStorage.getItem("4bokstaver_settings_v1");if(!raw)return;var s=JSON.parse(raw);if(!s||typeof s!=="object"||s.showSideTab!==true)return;r.setAttribute("data-side-tab","1");var q=s.sideTabSections;if(q&&typeof q==="object"){if(q.myGuesses===false)r.setAttribute("data-qd-hide-my","1");if(q.opponentGuesses===false)r.setAttribute("data-qd-hide-opp","1");if(q.alphabet===false)r.setAttribute("data-qd-hide-alpha","1");}}catch(e){}})();</script>
 </head>
@@ -6043,12 +6068,12 @@
             <button class="mode-hero-btn" id="btn-online">
               <span class="mode-hero-icon" aria-hidden="true"><svg class="ui-ico ui-ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" y1="14" x2="9" y2="18"/><line x1="7" y1="17" x2="4" y2="20"/><line x1="3" y1="19" x2="5" y2="21"/></svg></span>
               <span class="mode-hero-text">
-                <span class="mode-hero-title">Online mot vän</span>
-                <span class="mode-hero-sub">Utmana vänner, klättra på topplistan &amp; spela flera matcher samtidigt</span>
+                <span class="mode-hero-title">Spela online</span>
+                <span class="mode-hero-sub">Rankat, orankat, mot datorn och mer – välj spelläge i nästa steg</span>
               </span>
               <span class="mode-hero-arrow" aria-hidden="true"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span>
             </button>
-            <div class="mode-secondary-grid">
+            <div class="mode-secondary-grid sm-legacy" hidden>
               <button class="mode-sub-btn" id="btn-vs-computer">
                 <span class="mode-sub-icon" aria-hidden="true"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg></span>
                 <span class="mode-sub-title">Mot datorn</span>
@@ -6060,7 +6085,7 @@
                 <span class="mode-sub-desc">Två på en skärm</span>
               </button>
             </div>
-            <div class="mode-secondary-grid mode-social-grid">
+            <div class="mode-secondary-grid mode-social-grid sm-legacy" hidden>
               <button class="mode-sub-btn mode-random-btn" id="btn-random-match">
                 <span class="mode-sub-icon" aria-hidden="true"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg></span>
                 <span class="mode-sub-title">Slumpad utmaning</span>
@@ -6074,6 +6099,65 @@
             </div>
           </div>
 
+          <!-- RB-50: steg 2 – välj spelläge -->
+          <div class="sm-panel hidden" id="sm-picker">
+            <div class="sm-head">
+              <button type="button" class="sm-back" id="btn-sm-picker-back" aria-label="Tillbaka till startsidan"><span aria-hidden="true">←</span> Tillbaka</button>
+              <div class="mode-heading sm-title" id="sm-picker-title">Välj spelläge</div>
+            </div>
+            <div class="sm-list">
+              <button type="button" class="sm-opt sm-opt-primary" id="btn-sm-ranked">
+                <span class="sm-opt-icon" aria-hidden="true">🏆</span>
+                <span class="sm-opt-text"><span class="sm-opt-title">Rankat</span><span class="sm-opt-desc">Spela mot andra om rating. Vinst och förlust påverkar din placering på topplistan.</span></span>
+                <span class="sm-arrow" aria-hidden="true">→</span>
+              </button>
+              <button type="button" class="sm-opt" id="btn-sm-unranked">
+                <span class="sm-opt-icon" aria-hidden="true">🤝</span>
+                <span class="sm-opt-text"><span class="sm-opt-title">Orankat</span><span class="sm-opt-desc">Spela mot andra utan att ratingen påverkas. Bra för träning och matcher med vänner.</span></span>
+                <span class="sm-arrow" aria-hidden="true">→</span>
+              </button>
+              <button type="button" class="sm-opt" id="btn-sm-bot">
+                <span class="sm-opt-icon" aria-hidden="true">🤖</span>
+                <span class="sm-opt-text"><span class="sm-opt-title">Mot datorn</span><span class="sm-opt-desc">Övningsmatch eller solorunda mot datorn. Påverkar inte topplistan.</span></span>
+                <span class="sm-arrow" aria-hidden="true">→</span>
+              </button>
+              <button type="button" class="sm-opt" id="btn-sm-shared" hidden>
+                <span class="sm-opt-icon" aria-hidden="true">🎯</span>
+                <span class="sm-opt-text"><span class="sm-opt-title">Samma ord</span><span class="sm-opt-desc">2–6 spelare gissar samma hemliga ord från datorn. Minst antal gissningar vinner.</span></span>
+                <span class="sm-arrow" aria-hidden="true">→</span>
+              </button>
+              <button type="button" class="sm-opt" id="btn-sm-device">
+                <span class="sm-opt-icon" aria-hidden="true">📱</span>
+                <span class="sm-opt-text"><span class="sm-opt-title">Samma enhet</span><span class="sm-opt-desc">Två spelare turas om på samma skärm.</span></span>
+                <span class="sm-arrow" aria-hidden="true">→</span>
+              </button>
+            </div>
+          </div>
+          <!-- RB-50: steg 3 – hur vill du spela (rankat / orankat) -->
+          <div class="sm-panel hidden" id="sm-ways">
+            <div class="sm-head">
+              <button type="button" class="sm-back" id="btn-sm-ways-back" aria-label="Tillbaka till spellägen"><span aria-hidden="true">←</span> Tillbaka</button>
+              <div class="mode-heading sm-title" id="sm-ways-title">Rankat</div>
+            </div>
+            <p class="sm-ways-note" id="sm-ways-note"></p>
+            <div class="sm-list">
+              <button type="button" class="sm-opt sm-opt-primary" id="btn-sm-quick">
+                <span class="sm-opt-icon" aria-hidden="true">🔀</span>
+                <span class="sm-opt-text"><span class="sm-opt-title">Slumpad utmaning</span><span class="sm-opt-desc">Lottas ihop med en annan spelare. Vanlig match eller Snabbmatch (10 min).</span></span>
+                <span class="sm-arrow" aria-hidden="true">→</span>
+              </button>
+              <button type="button" class="sm-opt" id="btn-sm-lobby">
+                <span class="sm-opt-icon" aria-hidden="true">🔑</span>
+                <span class="sm-opt-text"><span class="sm-opt-title">Skapa rum eller gå med kod</span><span class="sm-opt-desc">Skapa en lobby och dela kod eller inbjudningslänk, eller skriv in en kod du fått.</span></span>
+                <span class="sm-arrow" aria-hidden="true">→</span>
+              </button>
+              <button type="button" class="sm-opt" id="btn-sm-friends">
+                <span class="sm-opt-icon" aria-hidden="true">👥</span>
+                <span class="sm-opt-text"><span class="sm-opt-title">Utmana en vän</span><span class="sm-opt-desc">Välj en vän i vänlistan och skicka en utmaning.</span></span>
+                <span class="sm-arrow" aria-hidden="true">→</span>
+              </button>
+            </div>
+          </div>
           <!-- Active Games (start screen) -->
           <!-- Live just nu: Live-matcher där du är vän till någon av spelarna (eller spelar själv) -->
           <div class="live-now-card hidden" id="live-now-card" aria-live="polite">
@@ -6098,7 +6182,7 @@
         </div>
       </div>
 
-      <div class="start-col-right">
+      <div class="start-col-right" hidden>
         <!-- Scoreboard (start screen) -->
         <div class="card sb-card" id="scoreboard-card">
           <div class="sb-head">
@@ -6705,6 +6789,7 @@
       </div>
       <div class="sb-info hidden" data-glicko-box><strong>Så funkar Glicko-2</strong>Alla börjar på 1500 i Glicko-2-rating. Att slå en högre rankad spelare ger fler ratingpoäng än mot en lägre rankad, och osäkerheten (±RD) minskar ju fler matcher du spelar. Ett <b>?</b> efter ratingen betyder att den är preliminär (färre än 5 matcher). Övningsmatcher mot datorn påverkar inte ratingen.</div>
           <div class="sb-body" data-sb-body><p class="sb-empty">Laddar scoreboard…</p></div>
+      <p class="sb-note">Tryck på en spelare för att se profil eller utmana i onlineläge.</p>
       <div class="sb-close-row">
         <button type="button" class="btn-secondary" id="btn-sb-close">Stäng</button>
       </div>
@@ -8276,6 +8361,7 @@
     }
 
     function switchToModeMenu() {
+      if (typeof window.__smResetHome === "function") window.__smResetHome(); // RB-50
       if (typeof window.__mgLeaveView === "function") window.__mgLeaveView();
       else cleanupPeer();
       gameScreen.classList.add("hidden");
@@ -8283,6 +8369,7 @@
       const os = document.getElementById("online-screen");
       if (os) os.classList.add("hidden");
       modeScreen.classList.remove("hidden");
+      if (typeof window.__smRender === "function") window.__smRender(); // RB-50
       setLiveStatus("", "");
     }
 
@@ -8902,7 +8989,16 @@
 
 
     document.getElementById("btn-two-player").addEventListener("click", startTwoPlayerSetup);
+    // RB-50: "Spela online" öppnar nu spellägesväljaren; lobbyskärmen nås via openOnlineLobbyScreen().
+    window.__openOnlineLobbyScreen = () => {
+      if (typeof window.__sbGetPlayerName === "function" && !window.__sbGetPlayerName() && typeof window.__sbRequireName === "function") {
+        window.__sbRequireName(showOnlineScreen);
+        return;
+      }
+      showOnlineScreen();
+    };
     document.getElementById("btn-online").addEventListener("click", () => {
+      if (window.__smOpenPicker) { window.__smOpenPicker(); return; } // RB-50
       if (typeof window.__sbGetPlayerName === "function" && !window.__sbGetPlayerName() && typeof window.__sbRequireName === "function") {
         window.__sbRequireName(showOnlineScreen);
         return;
@@ -8964,6 +9060,7 @@
       cleanupPeer();
       document.getElementById("online-screen").classList.add("hidden");
       modeScreen.classList.remove("hidden");
+      if (typeof window.__smRender === "function") window.__smRender(); // RB-50
     });
     document.getElementById("join-code").addEventListener("keydown", (e) => {
       if (e.key === "Enter") joinOnlineLobby(document.getElementById("join-code").value);
@@ -8976,6 +9073,7 @@
       if (mode === "online") cleanupPeer();
       setupScreen.classList.add("hidden");
       modeScreen.classList.remove("hidden");
+      if (typeof window.__smRender === "function") window.__smRender(); // RB-50
     });
     document.getElementById("btn-guess").addEventListener("click", makeGuess);
     document.getElementById("btn-give-up").addEventListener("click", giveUp);
@@ -14759,6 +14857,141 @@
 
       renderMode();
     })();
+  </script>
+  <script>
+  // ===== RB-50: startmeny – Spela online -> välj spelläge -> hur vill du spela =====
+  (function () {
+    var $ = function (id) { return document.getElementById(id); };
+    var modeScreen = $("mode-screen");
+    if (!modeScreen) return;
+    var modeSelect = modeScreen.querySelector(".mode-select");
+    var heading = modeScreen.querySelector(".mode-heading");
+    var picker = $("sm-picker"), ways = $("sm-ways");
+    var onlineScreen = $("online-screen"), setupScreen = $("setup-screen"), botSetup = $("bot-setup-screen"), gameScreen = $("game-screen");
+    var view = "home";          // home | picker | ways
+    var kind = null;          // ranked | unranked (valt i väljaren)
+    var waysReturn = false;   // lobbyskärmen öppnades från steg 3
+    var pickerReturn = false; // dator-/samma enhet-skärmen öppnades från väljaren
+    var depth = 0;            // antal historikposter vi själva lagt till
+
+    function hidden(el) { return !el || el.classList.contains("hidden"); }
+    function sharedAvailable() { return typeof window.openSharedWordMode === "function"; }
+    function syncShared() { var b = $("btn-sm-shared"); if (b) b.hidden = !sharedAvailable(); }
+
+    function render() {
+      var onMenu = !modeScreen.classList.contains("hidden");
+      if (!onMenu) return;
+      if (modeSelect) modeSelect.classList.toggle("hidden", view !== "home");
+      if (heading) heading.classList.toggle("hidden", view !== "home");
+      picker.classList.toggle("hidden", view !== "picker");
+      ways.classList.toggle("hidden", view !== "ways");
+      if (view === "picker") syncShared();
+      if (view === "ways") {
+        var unr = kind === "unranked";
+        $("sm-ways-title").textContent = unr ? "Orankat" : "Rankat";
+        $("btn-sm-quick").hidden = unr; // Slumpad utmaning (snabbmatch) stöder bara rankade matcher
+        $("sm-ways-note").textContent = unr
+          ? "Orankade matcher påverkar inte ratingen. Slumpad utmaning är alltid rankad och finns därför under Rankat."
+          : "Rankade matcher påverkar din rating på topplistan.";
+      }
+    }
+    function setView(v) { view = v; render(); }
+    window.__smRender = render;
+    function push(v) {
+      depth += 1;
+      try { history.pushState({ sm: v, smKind: kind, smDepth: depth }, ""); } catch (e) {}
+    }
+    function goBack(fallback) {
+      if (depth > 0) { try { history.back(); return; } catch (e) {} }
+      fallback();
+    }
+    function setChecks(unranked) {
+      ["unranked-online", "unranked-friends", "unranked-prof"].forEach(function (id) {
+        var el = $(id); if (el) el.checked = !!unranked;
+      });
+    }
+    function clickLegacy(id) { var b = $(id); if (b) b.click(); }
+
+    // Första sidan: "Spela online"
+    window.__smOpenPicker = function () { setView("picker"); push("picker"); };
+
+    $("btn-sm-picker-back").addEventListener("click", function () { goBack(function () { setView("home"); }); });
+    $("btn-sm-ways-back").addEventListener("click", function () { goBack(function () { setView("picker"); }); });
+
+    $("btn-sm-ranked").addEventListener("click", function () { kind = "ranked"; setChecks(false); setView("ways"); push("ways"); });
+    $("btn-sm-unranked").addEventListener("click", function () { kind = "unranked"; setChecks(true); setView("ways"); push("ways"); });
+    $("btn-sm-bot").addEventListener("click", function () { pickerReturn = true; clickLegacy("btn-vs-computer"); });
+    $("btn-sm-device").addEventListener("click", function () { pickerReturn = true; clickLegacy("btn-two-player"); });
+    $("btn-sm-shared").addEventListener("click", function () {
+      if (sharedAvailable()) { try { window.openSharedWordMode(); } catch (e) { console.error(e); } }
+    });
+
+    $("btn-sm-quick").addEventListener("click", function () { if (kind !== "unranked") clickLegacy("btn-random-match"); });
+    $("btn-sm-lobby").addEventListener("click", function () {
+      waysReturn = true;
+      var want = kind === "unranked";
+      if (typeof window.__openOnlineLobbyScreen === "function") window.__openOnlineLobbyScreen();
+      // btn-online kan visa inloggning först; kryssrutan sätts ändå direkt.
+      var el = $("unranked-online"); if (el) el.checked = want;
+    });
+    $("btn-sm-friends").addEventListener("click", function () {
+      var el = $("unranked-friends"); if (el) el.checked = kind === "unranked";
+      clickLegacy("btn-friends-start");
+    });
+
+    // Tillbaka från lobbyskärmen -> steg 3
+    var cancelOnline = $("btn-cancel-online");
+    if (cancelOnline) cancelOnline.addEventListener("click", function () {
+      if (waysReturn) { waysReturn = false; setView("ways"); if (history.state && history.state.sm === "lobby") { try { history.back(); } catch (e) {} } }
+    });
+    function backToPicker() { if (pickerReturn) { pickerReturn = false; setView("picker"); } }
+    var botBack = $("btn-bot-back"); if (botBack) botBack.addEventListener("click", backToPicker);
+    var setupBack = $("btn-cancel-setup"); if (setupBack) setupBack.addEventListener("click", backToPicker);
+
+    var brand = $("btn-brand-home");
+    // Loggan / "till startsidan" -> alltid första sidan
+    function resetHome() { pickerReturn = false; view = "home"; waysReturn = false; render(); }
+    // Loggan: backa även bort våra menysteg ur historiken så att bakåtknappen inte öppnar dem igen.
+    if (brand) brand.addEventListener("click", function () { if (depth > 0) { var d = depth; depth = 0; try { history.go(-d); } catch (e) {} } }, true);
+    if (brand) brand.addEventListener("click", resetHome);
+
+    window.__smResetHome = function () { if (pickerReturn) { pickerReturn = false; view = "picker"; return; } view = "home"; waysReturn = false; };
+
+    window.addEventListener("popstate", function (e) {
+      var st = e.state || {};
+      depth = st.smDepth ? st.smDepth : 0;
+      var target = st.sm === "picker" || st.sm === "ways" || st.sm === "lobby" ? (st.sm === "lobby" ? "ways" : st.sm) : "home";
+      if (st.smKind) kind = st.smKind;
+      // Stäng öppna menyer (vänlista m.m.)? Låt dem vara; backa bara bland menystegen.
+      var lobbyOpen = onlineScreen && !onlineScreen.classList.contains("hidden");
+      var setupOpen = setupScreen && !setupScreen.classList.contains("hidden");
+      var botOpen = botSetup && !botSetup.classList.contains("hidden");
+      var gameOpen = gameScreen && !gameScreen.classList.contains("hidden");
+      if (gameOpen) return; // pågående spel lämnas inte av webbläsarens bakåtknapp
+      if (lobbyOpen) {
+        var lobbyInfo = $("lobby-info");
+        if (lobbyInfo && !lobbyInfo.classList.contains("hidden")) return; // väntar i lobby: rör inte
+        onlineScreen.classList.add("hidden");
+        modeScreen.classList.remove("hidden");
+        waysReturn = false;
+      }
+      if (setupOpen) { setupScreen.classList.add("hidden"); modeScreen.classList.remove("hidden"); pickerReturn = false; }
+      if (botOpen) { botSetup.classList.add("hidden"); modeScreen.classList.remove("hidden"); pickerReturn = false; }
+      setView(target);
+      try { window.scrollTo({ top: 0, behavior: "auto" }); } catch (e2) {}
+    });
+
+    // Bakåtknapp på lobbyskärmen: lägg till en historikpost när den visas från steg 3
+    if (onlineScreen && window.MutationObserver) {
+      var wasHidden = onlineScreen.classList.contains("hidden");
+      new MutationObserver(function () {
+        var isHidden = onlineScreen.classList.contains("hidden");
+        if (wasHidden && !isHidden && waysReturn) push("lobby");
+        wasHidden = isHidden;
+      }).observe(onlineScreen, { attributes: true, attributeFilter: ["class"] });
+    }
+    render();
+  })();
   </script>
 </body>
 </html>
