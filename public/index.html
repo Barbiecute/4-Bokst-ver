@@ -15023,8 +15023,9 @@
       .sw-players { list-style: none; padding: 0; margin: 0.5rem 0; display: grid; gap: 0.4rem; }
       .sw-players li { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; padding: 0.5rem 0.7rem; border-radius: 10px; background: rgba(59,130,246,0.10); border: 1px solid rgba(59,130,246,0.25); }
       .sw-players li.sw-me { border-color: #60a5fa; }
-      .sw-pname { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
-      .sw-pstat { font-size: 0.85rem; color: var(--text-muted); white-space: nowrap; }
+      .sw-pname { font-weight: 600; overflow-wrap: anywhere; min-width: 0; }
+      .sw-results li { flex-wrap: wrap; }
+      .sw-pstat { font-size: 0.85rem; color: var(--text-muted); text-align: right; }
       .sw-pstat.sw-solved { color: #86efac; font-weight: 600; }
       .sw-msg { min-height: 1.3em; font-size: 0.9rem; margin: 0.4rem 0; }
       .sw-msg.err { color: #fca5a5; }
@@ -15157,8 +15158,8 @@
         let s;
         if (room.status === "lobby") s = p.isHost ? "Värd" : "Med";
         else if (p.solved) s = "✓ Klar på " + p.guessCount + " gissningar";
-        else if (p.gaveUp) s = "Gav upp · " + p.guessCount + " gissningar";
-        else if (p.finished) s = " hann inte klart".trim() + " · " + p.guessCount + " gissningar";
+        else if (p.gaveUp) s = "Gav upp · " + p.guessCount + (p.guessCount === 1 ? " gissning" : " gissningar");
+        else if (p.finished) s = "Hann inte klart · " + p.guessCount + " gissningar";
         else s = p.guessCount + (p.guessCount === 1 ? " gissning" : " gissningar");
         return '<li class="' + (p.isYou ? "sw-me" : "") + '"><span class="sw-pname">' + esc(p.name) + (p.isYou ? " (du)" : "") + (p.isHost && room.status !== "lobby" ? " · värd" : "") + '</span><span class="sw-pstat' + (p.solved ? " sw-solved" : "") + '">' + esc(s) + "</span></li>";
       }
