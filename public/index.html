@@ -202,7 +202,7 @@
                 el.textContent = "";
                 el.className = avPrev.cls;
                 el.style.background = avPrev.bg;
-                avPrev.nodes.forEach(function (n) { el.appendChild(n); });
+                avPrev.nodes.forEach(function (n) { el.appendChild(n.cloneNode(true)); });
               }
             } else {
               initials();
