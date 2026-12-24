@@ -5999,6 +5999,7 @@
     .cs-shared { display: flex; align-items: center; gap: 0.6rem; margin: 0 0 0.8rem; padding: 0.7rem 0.8rem; border-radius: 14px; border: 1px solid var(--border); background: var(--surface2); }
     .cs-shared.hidden { display: none !important; }
     .cs-shared-text { flex: 1; min-width: 0; }
+    .cs-shared .btn-primary { flex: 0 0 auto; width: auto; padding: 0.6rem 1.1rem; }
     #btn-games-top { position: relative; }
     #btn-games-top .top-games-count, #btn-games-top .top-games-dot { display: none !important; }
     .cs-badge { position: absolute; top: -6px; right: -6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px; background: #EF4444; color: #fff; font-size: 0.7rem; font-weight: 800; line-height: 18px; text-align: center; box-shadow: 0 0 0 2px var(--bg, #0B1220); pointer-events: none; }
@@ -15139,7 +15140,7 @@
       box.classList.remove("hidden");
       var txt = document.createElement("div");
       txt.className = "cs-shared-text";
-      var t1 = document.createElement("div"); t1.className = "pch-title"; t1.textContent = "🎯 Samma ord";
+      var t1 = document.createElement("div"); t1.className = "pch-title"; t1.textContent = "🏁 Samma ord";
       var t2 = document.createElement("div"); t2.className = "pch-sub";
       t2.textContent = (info.label ? String(info.label) : "Pågående rum") + (info.roomCode ? " · Kod: " + String(info.roomCode) : "");
       txt.appendChild(t1); txt.appendChild(t2);
@@ -15438,7 +15439,7 @@
       }
       function noteOngoingFromRoom(r) {
         if (!r || r.roomCode !== loadCode()) return;
-        if (isOngoingRoom(r)) setOngoing({ roomCode: r.roomCode, status: r.status, label: "Pågående: Samma ord" });
+        if (isOngoingRoom(r)) setOngoing({ roomCode: r.roomCode, status: r.status, label: "Pågående" });
         else setOngoing(null);
       }
       function scheduleOngoing(ms) { if (ongoingTimer) clearTimeout(ongoingTimer); ongoingTimer = setTimeout(checkOngoing, ms || 0); }
@@ -15452,7 +15453,7 @@
         for (const c of cands) {
           const j = await api(null, "?room=" + encodeURIComponent(c));
           if (j.ok && j.room) {
-            if (isOngoingRoom(j.room)) { if (!found) found = { roomCode: c, status: j.room.status, label: "Pågående: Samma ord" }; if (c !== saved) keepPrev.push(c); }
+            if (isOngoingRoom(j.room)) { if (!found) found = { roomCode: c, status: j.room.status, label: "Pågående" }; if (c !== saved) keepPrev.push(c); }
           } else if (j._status !== 403 && j._status !== 404 && c !== saved) keepPrev.push(c); // network error: keep
           else if (c === saved && (j._status === 403 || j._status === 404)) { /* gone */ }
         }
