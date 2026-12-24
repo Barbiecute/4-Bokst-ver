@@ -59,6 +59,15 @@ const lockName = (code) => "sw-" + code;
 function isDone(p) { return !!(p.solved || p.gaveUp); }
 
 // Idempotent expiry: lobby > 24h, or playing match with no activity for 48h.
+// Non-mutating check used by GET so that polling does not need the match lock.
+export function isExpired(room, nowMs) {
+  if (!room || room.status === "finished") return false;
+  const ref = Date.parse(room.status === "lobby" ? room.createdAt : (room.lastActivityAt || room.startedAt || room.createdAt));
+  if (!isFinite(ref)) return false;
+  const ttl = room.status === "lobby" ? LOBBY_TTL_MS : IDLE_TTL_MS;
+  return nowMs - ref >= ttl;
+}
+
 export function applyExpiry(room, nowMs) {
   if (!room || room.status === "finished") return false;
   const ref = Date.parse(room.status === "lobby" ? room.createdAt : (room.lastActivityAt || room.startedAt || room.createdAt));
@@ -130,6 +139,7 @@ export function viewFor(room, slug) {
     minPlayers: MIN_PLAYERS,
     you: me ? {
       slug: me.slug,
+      left: !!me.left,
       isHost: me.slug === room.hostSlug,
       guesses: (me.guesses || []).map(publicGuess),
       solved: !!me.solved,
@@ -179,7 +189,7 @@ export default async function handler(req) {
     let room = await store.get(key(code), { type: "json" }).catch(() => null);
     if (!room) return json({ ok: false, error: "Hittade inget rum med den koden." }, 404);
     if (!room.players.some((p) => p.slug === slug)) return json({ ok: false, error: "Du är inte med i det här rummet.", notMember: true }, 403);
-    if (room.status !== "finished") {
+    if (isExpired(room, Date.now())) {
       const release = await acquireMatchLock(store, lockName(code));
       if (release) {
         try {
@@ -231,6 +241,12 @@ export default async function handler(req) {
     const me = room.players.find((p) => p.slug === slug) || null;
 
     if (action === "join") {
+      if (me && me.left && room.status === "lobby") {
+        delete me.left;
+        room.updatedAt = now;
+        await save(store, room);
+        return json({ ok: true, room: viewFor(room, slug) });
+      }
       if (me) { if (expired) await save(store, room); return json({ ok: true, room: viewFor(room, slug) }); }
       if (room.status === "lobby" && room.players.length >= MAX_PLAYERS) {
         return json({ ok: false, error: "Rummet är fullt (max " + MAX_PLAYERS + " spelare)." }, 409);
@@ -294,6 +310,21 @@ export default async function handler(req) {
         await save(store, room);
         return json({ ok: true, left: true, room: room.status === "finished" ? null : viewFor(room, slug) });
       }
+      if (room.status === "finished") {
+        // Leaving from the result screen: mark as left so the player is not carried into a rematch.
+        if (!me.left) {
+          me.left = true;
+          room.updatedAt = now;
+          if (room.players.every((p) => p.left)) {
+            room.finishReason = "closed";
+          } else if (room.hostSlug === slug) {
+            const next = room.players.find((p) => !p.left);
+            if (next) room.hostSlug = next.slug;
+          }
+          await save(store, room);
+        }
+        return json({ ok: true, left: true, room: room.finishReason === "closed" ? null : viewFor(room, slug) });
+      }
       if (room.status === "playing" && !isDone(me)) {
         me.gaveUp = true;
         me.gaveUpAt = now;
@@ -302,6 +333,18 @@ export default async function handler(req) {
         maybeFinish(room, now);
         await save(store, room);
       }
+      return json({ ok: true, room: viewFor(room, slug) });
+    }
+
+    if (action === "kick") {
+      if (room.hostSlug !== slug) return json({ ok: false, error: "Bara värden kan ta bort spelare." }, 403);
+      if (room.status !== "lobby") return json({ ok: false, error: "Spelare kan bara tas bort innan matchen startat." }, 409);
+      const target = String((body && body.target) || "");
+      if (!target || target === slug) return json({ ok: false, error: "Du kan inte ta bort dig själv." }, 400);
+      if (!room.players.some((p) => p.slug === target)) return json({ ok: false, error: "Spelaren är inte med i rummet." }, 404);
+      room.players = room.players.filter((p) => p.slug !== target);
+      room.updatedAt = now;
+      await save(store, room);
       return json({ ok: true, room: viewFor(room, slug) });
     }
 
@@ -320,7 +363,14 @@ export default async function handler(req) {
       room.results = null;
       room.winnerSlugs = null;
       room.lastActivityAt = null;
-      // Keep everyone who was in the finished round; the host stays host (or first player if host left).
+      // Keep everyone from the finished round except those who left the result screen.
+      room.players = room.players.filter((p) => !p.left);
+      if (room.players.length === 0) {
+        room.status = "finished";
+        room.finishReason = "closed";
+        await save(store, room);
+        return json({ ok: false, error: "Rummet är stängt." }, 409);
+      }
       for (const p of room.players) { p.guesses = []; p.solved = false; p.gaveUp = false; p.closed = false; p.expired = false; delete p.solvedAt; delete p.gaveUpAt; }
       if (!room.players.some((p) => p.slug === room.hostSlug)) room.hostSlug = room.players[0].slug;
       await save(store, room);
