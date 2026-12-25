@@ -6545,12 +6545,11 @@
           </button>
           <button type="button" class="tc-opt" data-tc="blitz10" role="radio" aria-checked="false">
             <strong>⚡ Snabbmatch (10 min)</strong>
-            <span>10 min per drag · Rankad</span>
+            <span>10 min per drag · Rankad · 🔴 Alltid live, för dina vänner</span>
           </button>
         </div>
       </div>
       <label class="unranked-opt" id="unranked-online-wrap"><input type="checkbox" id="unranked-online"><span><strong>Orankad match</strong><small>Påverkar inte rating</small></span></label>
-      <label class="live-opt  hidden" id="live-online-wrap"><input type="checkbox" id="live-online"><span><strong>🔴 Live-match</strong> (vänner till någon av spelarna kan titta)<small>Bara för Snabbmatch. Åskådare ser gissningarna men inte de hemliga orden förrän matchen är slut.</small></span></label>
       <div class="btn-row" style="margin-bottom:1rem">
         <button class="btn-primary" id="btn-create-lobby">Skapa lobby</button>
       </div>
@@ -7229,7 +7228,6 @@
         </div>
       </div>
       <label class="unranked-opt" id="unranked-friends-wrap"><input type="checkbox" id="unranked-friends"><span><strong>Orankad match</strong><small>Påverkar inte rating</small></span></label>
-      <label class="live-opt  hidden" id="live-friends-wrap"><input type="checkbox" id="live-friends"><span><strong>🔴 Live-match</strong> (vänner till någon av spelarna kan titta)<small>Bara för Snabbmatch. Åskådare ser gissningarna men inte de hemliga orden förrän matchen är slut.</small></span></label>
       <div class="prof-sec-title">Dina vänner</div>
       <div class="fr-list" id="friends-list"></div>
     </div>
@@ -7274,11 +7272,10 @@
             <span class="mm-choice-ico" aria-hidden="true">⚡</span>
             <span class="mm-choice-txt">
               <strong>Snabbmatch (10 min)</strong>
-              <span>10 minuter per drag · Rankad</span>
+              <span>10 minuter per drag · Rankad · 🔴 Alltid live, för dina vänner</span>
             </span>
           </button>
         </div>
-        <label class="live-opt live-opt-mm" id="live-mm-wrap"><input type="checkbox" id="live-mm"><span><strong>🔴 Live-match</strong> (vänner till någon av spelarna kan titta)<small>Bara för Snabbmatch. Åskådare ser gissningarna men inte de hemliga orden förrän matchen är slut.</small></span></label>
         <button type="button" class="btn-secondary" id="btn-mm-choose-cancel">Avbryt</button>
       </div>
       <div id="mm-wait-view" class="hidden">
@@ -7585,7 +7582,6 @@
         <button type="button" class="btn-challenge" id="btn-prof-challenge">⚔️ Utmana</button>
         <button type="button" class="btn-challenge-blitz" id="btn-prof-challenge-blitz">⚡ Snabbmatch (10 min)</button>
         <label class="unranked-opt" id="unranked-prof-wrap"><input type="checkbox" id="unranked-prof"><span><strong>Orankad match</strong><small>Påverkar inte rating</small></span></label>
-        <label class="live-opt " id="live-prof-wrap"><input type="checkbox" id="live-prof"><span><strong>🔴 Live-match</strong> (vänner till någon av spelarna kan titta)<small>Bara för Snabbmatch. Åskådare ser gissningarna men inte de hemliga orden förrän matchen är slut.</small></span></label>
         <button type="button" class="btn-secondary btn-prof-friend hidden" id="btn-prof-friend">+ Vän</button>
       </div>
       <div class="prof-stats" id="prof-stats"></div>
@@ -9502,7 +9498,6 @@
         const btn = e.target.closest("[data-tc]");
         if (!btn) return;
         selectedOnlineTimeControl = btn.getAttribute("data-tc") === "blitz10" ? "blitz10" : "normal";
-        if (typeof window.__liveSyncToggles === "function") window.__liveSyncToggles();
         onlineTcToggle.querySelectorAll("[data-tc]").forEach((b) => {
           const active = b === btn;
           b.classList.toggle("active", active);
@@ -9510,7 +9505,7 @@
         });
       });
     }
-    document.getElementById("btn-create-lobby").addEventListener("click", () => startOnlineAsHost({ timeControl: selectedOnlineTimeControl, isLive: selectedOnlineTimeControl === "blitz10" && !!(document.getElementById("live-online") || {}).checked, unranked: !!(document.getElementById("unranked-online") || {}).checked }));
+    document.getElementById("btn-create-lobby").addEventListener("click", () => startOnlineAsHost({ timeControl: selectedOnlineTimeControl, isLive: selectedOnlineTimeControl === "blitz10", unranked: !!(document.getElementById("unranked-online") || {}).checked }));
     document.getElementById("btn-copy-code").addEventListener("click", () => {
       if (currentRoomCode) copyText(currentRoomCode, "Koden är kopierad!");
     });
@@ -10729,7 +10724,7 @@
             window.__openMatchByRoom(existingRoom);
             return;
           }
-          launchChallenge({ slug: target.slug, name: target.name }, "blitz10", !!(document.getElementById("live-prof") || {}).checked, unrankedChecked("unranked-prof"));
+          launchChallenge({ slug: target.slug, name: target.name }, "blitz10", true, unrankedChecked("unranked-prof"));
         });
       }
 
@@ -11559,7 +11554,6 @@
           const btn = e.target.closest("[data-tc]");
           if (!btn) return;
           selectedFriendsTimeControl = btn.getAttribute("data-tc") === "blitz10" ? "blitz10" : "normal";
-          if (typeof window.__liveSyncToggles === "function") window.__liveSyncToggles();
           friendsTcToggle.querySelectorAll("[data-tc]").forEach((b) => {
             const active = b === btn;
             b.classList.toggle("active", active);
@@ -11573,7 +11567,7 @@
       function launchChallenge(target, timeControl, isLive, unranked) {
         if (!target || !target.slug) return;
         const tc = timeControl === "blitz10" ? "blitz10" : "normal";
-        const live = tc === "blitz10" && isLive === true;
+        const live = tc === "blitz10"; // Snabbmatch är alltid Live
         const unr = unranked === true;
         const go = async () => {
           if (challengeInFlight.has(target.slug)) return;
@@ -11703,7 +11697,7 @@
             });
           } else {
             ch.textContent = "⚔️ Utmana";
-            ch.addEventListener("click", () => launchChallenge({ slug: f.slug, name: f.name }, selectedFriendsTimeControl, selectedFriendsTimeControl === "blitz10" && !!(document.getElementById("live-friends") || {}).checked, unrankedChecked("unranked-friends")));
+            ch.addEventListener("click", () => launchChallenge({ slug: f.slug, name: f.name }, selectedFriendsTimeControl, selectedFriendsTimeControl === "blitz10", unrankedChecked("unranked-friends")));
           }
           const rm = document.createElement("button"); rm.type = "button"; rm.className = "ag-arch-btn fr-remove"; rm.textContent = "×";
           rm.title = "Ta bort " + f.name + " som vän"; rm.setAttribute("aria-label", rm.title);
@@ -11853,7 +11847,7 @@
         const isBlitz = mmActiveMode === "blitz10";
         if (mmWaitTitle) mmWaitTitle.textContent = isBlitz ? (mmActiveLive ? "🔴 LIVE · ⚡ Snabbmatch (10 min)" : "⚡ Snabbmatch (10 min)") : "🎲 Vanlig match";
         if (mmText) mmText.textContent = isBlitz
-          ? (mmActiveLive ? "Letar efter en motståndare som också valt Live-snabbmatch… (vänner till någon av spelarna kan titta)" : "Letar efter en motståndare som också valt Snabbmatch (10 min)…")
+          ? (mmActiveLive ? "Letar efter en motståndare som också valt Snabbmatch (10 min)… (Live: vänner till någon av spelarna kan titta)" : "Letar efter en motståndare som också valt Snabbmatch (10 min)…")
           : "Letar efter en motståndare som också valt Vanlig match…";
         mmChooseView.classList.add("hidden");
         mmWaitView.classList.remove("hidden");
@@ -11881,8 +11875,7 @@
         if (btnN) btnN.disabled = true;
         if (btnB) btnB.disabled = true;
         try {
-          const liveBox = document.getElementById("live-mm");
-          const wantLive = tc === "blitz10" && !!(liveBox && liveBox.checked);
+          const wantLive = tc === "blitz10"; // Snabbmatch är alltid Live
           mmActiveLive = wantLive;
           const d = await apiJSON("/api/matchmaking", { action: "join", timeControl: tc, isLive: wantLive });
           if (d.status === "matched") mmMatched(d);
@@ -13717,7 +13710,7 @@
         const mid = "m-" + code + "-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
         const target = (opts && opts.challengeTarget) || null;
         const timeControl = (opts && opts.timeControl === "blitz10") ? "blitz10" : "normal";
-        const isLive = timeControl === "blitz10" && !!(opts && opts.isLive === true);
+        const isLive = timeControl === "blitz10"; // Snabbmatch är alltid Live
         const unranked = !!(opts && opts.unranked === true);
         pendingChallengeTarget = target;
         currentRoomCode = code;
@@ -14549,30 +14542,6 @@
       const list = $("live-now-list");
       const spec = $("spectator-screen");
       if (!modeScreen || !card || !list || !spec) return;
-
-      // --- Live toggles are only shown when Snabbmatch is selected ---
-      function tcOf(toggleId) {
-        const t = $(toggleId);
-        const a = t && t.querySelector(".tc-opt.active");
-        return a && a.getAttribute("data-tc") === "blitz10" ? "blitz10" : "normal";
-      }
-      window.__liveSyncToggles = function () {
-        const pairs = [["online-tc-toggle", "live-online-wrap", "live-online"], ["friends-tc-toggle", "live-friends-wrap", "live-friends"]];
-        for (const [tg, wrapId, boxId] of pairs) {
-          const wrap = $(wrapId);
-          if (!wrap) continue;
-          const blitz = tcOf(tg) === "blitz10";
-          wrap.classList.toggle("hidden", !blitz);
-          if (!blitz && $(boxId)) $(boxId).checked = false;
-        }
-      };
-      window.__liveSyncToggles();
-      // Safety net: also react to clicks on the match type toggles directly.
-      document.addEventListener("click", (e) => {
-        if (e.target && e.target.closest && e.target.closest("#online-tc-toggle [data-tc], #friends-tc-toggle [data-tc]")) {
-          setTimeout(window.__liveSyncToggles, 0);
-        }
-      });
 
       let clockSkew = 0; // serverTime - clientTime
       function mmss(deadlineMs) {
