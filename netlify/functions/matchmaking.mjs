@@ -7,7 +7,8 @@ import { withPairLock, findOngoingMatchForPair, setActivePairRef, createRoomWith
 // Random matchmaking ("Slumpad utmaning") with separate queues per time control:
 //   queue/<slug>          -> normal (48h/turn) queue { slug, name, joinedAt, timeControl: "normal" }
 //   queue-blitz10/<slug>  -> Snabbmatch (10 min/turn) queue { slug, name, joinedAt, timeControl: "blitz10" }
-//   queue-blitz10-live/<slug> -> Live Snabbmatch queue (only players who opted into Live; matched only with each other)
+//   queue-blitz10-live/<slug> -> legacy Live Snabbmatch queue (older clients). Snabbmatch is always Live now,
+//                                so both Snabbmatch queues are treated as ONE queue.
 //   matched/<slug>        -> { roomCode, opponentName, timeControl, isLive, createdAt } (consumed by next GET)
 const MM_STORE = { name: "matchmaking", consistency: "strong" };
 const STALE_MS = 15 * 60 * 1000;
@@ -16,14 +17,16 @@ function json(body, status = 200) {
   return new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" } });
 }
 
+// Kept for compatibility: Snabbmatch always uses the shared Snabbmatch queue now.
 export function queuePrefixFor(timeControl, isLive = false) {
   if (cleanTimeControl(timeControl) !== "blitz10") return "queue/";
-  return isLive ? "queue-blitz10-live/" : "queue-blitz10/";
+  return "queue-blitz10/";
+}
+const BLITZ_PREFIXES = ["queue-blitz10/", "queue-blitz10-live/"];
+function prefixesFor(timeControl) {
+  return cleanTimeControl(timeControl) === "blitz10" ? BLITZ_PREFIXES : ["queue/"];
 }
 const ALL_QUEUE_PREFIXES = ["queue/", "queue-blitz10/", "queue-blitz10-live/"];
-function wantsLive(body) {
-  return !!(body && (body.isLive === true || body.live === true));
-}
 
 async function listKeys(store, prefix) {
   const keys = [];
@@ -31,9 +34,9 @@ async function listKeys(store, prefix) {
   return keys;
 }
 
-async function readQueue(store, timeControl = "normal", isLive = false) {
-  const prefix = queuePrefixFor(timeControl, isLive);
-  const keys = await listKeys(store, prefix);
+async function readQueue(store, timeControl = "normal") {
+  // Snabbmatch: merge the current queue and the legacy Live queue into one.
+  const keys = (await Promise.all(prefixesFor(timeControl).map((p) => listKeys(store, p)))).flat();
   const items = await Promise.all(keys.map((k) => store.get(k, { type: "json" }).then((v) => ({ k, v })).catch(() => ({ k, v: null }))));
   const cutoff = Date.now() - STALE_MS;
   const live = [];
@@ -65,7 +68,7 @@ export default async (req) => {
     if (req.method === "GET") {
       const url = new URL(req.url);
       const reqMode = url.searchParams.get("mode");
-      const [normalQueue, blitzQueue, blitzLiveQueue] = await Promise.all([readQueue(store, "normal"), readQueue(store, "blitz10"), readQueue(store, "blitz10", true)]);
+      const [normalQueue, blitzQueue] = await Promise.all([readQueue(store, "normal"), readQueue(store, "blitz10")]);
       const m = await store.get("matched/" + me.slug, { type: "json" }).catch(() => null);
       if (m && m.roomCode && Date.parse(m.createdAt || "") >= Date.now() - STALE_MS) {
         await store.delete("matched/" + me.slug).catch(() => {});
@@ -78,21 +81,20 @@ export default async (req) => {
           isLive: m.isLive === true,
         });
       }
-      const inBlitzLive = blitzLiveQueue.some((q) => q.slug === me.slug);
       const inBlitz = blitzQueue.some((q) => q.slug === me.slug);
       const inNormal = normalQueue.some((q) => q.slug === me.slug);
-      const activeMode = (inBlitz || inBlitzLive) ? "blitz10" : (inNormal ? "normal" : cleanTimeControl(reqMode));
-      const activeQueue = inBlitzLive ? blitzLiveQueue : (activeMode === "blitz10" ? blitzQueue : normalQueue);
-      const queued = inBlitz || inNormal || inBlitzLive;
+      const activeMode = inBlitz ? "blitz10" : (inNormal ? "normal" : cleanTimeControl(reqMode));
+      const activeQueue = activeMode === "blitz10" ? blitzQueue : normalQueue;
+      const queued = inBlitz || inNormal;
       return json({
         ok: true,
         status: queued ? "waiting" : "idle",
         timeControl: activeMode,
-        isLive: inBlitzLive,
+        isLive: inBlitz,
         waitingCount: activeQueue.filter((q) => q.slug !== me.slug).length,
         waitingNormal: normalQueue.filter((q) => q.slug !== me.slug).length,
         waitingBlitz10: blitzQueue.filter((q) => q.slug !== me.slug).length,
-        waitingBlitz10Live: blitzLiveQueue.filter((q) => q.slug !== me.slug).length,
+        waitingBlitz10Live: 0,
       });
     }
     if (req.method === "POST") {
@@ -110,11 +112,12 @@ export default async (req) => {
       }
       if (action === "join") {
         const timeControl = cleanTimeControl(body && (body.timeControl || body.mode));
-        // Live is opt-in and only for Snabbmatch: Live players only meet other Live players.
-        const isLive = timeControl === "blitz10" && wantsLive(body);
+        // Snabbmatch is always Live; all Snabbmatch players share one queue.
+        const isLive = timeControl === "blitz10";
         const turnTimeLimitMs = timeControl === "blitz10" ? BLITZ_TURN_TIMEOUT_MS : TURN_TIMEOUT_MS;
-        const myPrefix = queuePrefixFor(timeControl, isLive);
-        const otherPrefixes = ALL_QUEUE_PREFIXES.filter((p) => p !== myPrefix);
+        const myPrefixes = prefixesFor(timeControl);
+        const myPrefix = myPrefixes[0];
+        const otherPrefixes = ALL_QUEUE_PREFIXES.filter((p) => !myPrefixes.includes(p));
         await pruneMatched(store);
         // A pairing that already happened for me wins over re-queueing
         const pending = await store.get("matched/" + me.slug, { type: "json" }).catch(() => null);
@@ -144,11 +147,14 @@ export default async (req) => {
               // Never pair two players who already have an ongoing match
               const existing = await findOngoingMatchForPair(games, me.slug, other.slug);
               if (existing) return null;
-              // Re-verify candidate is still waiting in this exact queue
-              const stillQueued = await store.get(myPrefix + other.slug, { type: "json" }).catch(() => null);
-              if (!stillQueued || stillQueued.slug !== other.slug) return null;
-              await store.delete(myPrefix + other.slug);
-              await store.delete(myPrefix + me.slug).catch(() => {});
+              // Re-verify candidate is still waiting in this queue (either Snabbmatch prefix)
+              let stillQueued = null;
+              for (const p of myPrefixes) {
+                const v = await store.get(p + other.slug, { type: "json" }).catch(() => null);
+                if (v && v.slug === other.slug) { stillQueued = v; break; }
+              }
+              if (!stillQueued) return null;
+              await Promise.all(myPrefixes.flatMap((p) => [store.delete(p + other.slug).catch(() => {}), store.delete(p + me.slug).catch(() => {})]));
               const now = new Date().toISOString();
               const buildGame = (roomCode) => ({
                 roomCode,
@@ -182,6 +188,8 @@ export default async (req) => {
             return json({ ok: true, status: "matched", roomCode: paired.roomCode, opponentName: paired.opponentName, timeControl: paired.timeControl, isLive: paired.isLive });
           }
         }
+        // Move myself out of the legacy Live queue so I am queued only once
+        await Promise.all(myPrefixes.slice(1).map((p) => store.delete(p + me.slug).catch(() => {})));
         await store.setJSON(myPrefix + me.slug, { slug: me.slug, name: me.name, timeControl, isLive, joinedAt: new Date().toISOString() });
         return json({ ok: true, status: "waiting", timeControl, isLive, waitingCount: 0 });
       }

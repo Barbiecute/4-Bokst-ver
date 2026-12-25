@@ -646,7 +646,8 @@ export default async (req) => {
           return json({ ok: false, error: "Du kan inte utmana dig själv." }, 400);
         }
         const timeControl = body && body.timeControl === "blitz10" ? "blitz10" : "normal";
-        const isLive = timeControl === "blitz10" && !!(body && (body.isLive === true || body.live === true));
+        // Snabbmatch challenges are always Live (any isLive flag from older clients is ignored).
+        const isLive = timeControl === "blitz10";
         const unranked = !!(body && body.unranked === true);
         const legacyRoomCode = String((body && body.roomCode) || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
         const gamesStore = getStore({ name: "games", consistency: "strong" });
@@ -718,7 +719,7 @@ export default async (req) => {
                   guestSlug: fromSlug,
                   guestName: fromName,
                   timeControl: exTc,
-                  isLive: ex.isLive === true || isLive,
+                  isLive: exTc === "blitz10" || ex.isLive === true || isLive,
                   unranked: ex.unranked === true || unranked,
                   now,
                 });
@@ -861,7 +862,8 @@ export default async (req) => {
               guestSlug: meSlug,
               guestName: meName,
               timeControl: freshCh.timeControl === "blitz10" ? "blitz10" : "normal",
-              isLive: freshCh.isLive === true,
+              // Snabbmatch is always Live, also for challenges sent before this change.
+              isLive: freshCh.timeControl === "blitz10" || freshCh.isLive === true,
               unranked: freshCh.unranked === true,
               now,
             });

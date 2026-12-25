@@ -75,7 +75,7 @@ export function applyTurnTimeoutIfExpired(game, nowMs = Date.now()) {
 }
 
 // ----- Live spectator mode (Snabbmatch opt-in + mutual mid-match opt-in) --------------
-// A match becomes "Live" either when a Snabbmatch creator opts in (isLive: true) or when
+// A match becomes "Live" either when it is a Snabbmatch (always Live since Dec 2026) or when
 // both players agree mid-match via request_live + accept_live (works for both Snabbmatch
 // and Vanlig match). Active live matches are indexed under "live-matches/<roomCode>" in the
 // games store so the public list never has to scan all rooms. Finished / stale entries are
@@ -1046,8 +1046,9 @@ export default async (req) => {
         const matchId = String(body.matchId || ("m-" + roomCode + "-" + Date.now().toString(36))).replace(/[^A-Za-z0-9_-]/g, "").slice(0, 80);
         const timeControl = cleanTimeControl(body.timeControl);
         const turnTimeLimitMs = timeControl === "blitz10" ? BLITZ_TURN_TIMEOUT_MS : TURN_TIMEOUT_MS;
-        // Live is opt-in and only possible for Snabbmatch.
-        const isLive = timeControl === "blitz10" && wantsLive(body);
+        // Snabbmatch is always Live (any isLive flag from older clients is ignored).
+        // Vanlig match is not Live at creation; both players can still agree to go Live mid-match.
+        const isLive = timeControl === "blitz10";
         // "Orankad match": opt-in per challenge, default false (ranked) for full backward compatibility.
         const unranked = body.unranked === true;
 
