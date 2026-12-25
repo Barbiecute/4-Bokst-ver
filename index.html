@@ -6133,27 +6133,9 @@
     .rules-modal { text-align: left; }
   
     /* ===== Kladdrutor på/av (inställningen "Visa kladdrutor", standard på) ===== */
-    .scratch-toggle-row { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-bottom: 0.35rem; }
-    .scratch-toggle-row > label { margin: 0 !important; min-width: 0; }
-    .scratch-off-note { display: none; font-size: 0.85rem; font-weight: 600; color: var(--text-muted); }
-    .scratch-toggle {
-      flex: none; display: inline-flex; align-items: center; gap: 0.4rem;
-      min-height: 36px; min-width: 44px; margin: 0; padding: 0.2rem 0.55rem;
-      border: 1px solid var(--border); border-radius: 999px; background: transparent;
-      color: var(--text); font: inherit; font-size: 0.8rem; font-weight: 700; line-height: 1; cursor: pointer;
-    }
-    .scratch-toggle:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
-    .scratch-toggle-track { position: relative; width: 32px; height: 18px; border-radius: 999px; background: var(--accent); transition: background 0.15s; flex: none; }
-    .scratch-toggle-thumb { position: absolute; top: 2px; left: 16px; width: 14px; height: 14px; border-radius: 50%; background: #FFFFFF; transition: left 0.15s; }
-    .scratch-toggle[aria-checked="false"] .scratch-toggle-track { background: var(--border-strong, #94A3B8); }
-    .scratch-toggle[aria-checked="false"] .scratch-toggle-thumb { left: 2px; }
-    html[data-kladd-off="1"] #scratchpad-card .scratch-toggle-row > label,
-    html[data-kladd-off="1"] #scratchpad-card #scratch-rows,
-    html[data-kladd-off="1"] #scratchpad-card > .scratch-multi-bar,
-    html[data-kladd-off="1"] #scratchpad-card > .scratch-actions { display: none !important; }
-    html[data-kladd-off="1"] #scratchpad-card .scratch-off-note { display: inline; }
-    html[data-kladd-off="1"] #scratchpad-card .scratch-toggle-row { margin-bottom: 0; }
-    #scratchpad-card.scratch-off { padding-top: 0.45rem; padding-bottom: 0.45rem; }
+    /* Av/på-knappen i matchen är borttagen: kladden slås av och på bara i Inställningar ("Visa kladdrutor").
+       När den är av döljs hela kladdkortet, så ingen tom ruta blir kvar. */
+    html[data-kladd-off="1"] #scratchpad-card { display: none !important; }
     .settings-kladd-off-note { display: none; }
     html[data-kladd-off="1"] .settings-kladd-off-note { display: inline; }
 </style>
@@ -6495,8 +6477,6 @@
       <div class="card" id="scratchpad-card">
         <div class="scratch-toggle-row">
           <label style="margin-bottom:0.35rem;" id="scratch-card-label">Kladd – testa kombinationer (lås kända bokstäver)</label>
-          <span class="scratch-off-note" aria-hidden="true">Kladd är avstängt</span>
-          <button type="button" class="scratch-toggle" id="btn-scratch-toggle" role="switch" aria-checked="true" aria-label="Visa kladdrutor"><span class="scratch-toggle-state" aria-hidden="true">På</span><span class="scratch-toggle-track" aria-hidden="true"><span class="scratch-toggle-thumb"></span></span></button>
         </div>
         <div class="scratch-rows" id="scratch-rows">
         <div class="scratch-row" data-row="0">
@@ -14060,25 +14040,18 @@
       window.__onKladdSizeMax = function () { applyKladdSizeToDOM(normalizeKladdSize(settings.kladdSize)); };
 
       const kladdEnabledInput = document.getElementById("opt-kladd-enabled");
-      const scratchToggleBtn = document.getElementById("btn-scratch-toggle");
       function applyKladdEnabledToDOM(on) {
         const root = document.documentElement;
         const wasOff = root.hasAttribute("data-kladd-off");
         if (on) root.removeAttribute("data-kladd-off"); else root.setAttribute("data-kladd-off", "1");
         if (scratchpadCardEl()) scratchpadCardEl().classList.toggle("scratch-off", !on);
         if (kladdEnabledInput && kladdEnabledInput.checked !== on) kladdEnabledInput.checked = on;
-        if (scratchToggleBtn) {
-          scratchToggleBtn.setAttribute("aria-checked", on ? "true" : "false");
-          const st = scratchToggleBtn.querySelector(".scratch-toggle-state");
-          if (st) st.textContent = on ? "På" : "Av";
-        }
         if (!on) {
           // Fokus får inte bli kvar i en dold kladdruta.
           const a = document.activeElement;
           const card = scratchpadCardEl();
-          if (a && card && card.contains(a) && a !== scratchToggleBtn) {
+          if (a && card && card.contains(a)) {
             try { a.blur(); } catch (e) {}
-            if (scratchToggleBtn && scratchToggleBtn.offsetParent !== null) { try { scratchToggleBtn.focus({ preventScroll: true }); } catch (e) { scratchToggleBtn.focus(); } }
           }
         }
         if (on && wasOff) {
@@ -14090,7 +14063,6 @@
       function scratchpadCardEl() { return document.getElementById("scratchpad-card"); }
       window.__setKladdEnabled = function (on) { updateSettings({ kladdEnabled: !!on }); };
       if (kladdEnabledInput) kladdEnabledInput.addEventListener("change", () => updateSettings({ kladdEnabled: !!kladdEnabledInput.checked }));
-      if (scratchToggleBtn) scratchToggleBtn.addEventListener("click", () => updateSettings({ kladdEnabled: scratchToggleBtn.getAttribute("aria-checked") !== "true" }));
 
       const kladdRowBtns = overlay ? Array.from(overlay.querySelectorAll(".settings-seg-btn[data-kladd-rows]")) : [];
       const layoutBtns = overlay ? Array.from(overlay.querySelectorAll(".settings-seg-btn[data-layout-mode]")) : [];
