@@ -6135,14 +6135,19 @@
 
     /* ===== Alfabet som smal spalt på sidan (valbar inställning, av som standard) ===== */
     /* Spalten finns bara när inställningen "Alfabet som smal spalt på sidan" är på och en match visas.
-       Då döljs det vanliga bokstavsrutnätet i matchen (rubrik, förklaring och Markera/Skriv finns kvar),
-       och sidan får plats på höger sida så att spalten inte täcker något. */
+       Det vanliga bokstavsrutnätet finns kvar och används som vanligt; spalten är bara för syns skull.
+       Sidan får plats på den sida där spalten sitter så att spalten inte täcker något. */
     .alpha-rail { display: none; }
     .alpha-rail.on {
       position: fixed;
       right: max(3px, env(safe-area-inset-right, 0px));
-      top: 50%;
-      transform: translateY(-50%);
+      /* Fäst i både över- och underkant (inte centrerad med transform), så spalten står helt still
+         när webbläsarens adressfält fälls in eller ut och skärmhöjden ändras vid scroll på mobil. */
+      top: max(6px, env(safe-area-inset-top, 0px));
+      bottom: auto;
+      transform: none;
+      justify-content: flex-start;
+      touch-action: manipulation;
       z-index: 140;
       display: flex;
       flex-direction: column;
@@ -6167,13 +6172,21 @@
     }
     [data-theme="dark"] .alpha-rail.on { background: #0E2242; border-color: #2B4A78; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45); }
     html[data-contrast="high"] .alpha-rail.on { border: 2px solid var(--border-strong); }
-    html[data-alpha-rail-on="1"] #letter-card > .letter-grid { display: none !important; }
-    /* I sidolådan (sidofliken, bara när spalten är till vänster) visas rutnätet som vanligt. */
-    html[data-alpha-rail-on="1"] #qd-drawer #letter-card > .letter-grid { display: flex !important; }
-    html[data-alpha-rail-on="1"]:not([data-alpha-rail-side="left"]):not([data-alpha-rail-top="1"]) body { padding-right: calc(var(--alpha-rail-space, 40px) + 0.35rem); }
+    /* Spalten ersätter inte det vanliga alfabetet: rutnätet i kortet "Bokstäver" visas och används som vanligt.
+       Spalten är bara för syns skull och går inte att trycka på. */
+    .alpha-rail.on, .alpha-rail.on * { pointer-events: none !important; }
+    .alpha-rail { user-select: none; -webkit-user-select: none; }
+    /* När spalten tar plats på sidan blir kortet smalare: Markera/Skriv får krympa så att inget sticker ut åt sidan. */
+    html[data-alpha-rail-on="1"] .alpha-mode { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    html[data-alpha-rail-on="1"] .alpha-mode-btn { min-width: 0; }
+    /* !important: den kompakta layoutstilen sätter body-padding med !important och skrev annars över platsen för spalten. */
+    html[data-alpha-rail-on="1"]:not([data-alpha-rail-side="left"]):not([data-alpha-rail-top="1"]) body { padding-right: calc(var(--alpha-rail-space, 40px) + 0.35rem) !important; }
     /* Vänster sida: spalten fästs i vänsterkanten och sidan får plats till vänster i stället. */
     html[data-alpha-rail-side="left"] .alpha-rail.on { right: auto; left: max(3px, env(safe-area-inset-left, 0px)); }
-    html[data-alpha-rail-on="1"][data-alpha-rail-side="left"]:not([data-alpha-rail-top="1"]) body { padding-left: calc(var(--alpha-rail-space, 40px) + 0.35rem); }
+    html[data-alpha-rail-on="1"][data-alpha-rail-side="left"]:not([data-alpha-rail-top="1"]) body { padding-left: calc(var(--alpha-rail-space, 40px) + 0.35rem) !important; }
+    /* Logotypknappen har egen sidopadding och stack annars ut utanför rubriken, in över spalten (t.ex. 320 px med mycket stor text). */
+    html[data-alpha-rail-on="1"][data-alpha-rail-side="left"]:not([data-alpha-rail-top="1"]) .container.in-game header .brand-home-btn { margin-left: 0.55rem; }
+    html[data-alpha-rail-on="1"]:not([data-alpha-rail-side="left"]):not([data-alpha-rail-top="1"]) .container.in-game header .brand-home-btn { margin-right: 0.55rem; }
     /* Sidofliken (snabbmenyn) sitter på högerkanten och skulle hamna ovanpå spalten när den är till höger.
        Då döljs fliken (alfabetet syns ju redan i spalten); inställningen för sidofliken ändras inte.
        Är spalten till vänster krockar de inte, så då visas sidofliken som vanligt. */
@@ -6185,6 +6198,7 @@
       top: max(3px, env(safe-area-inset-top, 0px));
       left: max(4px, env(safe-area-inset-left, 0px));
       right: max(4px, env(safe-area-inset-right, 0px));
+      bottom: auto;
       transform: none;
       width: auto;
       max-height: none;
@@ -6192,7 +6206,12 @@
       padding: 3px 4px;
     }
     html[data-alpha-rail-top="1"] .alpha-rail-grid { justify-content: center; }
-    html[data-alpha-rail-on="1"][data-alpha-rail-top="1"] body { padding-top: calc(var(--alpha-rail-top-space, 40px) + 0.3rem); }
+    html[data-alpha-rail-on="1"][data-alpha-rail-top="1"] body:has(> .container) { padding-top: calc(var(--alpha-rail-top-space, 40px) + 0.3rem) !important; }
+    /* Liggande telefon: sidan scrollar i ett eget område under raden överst, så att inget innehåll
+       glider in under alfabetet när man scrollar. */
+    html[data-alpha-rail-on="1"][data-alpha-rail-top="1"] { height: 100%; overflow: hidden; }
+    html[data-alpha-rail-on="1"][data-alpha-rail-top="1"] body:has(> .container) { height: 100vh; height: 100dvh; overflow: hidden; }
+    html[data-alpha-rail-on="1"][data-alpha-rail-top="1"] body > .container { height: 100%; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
 
     /* Val av sida för spalten (visas när spalten är på) */
     .alpha-rail-side-row.hidden { display: none !important; }
@@ -7133,7 +7152,7 @@
   <div class="mm-toast hidden" id="mm-toast" role="status" aria-live="polite"></div>
 
   <!-- Alfabet som smal spalt på sidan (bara när inställningen är på och en match visas) -->
-  <aside class="alpha-rail" id="alpha-rail" aria-label="Alfabet på sidan" hidden>
+  <aside class="alpha-rail" id="alpha-rail" aria-hidden="true" hidden>
     <div class="alpha-rail-grid" id="alpha-rail-grid"></div>
   </aside>
 
@@ -7305,7 +7324,7 @@
         <div class="settings-row">
           <div class="settings-row-info">
             <label class="settings-row-label" for="opt-alpha-rail">Alfabet som smal spalt på sidan</label>
-            <span class="settings-row-desc">Visar bokstäverna med dina markeringar i en smal spalt som sitter fast på sidan i matchen, även när du scrollar. Av som standard.</span>
+            <span class="settings-row-desc">Visar dina markerade bokstäver i en smal spalt som sitter fast på sidan i matchen, även när du scrollar. Spalten är bara för syns skull. Du markerar bokstäver i alfabetet som vanligt. Av som standard.</span>
           </div>
           <label class="settings-switch">
             <input type="checkbox" id="opt-alpha-rail" role="switch">
@@ -15190,8 +15209,8 @@
   <script>
     // ===== Alfabet som smal spalt på sidan (valbar inställning, av som standard) =====
     // Egen nyckel i localStorage så att andra inställningar aldrig skriver över valet.
-    // Knapparna i spalten är kopior som speglar de riktiga bokstavsknapparna och skickar
-    // sina tryck vidare till dem, så markeringar, Skriv-läget och sparade anteckningar fungerar som vanligt.
+    // Spalten är bara för syns skull: den speglar markeringarna på de riktiga bokstavsknapparna
+    // och går inte att trycka på. Man markerar och skriver i det vanliga alfabetet som förut.
     (function () {
       const KEY = "4bokstaver_alpha_rail_v1";
       const SIDE_KEY = "4bokstaver_alpha_rail_side_v1"; // "left" eller "right" (standard höger)
@@ -15210,6 +15229,10 @@
       let side = readSide();
       let built = false;
       const pairs = new Map(); // riktig knapp -> kopia
+      // Antal spalter låses per skärmbredd, så att mobilens adressfält (som ändrar höjden vid scroll)
+      // inte får spalten att hoppa mellan en och två spalter.
+      let lockedCols = 0;
+      let lockKey = "";
 
       function build() {
         if (built) return;
@@ -15217,12 +15240,11 @@
         if (!src.length) return;
         railGrid.innerHTML = "";
         src.forEach((b) => {
-          const c = document.createElement("button");
-          c.type = "button";
+          // Bara för syns skull: en <span>, ingen knapp, inga tryck.
+          const c = document.createElement("span");
           c.className = b.className;
           c.textContent = b.textContent;
           c.dataset.letter = b.dataset.letter || "";
-          c.addEventListener("click", () => { b.click(); syncOne(b); });
           railGrid.appendChild(c);
           pairs.set(b, c);
         });
@@ -15278,8 +15300,14 @@
         const gap = 2;
         let h = Math.floor((avail - gap * (n - 1)) / n);
         const maxH = big ? 34 : 30;
-        if (h < (big ? 24 : 20)) {
-          cols = 2;
+        if (h < (big ? 24 : 20)) cols = 2;
+        const key = [window.innerWidth, big ? 1 : 0, root.getAttribute("data-layout") || ""].join("|");
+        if (key !== lockKey) { lockedCols = 0; lockKey = key; }
+        if (lockedCols) cols = lockedCols;
+        // Får en spalt inte plats ens med minsta rutstorlek används två spalter.
+        if (cols === 1 && avail < 17 * n + gap * (n - 1)) cols = 2;
+        lockedCols = cols;
+        if (cols === 2) {
           const rows = Math.ceil(n / cols);
           h = Math.floor((avail - gap * (rows - 1)) / rows);
         }
@@ -15302,7 +15330,6 @@
         if (show) build();
         rail.classList.toggle("on", show);
         rail.hidden = !show;
-        rail.setAttribute("aria-hidden", show ? "false" : "true");
         if (show) root.setAttribute("data-alpha-rail-on", "1"); else root.removeAttribute("data-alpha-rail-on");
         const top = show && isPhoneLandscape();
         if (top) root.setAttribute("data-alpha-rail-top", "1"); else root.removeAttribute("data-alpha-rail-top");
