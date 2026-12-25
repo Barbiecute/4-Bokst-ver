@@ -6132,6 +6132,54 @@
     .rules-modal .help-content { display: block; border: 0; background: none; padding: 0; }
     .rules-modal { text-align: left; }
   
+
+    /* ===== Alfabet som smal spalt på sidan (valbar inställning, av som standard) ===== */
+    /* Spalten finns bara när inställningen "Alfabet som smal spalt på sidan" är på och en match visas.
+       Då döljs det vanliga bokstavsrutnätet i matchen (rubrik, förklaring och Markera/Skriv finns kvar),
+       och sidan får plats på höger sida så att spalten inte täcker något. */
+    .alpha-rail { display: none; }
+    .alpha-rail.on {
+      position: fixed;
+      right: max(3px, env(safe-area-inset-right, 0px));
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 140;
+      display: flex;
+      flex-direction: column;
+      padding: 4px 3px;
+      border-radius: 12px;
+      background: var(--surface, #fff);
+      border: 1px solid var(--border);
+      box-shadow: 0 6px 18px rgba(2, 8, 23, 0.18);
+      max-height: calc(100vh - 12px);
+      max-height: calc(100dvh - 12px);
+      box-sizing: border-box;
+    }
+    .alpha-rail-grid { display: grid; grid-template-columns: repeat(var(--rail-cols, 1), var(--rail-cell, 28px)); gap: var(--rail-gap, 2px); }
+    .alpha-rail .letter-btn {
+      width: var(--rail-cell, 28px) !important;
+      height: var(--rail-h, 24px) !important;
+      min-height: 0 !important;
+      font-size: var(--rail-font, 0.82rem) !important;
+      padding: 0 !important;
+      border-radius: 7px;
+      touch-action: manipulation;
+    }
+    [data-theme="dark"] .alpha-rail.on { background: #0E2242; border-color: #2B4A78; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45); }
+    html[data-contrast="high"] .alpha-rail.on { border: 2px solid var(--border-strong); }
+    html[data-alpha-rail-on="1"] #letter-card > .letter-grid { display: none !important; }
+    /* I sidolådan (sidofliken, bara när spalten är till vänster) visas rutnätet som vanligt. */
+    html[data-alpha-rail-on="1"] #qd-drawer #letter-card > .letter-grid { display: flex !important; }
+    html[data-alpha-rail-on="1"]:not([data-alpha-rail-side="left"]) body { padding-right: calc(var(--alpha-rail-space, 40px) + 0.35rem); }
+    /* Vänster sida: spalten fästs i vänsterkanten och sidan får plats till vänster i stället. */
+    html[data-alpha-rail-side="left"] .alpha-rail.on { right: auto; left: max(3px, env(safe-area-inset-left, 0px)); }
+    html[data-alpha-rail-on="1"][data-alpha-rail-side="left"] body { padding-left: calc(var(--alpha-rail-space, 40px) + 0.35rem); }
+    /* Sidofliken (snabbmenyn) sitter på högerkanten och skulle hamna ovanpå spalten när den är till höger.
+       Då döljs fliken (alfabetet syns ju redan i spalten); inställningen för sidofliken ändras inte.
+       Är spalten till vänster krockar de inte, så då visas sidofliken som vanligt. */
+    html[data-alpha-rail-on="1"]:not([data-alpha-rail-side="left"]) .qd-tab { display: none !important; }
+    /* Val av sida för spalten (visas när spalten är på) */
+    .alpha-rail-side-row.hidden { display: none !important; }
     /* ===== Kladdrutor på/av (inställningen "Visa kladdrutor", standard på) ===== */
     /* Av/på-knappen i matchen är borttagen: kladden slås av och på bara i Inställningar ("Visa kladdrutor").
        När den är av döljs hela kladdkortet, så ingen tom ruta blir kvar. */
@@ -7068,6 +7116,11 @@
   </div>
   <div class="mm-toast hidden" id="mm-toast" role="status" aria-live="polite"></div>
 
+  <!-- Alfabet som smal spalt på sidan (bara när inställningen är på och en match visas) -->
+  <aside class="alpha-rail" id="alpha-rail" aria-label="Alfabet på sidan" hidden>
+    <div class="alpha-rail-grid" id="alpha-rail-grid"></div>
+  </aside>
+
   <!-- Mobil snabbflik: gissningar & alfabet -->
   <button type="button" class="qd-tab hidden" id="qd-tab" aria-controls="qd-drawer" aria-expanded="false" aria-label="Visa gissningar och alfabet">
     <span class="qd-tab-ico" aria-hidden="true"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg></span>
@@ -7231,6 +7284,28 @@
             <input type="checkbox" id="opt-plain-score">
             <span class="settings-switch-track" aria-hidden="true"></span>
           </label>
+        </div>
+
+        <div class="settings-row">
+          <div class="settings-row-info">
+            <label class="settings-row-label" for="opt-alpha-rail">Alfabet som smal spalt på sidan</label>
+            <span class="settings-row-desc">Visar bokstäverna med dina markeringar i en smal spalt som sitter fast på sidan i matchen, även när du scrollar. Av som standard.</span>
+          </div>
+          <label class="settings-switch">
+            <input type="checkbox" id="opt-alpha-rail" role="switch">
+            <span class="settings-switch-track" aria-hidden="true"></span>
+          </label>
+        </div>
+
+        <div class="settings-row settings-row-stack alpha-rail-side-row hidden" id="alpha-rail-side-row">
+          <div class="settings-row-info">
+            <span class="settings-row-label" id="lbl-alpha-rail-side">Sida för spalten</span>
+            <span class="settings-row-desc">Välj om alfabetsspalten ska sitta på vänster eller höger sida.</span>
+          </div>
+          <div class="settings-seg" role="group" aria-labelledby="lbl-alpha-rail-side">
+            <button type="button" class="settings-seg-btn" id="alpha-rail-side-left" data-alpha-rail-side="left" aria-pressed="false">Vänster</button>
+            <button type="button" class="settings-seg-btn active" id="alpha-rail-side-right" data-alpha-rail-side="right" aria-pressed="true">Höger</button>
+          </div>
         </div>
 
         <div class="settings-row">
@@ -15094,6 +15169,131 @@
       input.addEventListener("input", () => renderPreview());
 
       renderMode();
+    })();
+  </script>
+  <script>
+    // ===== Alfabet som smal spalt på sidan (valbar inställning, av som standard) =====
+    // Egen nyckel i localStorage så att andra inställningar aldrig skriver över valet.
+    // Knapparna i spalten är kopior som speglar de riktiga bokstavsknapparna och skickar
+    // sina tryck vidare till dem, så markeringar, Skriv-läget och sparade anteckningar fungerar som vanligt.
+    (function () {
+      const KEY = "4bokstaver_alpha_rail_v1";
+      const SIDE_KEY = "4bokstaver_alpha_rail_side_v1"; // "left" eller "right" (standard höger)
+      const rail = document.getElementById("alpha-rail");
+      const railGrid = document.getElementById("alpha-rail-grid");
+      const grid = document.getElementById("letter-grid");
+      const gameScreen = document.getElementById("game-screen");
+      const opt = document.getElementById("opt-alpha-rail");
+      const sideRow = document.getElementById("alpha-rail-side-row");
+      const sideBtns = Array.from(document.querySelectorAll("button[data-alpha-rail-side]"));
+      if (!rail || !railGrid || !grid || !gameScreen) return;
+      const root = document.documentElement;
+      function readOn() { try { return localStorage.getItem(KEY) === "1"; } catch (e) { return false; } }
+      let on = readOn();
+      function readSide() { try { return localStorage.getItem(SIDE_KEY) === "left" ? "left" : "right"; } catch (e) { return "right"; } }
+      let side = readSide();
+      let built = false;
+      const pairs = new Map(); // riktig knapp -> kopia
+
+      function build() {
+        if (built) return;
+        const src = Array.from(grid.querySelectorAll(".letter-btn"));
+        if (!src.length) return;
+        railGrid.innerHTML = "";
+        src.forEach((b) => {
+          const c = document.createElement("button");
+          c.type = "button";
+          c.className = b.className;
+          c.textContent = b.textContent;
+          c.dataset.letter = b.dataset.letter || "";
+          c.addEventListener("click", () => { b.click(); syncOne(b); });
+          railGrid.appendChild(c);
+          pairs.set(b, c);
+        });
+        built = true;
+      }
+      function syncOne(b) {
+        const c = pairs.get(b);
+        if (!c) return;
+        const cls = b.className;
+        if (c.className !== cls) c.className = cls;
+        if (b.disabled !== c.disabled) c.disabled = b.disabled;
+        const al = b.getAttribute("aria-label");
+        if (al !== null && c.getAttribute("aria-label") !== al) c.setAttribute("aria-label", al);
+      }
+      function syncAll() { pairs.forEach((c, b) => syncOne(b)); }
+
+      // Anpassa storleken så att alla 29 bokstäver får plats på höjden: en spalt om det går,
+      // annars två smala spalter (korta skärmar eller mycket stor text).
+      function fit() {
+        if (!rail.classList.contains("on")) return;
+        const n = pairs.size || 29;
+        const vh = window.innerHeight || root.clientHeight;
+        const avail = vh - 12 - 10;
+        const big = root.getAttribute("data-text-size") === "large" || root.getAttribute("data-text-size") === "xlarge" || root.getAttribute("data-layout") === "large";
+        const narrow = window.innerWidth <= 340;
+        let cols = 1;
+        const gap = 2;
+        let h = Math.floor((avail - gap * (n - 1)) / n);
+        const maxH = big ? 34 : 30;
+        if (h < (big ? 24 : 20)) {
+          cols = 2;
+          const rows = Math.ceil(n / cols);
+          h = Math.floor((avail - gap * (rows - 1)) / rows);
+        }
+        h = Math.max(17, Math.min(maxH, h));
+        let cell = cols === 1 ? (narrow ? 26 : 30) : (narrow ? 22 : 25);
+        if (big) cell += 4;
+        rail.style.setProperty("--rail-cols", String(cols));
+        rail.style.setProperty("--rail-cell", cell + "px");
+        rail.style.setProperty("--rail-h", h + "px");
+        rail.style.setProperty("--rail-gap", gap + "px");
+        rail.style.setProperty("--rail-font", (big ? 0.95 : (cols === 2 && narrow ? 0.74 : 0.82)) + "rem");
+        rail.dataset.cols = String(cols);
+        const w = rail.offsetWidth;
+        root.style.setProperty("--alpha-rail-space", (w + 3) + "px");
+      }
+
+      function inMatch() { return !gameScreen.classList.contains("hidden"); }
+      function update() {
+        const show = on && inMatch();
+        if (show) build();
+        rail.classList.toggle("on", show);
+        rail.hidden = !show;
+        rail.setAttribute("aria-hidden", show ? "false" : "true");
+        if (show) root.setAttribute("data-alpha-rail-on", "1"); else root.removeAttribute("data-alpha-rail-on");
+        if (side === "left") root.setAttribute("data-alpha-rail-side", "left"); else root.removeAttribute("data-alpha-rail-side");
+        rail.dataset.side = side;
+        if (opt) opt.checked = on;
+        if (sideRow) sideRow.classList.toggle("hidden", !on);
+        sideBtns.forEach((b) => {
+          const active = b.dataset.alphaRailSide === side;
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-pressed", active ? "true" : "false");
+        });
+        if (show) { syncAll(); fit(); }
+      }
+      function setOn(v, save) {
+        on = !!v;
+        if (save) { try { if (on) localStorage.setItem(KEY, "1"); else localStorage.removeItem(KEY); } catch (e) {} }
+        update();
+      }
+      if (opt) opt.addEventListener("change", () => setOn(opt.checked, true));
+      function setSide(v, save) {
+        side = v === "left" ? "left" : "right";
+        if (save) { try { localStorage.setItem(SIDE_KEY, side); } catch (e) {} }
+        update();
+      }
+      sideBtns.forEach((b) => b.addEventListener("click", () => setSide(b.dataset.alphaRailSide, true)));
+      window.addEventListener("storage", (e) => {
+        if (e.key === KEY || e.key === SIDE_KEY || e.key === null) { side = readSide(); setOn(readOn(), false); }
+      });
+      new MutationObserver(syncAll).observe(grid, { attributes: true, subtree: true, childList: true, attributeFilter: ["class", "disabled", "aria-label"] });
+      new MutationObserver(update).observe(gameScreen, { attributes: true, attributeFilter: ["class"] });
+      new MutationObserver(() => { if (rail.classList.contains("on")) fit(); }).observe(root, { attributes: true, attributeFilter: ["data-text-size", "data-layout", "data-theme"] });
+      window.addEventListener("resize", fit);
+      window.addEventListener("orientationchange", () => setTimeout(fit, 150));
+      update();
     })();
   </script>
   <script>
