@@ -6168,10 +6168,18 @@
     [data-theme="dark"] .alpha-rail.on { background: #0E2242; border-color: #2B4A78; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45); }
     html[data-contrast="high"] .alpha-rail.on { border: 2px solid var(--border-strong); }
     html[data-alpha-rail-on="1"] #letter-card > .letter-grid { display: none !important; }
-    html[data-alpha-rail-on="1"] body { padding-right: calc(var(--alpha-rail-space, 40px) + 0.35rem); }
-    /* Sidofliken (snabbmenyn) sitter på högerkanten och skulle hamna ovanpå spalten. När spalten visas
-       döljs fliken därför (alfabetet syns ju redan i spalten); inställningen för sidofliken ändras inte. */
-    html[data-alpha-rail-on="1"] .qd-tab { display: none !important; }
+    /* I sidolådan (sidofliken, bara när spalten är till vänster) visas rutnätet som vanligt. */
+    html[data-alpha-rail-on="1"] #qd-drawer #letter-card > .letter-grid { display: flex !important; }
+    html[data-alpha-rail-on="1"]:not([data-alpha-rail-side="left"]) body { padding-right: calc(var(--alpha-rail-space, 40px) + 0.35rem); }
+    /* Vänster sida: spalten fästs i vänsterkanten och sidan får plats till vänster i stället. */
+    html[data-alpha-rail-side="left"] .alpha-rail.on { right: auto; left: max(3px, env(safe-area-inset-left, 0px)); }
+    html[data-alpha-rail-on="1"][data-alpha-rail-side="left"] body { padding-left: calc(var(--alpha-rail-space, 40px) + 0.35rem); }
+    /* Sidofliken (snabbmenyn) sitter på högerkanten och skulle hamna ovanpå spalten när den är till höger.
+       Då döljs fliken (alfabetet syns ju redan i spalten); inställningen för sidofliken ändras inte.
+       Är spalten till vänster krockar de inte, så då visas sidofliken som vanligt. */
+    html[data-alpha-rail-on="1"]:not([data-alpha-rail-side="left"]) .qd-tab { display: none !important; }
+    /* Val av sida för spalten (visas när spalten är på) */
+    .alpha-rail-side-row.hidden { display: none !important; }
     /* ===== Kladdrutor på/av (inställningen "Visa kladdrutor", standard på) ===== */
     /* Av/på-knappen i matchen är borttagen: kladden slås av och på bara i Inställningar ("Visa kladdrutor").
        När den är av döljs hela kladdkortet, så ingen tom ruta blir kvar. */
@@ -7281,12 +7289,23 @@
         <div class="settings-row">
           <div class="settings-row-info">
             <label class="settings-row-label" for="opt-alpha-rail">Alfabet som smal spalt på sidan</label>
-            <span class="settings-row-desc">Visar bokstäverna med dina markeringar i en smal spalt som sitter fast på höger sida i matchen, även när du scrollar. Av som standard.</span>
+            <span class="settings-row-desc">Visar bokstäverna med dina markeringar i en smal spalt som sitter fast på sidan i matchen, även när du scrollar. Av som standard.</span>
           </div>
           <label class="settings-switch">
             <input type="checkbox" id="opt-alpha-rail" role="switch">
             <span class="settings-switch-track" aria-hidden="true"></span>
           </label>
+        </div>
+
+        <div class="settings-row settings-row-stack alpha-rail-side-row hidden" id="alpha-rail-side-row">
+          <div class="settings-row-info">
+            <span class="settings-row-label" id="lbl-alpha-rail-side">Sida för spalten</span>
+            <span class="settings-row-desc">Välj om alfabetsspalten ska sitta på vänster eller höger sida.</span>
+          </div>
+          <div class="settings-seg" role="group" aria-labelledby="lbl-alpha-rail-side">
+            <button type="button" class="settings-seg-btn" id="alpha-rail-side-left" data-alpha-rail-side="left" aria-pressed="false">Vänster</button>
+            <button type="button" class="settings-seg-btn active" id="alpha-rail-side-right" data-alpha-rail-side="right" aria-pressed="true">Höger</button>
+          </div>
         </div>
 
         <div class="settings-row">
@@ -15159,15 +15178,20 @@
     // sina tryck vidare till dem, så markeringar, Skriv-läget och sparade anteckningar fungerar som vanligt.
     (function () {
       const KEY = "4bokstaver_alpha_rail_v1";
+      const SIDE_KEY = "4bokstaver_alpha_rail_side_v1"; // "left" eller "right" (standard höger)
       const rail = document.getElementById("alpha-rail");
       const railGrid = document.getElementById("alpha-rail-grid");
       const grid = document.getElementById("letter-grid");
       const gameScreen = document.getElementById("game-screen");
       const opt = document.getElementById("opt-alpha-rail");
+      const sideRow = document.getElementById("alpha-rail-side-row");
+      const sideBtns = Array.from(document.querySelectorAll("button[data-alpha-rail-side]"));
       if (!rail || !railGrid || !grid || !gameScreen) return;
       const root = document.documentElement;
       function readOn() { try { return localStorage.getItem(KEY) === "1"; } catch (e) { return false; } }
       let on = readOn();
+      function readSide() { try { return localStorage.getItem(SIDE_KEY) === "left" ? "left" : "right"; } catch (e) { return "right"; } }
+      let side = readSide();
       let built = false;
       const pairs = new Map(); // riktig knapp -> kopia
 
@@ -15238,7 +15262,15 @@
         rail.hidden = !show;
         rail.setAttribute("aria-hidden", show ? "false" : "true");
         if (show) root.setAttribute("data-alpha-rail-on", "1"); else root.removeAttribute("data-alpha-rail-on");
+        if (side === "left") root.setAttribute("data-alpha-rail-side", "left"); else root.removeAttribute("data-alpha-rail-side");
+        rail.dataset.side = side;
         if (opt) opt.checked = on;
+        if (sideRow) sideRow.classList.toggle("hidden", !on);
+        sideBtns.forEach((b) => {
+          const active = b.dataset.alphaRailSide === side;
+          b.classList.toggle("active", active);
+          b.setAttribute("aria-pressed", active ? "true" : "false");
+        });
         if (show) { syncAll(); fit(); }
       }
       function setOn(v, save) {
@@ -15247,7 +15279,15 @@
         update();
       }
       if (opt) opt.addEventListener("change", () => setOn(opt.checked, true));
-      window.addEventListener("storage", (e) => { if (e.key === KEY || e.key === null) setOn(readOn(), false); });
+      function setSide(v, save) {
+        side = v === "left" ? "left" : "right";
+        if (save) { try { localStorage.setItem(SIDE_KEY, side); } catch (e) {} }
+        update();
+      }
+      sideBtns.forEach((b) => b.addEventListener("click", () => setSide(b.dataset.alphaRailSide, true)));
+      window.addEventListener("storage", (e) => {
+        if (e.key === KEY || e.key === SIDE_KEY || e.key === null) { side = readSide(); setOn(readOn(), false); }
+      });
       new MutationObserver(syncAll).observe(grid, { attributes: true, subtree: true, childList: true, attributeFilter: ["class", "disabled", "aria-label"] });
       new MutationObserver(update).observe(gameScreen, { attributes: true, attributeFilter: ["class"] });
       new MutationObserver(() => { if (rail.classList.contains("on")) fit(); }).observe(root, { attributes: true, attributeFilter: ["data-text-size", "data-layout", "data-theme"] });
