@@ -6170,14 +6170,30 @@
     html[data-alpha-rail-on="1"] #letter-card > .letter-grid { display: none !important; }
     /* I sidolådan (sidofliken, bara när spalten är till vänster) visas rutnätet som vanligt. */
     html[data-alpha-rail-on="1"] #qd-drawer #letter-card > .letter-grid { display: flex !important; }
-    html[data-alpha-rail-on="1"]:not([data-alpha-rail-side="left"]) body { padding-right: calc(var(--alpha-rail-space, 40px) + 0.35rem); }
+    html[data-alpha-rail-on="1"]:not([data-alpha-rail-side="left"]):not([data-alpha-rail-top="1"]) body { padding-right: calc(var(--alpha-rail-space, 40px) + 0.35rem); }
     /* Vänster sida: spalten fästs i vänsterkanten och sidan får plats till vänster i stället. */
     html[data-alpha-rail-side="left"] .alpha-rail.on { right: auto; left: max(3px, env(safe-area-inset-left, 0px)); }
-    html[data-alpha-rail-on="1"][data-alpha-rail-side="left"] body { padding-left: calc(var(--alpha-rail-space, 40px) + 0.35rem); }
+    html[data-alpha-rail-on="1"][data-alpha-rail-side="left"]:not([data-alpha-rail-top="1"]) body { padding-left: calc(var(--alpha-rail-space, 40px) + 0.35rem); }
     /* Sidofliken (snabbmenyn) sitter på högerkanten och skulle hamna ovanpå spalten när den är till höger.
        Då döljs fliken (alfabetet syns ju redan i spalten); inställningen för sidofliken ändras inte.
        Är spalten till vänster krockar de inte, så då visas sidofliken som vanligt. */
-    html[data-alpha-rail-on="1"]:not([data-alpha-rail-side="left"]) .qd-tab { display: none !important; }
+    html[data-alpha-rail-on="1"]:not([data-alpha-rail-side="left"]):not([data-alpha-rail-top="1"]) .qd-tab { display: none !important; }
+    /* Telefon på sidan (liggande): alfabetet blir en fast rad överst i stället för en spalt på sidan.
+       Sidan får plats överst så att raden inte täcker rubrik eller match. Gäller bara låga liggande skärmar,
+       inte dator (t.ex. 1280×800 eller 1024×768). */
+    html[data-alpha-rail-top="1"] .alpha-rail.on {
+      top: max(3px, env(safe-area-inset-top, 0px));
+      left: max(4px, env(safe-area-inset-left, 0px));
+      right: max(4px, env(safe-area-inset-right, 0px));
+      transform: none;
+      width: auto;
+      max-height: none;
+      align-items: center;
+      padding: 3px 4px;
+    }
+    html[data-alpha-rail-top="1"] .alpha-rail-grid { justify-content: center; }
+    html[data-alpha-rail-on="1"][data-alpha-rail-top="1"] body { padding-top: calc(var(--alpha-rail-top-space, 40px) + 0.3rem); }
+
     /* Val av sida för spalten (visas när spalten är på) */
     .alpha-rail-side-row.hidden { display: none !important; }
     /* ===== Kladdrutor på/av (inställningen "Visa kladdrutor", standard på) ===== */
@@ -15223,10 +15239,36 @@
       }
       function syncAll() { pairs.forEach((c, b) => syncOne(b)); }
 
+      // Telefon på sidan (liggande och låg skärm): alfabetet överst som en vågrät rad.
+      const topMq = window.matchMedia ? window.matchMedia("(orientation: landscape) and (max-height: 540px) and (pointer: coarse)") : null;
+      function isPhoneLandscape() { return !!(topMq && topMq.matches); }
+
+      function fitTop() {
+        const n = pairs.size || 29;
+        const vw = window.innerWidth || root.clientWidth;
+        const gap = 2;
+        const big = root.getAttribute("data-text-size") === "large" || root.getAttribute("data-text-size") === "xlarge" || root.getAttribute("data-layout") === "large";
+        const avail = vw - 8 - 10 - 8; // kanter + radens egen padding/ram
+        let cols = n;
+        let cell = Math.floor((avail - gap * (cols - 1)) / cols);
+        if (cell < 24) { cols = Math.ceil(n / 2); cell = Math.floor((avail - gap * (cols - 1)) / cols); }
+        cell = Math.max(16, Math.min(big ? 40 : 34, cell));
+        const h = Math.max(22, Math.min(big ? 36 : 30, cell + 2));
+        rail.style.setProperty("--rail-cols", String(cols));
+        rail.style.setProperty("--rail-cell", cell + "px");
+        rail.style.setProperty("--rail-h", h + "px");
+        rail.style.setProperty("--rail-gap", gap + "px");
+        rail.style.setProperty("--rail-font", (big ? 0.95 : (cell < 22 ? 0.74 : 0.82)) + "rem");
+        rail.dataset.cols = String(cols);
+        rail.dataset.rows = cols >= n ? "1" : "2";
+        root.style.setProperty("--alpha-rail-top-space", (rail.offsetHeight + 3) + "px");
+      }
+
       // Anpassa storleken så att alla 29 bokstäver får plats på höjden: en spalt om det går,
       // annars två smala spalter (korta skärmar eller mycket stor text).
       function fit() {
         if (!rail.classList.contains("on")) return;
+        if (root.getAttribute("data-alpha-rail-top") === "1") { fitTop(); return; }
         const n = pairs.size || 29;
         const vh = window.innerHeight || root.clientHeight;
         const avail = vh - 12 - 10;
@@ -15262,6 +15304,9 @@
         rail.hidden = !show;
         rail.setAttribute("aria-hidden", show ? "false" : "true");
         if (show) root.setAttribute("data-alpha-rail-on", "1"); else root.removeAttribute("data-alpha-rail-on");
+        const top = show && isPhoneLandscape();
+        if (top) root.setAttribute("data-alpha-rail-top", "1"); else root.removeAttribute("data-alpha-rail-top");
+        rail.dataset.place = top ? "top" : side;
         if (side === "left") root.setAttribute("data-alpha-rail-side", "left"); else root.removeAttribute("data-alpha-rail-side");
         rail.dataset.side = side;
         if (opt) opt.checked = on;
@@ -15291,8 +15336,9 @@
       new MutationObserver(syncAll).observe(grid, { attributes: true, subtree: true, childList: true, attributeFilter: ["class", "disabled", "aria-label"] });
       new MutationObserver(update).observe(gameScreen, { attributes: true, attributeFilter: ["class"] });
       new MutationObserver(() => { if (rail.classList.contains("on")) fit(); }).observe(root, { attributes: true, attributeFilter: ["data-text-size", "data-layout", "data-theme"] });
-      window.addEventListener("resize", fit);
-      window.addEventListener("orientationchange", () => setTimeout(fit, 150));
+      window.addEventListener("resize", update);
+      window.addEventListener("orientationchange", () => setTimeout(update, 150));
+      if (topMq) { if (topMq.addEventListener) topMq.addEventListener("change", update); else if (topMq.addListener) topMq.addListener(update); }
       update();
     })();
   </script>
