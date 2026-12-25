@@ -5248,6 +5248,107 @@
       width: min(100%, 220px) !important;
       min-width: 140px;
     }
+
+    /* ===== Kladd: liten sudda-knapp bredvid varje rad =====
+       En knapp per rad, alltid på samma vågräta linje som radens fyra rutor.
+       Vänster platshållare är lika bred som knappen, så rutorna förblir centrerade.
+       Sidokolumnerna reserverar plats så att knappen aldrig radbryts under raden,
+       även vid största kladdstorlek och när alfabetsspalten tar bredd. */
+    #scratchpad-card {
+      --scratch-erase-w: 26px;
+      --scratch-erase-gap: 4px;
+    }
+    #scratchpad-card .scratch-line {
+      display: grid;
+      grid-template-columns: var(--scratch-erase-w) minmax(0, 1fr) var(--scratch-erase-w);
+      column-gap: var(--scratch-erase-gap);
+      align-items: center;
+      width: 100%;
+      min-width: 0;
+    }
+    #scratchpad-card .scratch-row-erase-spacer {
+      width: var(--scratch-erase-w);
+      height: 1px;
+      pointer-events: none;
+    }
+    #scratchpad-card .scratch-line > .scratch-slots,
+    html[data-kladd-sized] body .container.in-game #scratchpad-card .scratch-line > .scratch-slots {
+      width: 100% !important;
+      max-width: min(100%, var(--kladd-base, 19rem)) !important;
+      margin-left: auto !important;
+      margin-right: auto !important;
+      justify-self: center;
+      min-width: 0;
+    }
+    html[data-kladd-sized] body .container.in-game #scratchpad-card .scratch-line > .scratch-slots {
+      width: min(100%, calc(min(100%, var(--kladd-base)) * var(--kladd-css, 1))) !important;
+      max-width: 100% !important;
+    }
+    #scratchpad-card .scratch-row-erase {
+      box-sizing: border-box;
+      width: var(--scratch-erase-w) !important;
+      min-width: var(--scratch-erase-w) !important;
+      max-width: var(--scratch-erase-w) !important;
+      height: var(--scratch-erase-w) !important;
+      min-height: 0 !important;
+      padding: 0 !important;
+      margin: 0 !important;
+      border-radius: 8px;
+      border: 1px solid color-mix(in srgb, var(--text-muted) 35%, transparent);
+      background: color-mix(in srgb, var(--surface2, #fff) 70%, transparent);
+      color: var(--text-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      cursor: pointer;
+      box-shadow: none;
+      flex: 0 0 auto;
+      justify-self: center;
+      align-self: center;
+    }
+    /* En kladdrad: låsknapparna under rutorna drar ner mitten. Flytta sudda-knappen upp så den centreras på rutorna. */
+    #scratchpad-card:not(.scratch-multi) .scratch-row-erase {
+      position: relative;
+      top: -10px;
+    }
+    #scratchpad-card .scratch-row-erase .ui-ico-sm {
+      width: 14px;
+      height: 14px;
+      display: block;
+    }
+    #scratchpad-card .scratch-row-erase:hover {
+      color: var(--text);
+      border-color: color-mix(in srgb, var(--text-muted) 60%, transparent);
+      background: color-mix(in srgb, var(--text) 6%, transparent);
+    }
+    #scratchpad-card .scratch-row-erase:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 1px;
+    }
+    [data-theme="dark"] #scratchpad-card .scratch-row-erase {
+      color: #B7C6DE;
+      border-color: rgba(148, 176, 214, 0.38);
+      background: rgba(15, 32, 60, 0.55);
+    }
+    [data-theme="dark"] #scratchpad-card .scratch-row-erase:hover {
+      color: #E8EEF8;
+      border-color: rgba(180, 204, 236, 0.7);
+      background: rgba(33, 66, 122, 0.7);
+    }
+    html[data-contrast="high"] #scratchpad-card .scratch-row-erase {
+      border: 2px solid currentColor;
+      color: var(--text);
+      background: var(--surface, transparent);
+    }
+    @media (max-width: 340px) {
+      #scratchpad-card {
+        --scratch-erase-w: 22px;
+        --scratch-erase-gap: 3px;
+      }
+      #scratchpad-card .scratch-row-erase .ui-ico-sm { width: 12px; height: 12px; }
+    }
+
     /* Bottom bar: only "Ge upp" (+ "Visa ord" in solo), centered */
     .game-bottom-actions,
     .container.in-game #game-screen > .game-bottom-actions,
@@ -6534,7 +6635,9 @@
               <button type="button" class="btn-primary scratch-row-use" data-row="0" disabled aria-label="Använd ordet på rad 1">Använd</button>
             </span>
           </div>
-          <div class="scratch-slots" id="scratch-slots">
+          <div class="scratch-line">
+            <span class="scratch-row-erase-spacer" aria-hidden="true"></span>
+            <div class="scratch-slots" id="scratch-slots">
             <div class="scratch-col">
               <span class="scratch-pos">1</span>
               <input type="text" class="scratch-input" placeholder="" data-slot="0" maxlength="2" autocomplete="off" spellcheck="false" aria-label="Plats 1">
@@ -6556,6 +6659,8 @@
               <button type="button" class="scratch-lock" data-lock="3" title="Lås plats 4"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg><span>Lås</span></button>
             </div>
           </div>
+          <button type="button" class="scratch-row-erase" data-erase-row="0" aria-label="Rensa rad" title="Rensa rad"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg></button>
+        </div>
         </div>
         <div class="scratch-row scratch-row-extra" data-row="1" hidden>
           <div class="scratch-row-head">
@@ -6564,7 +6669,9 @@
               <button type="button" class="btn-primary scratch-row-use" data-row="1" disabled aria-label="Använd ordet på rad 2">Använd</button>
             </span>
           </div>
-          <div class="scratch-slots">
+          <div class="scratch-line">
+            <span class="scratch-row-erase-spacer" aria-hidden="true"></span>
+            <div class="scratch-slots">
             <div class="scratch-col">
               <span class="scratch-pos">1</span>
               <input type="text" class="scratch-input" placeholder="" data-slot="0" maxlength="2" autocomplete="off" spellcheck="false" aria-label="Rad 2, plats 1">
@@ -6586,6 +6693,8 @@
               <button type="button" class="scratch-lock" data-lock="3" title="Lås plats 4 på rad 2"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg><span>Lås</span></button>
             </div>
           </div>
+          <button type="button" class="scratch-row-erase" data-erase-row="1" aria-label="Rensa rad" title="Rensa rad"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg></button>
+        </div>
         </div>
         <div class="scratch-row scratch-row-extra" data-row="2" hidden>
           <div class="scratch-row-head">
@@ -6594,7 +6703,9 @@
               <button type="button" class="btn-primary scratch-row-use" data-row="2" disabled aria-label="Använd ordet på rad 3">Använd</button>
             </span>
           </div>
-          <div class="scratch-slots">
+          <div class="scratch-line">
+            <span class="scratch-row-erase-spacer" aria-hidden="true"></span>
+            <div class="scratch-slots">
             <div class="scratch-col">
               <span class="scratch-pos">1</span>
               <input type="text" class="scratch-input" placeholder="" data-slot="0" maxlength="2" autocomplete="off" spellcheck="false" aria-label="Rad 3, plats 1">
@@ -6616,6 +6727,8 @@
               <button type="button" class="scratch-lock" data-lock="3" title="Lås plats 4 på rad 3"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg><span>Lås</span></button>
             </div>
           </div>
+          <button type="button" class="scratch-row-erase" data-erase-row="2" aria-label="Rensa rad" title="Rensa rad"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg></button>
+        </div>
         </div>
         <div class="scratch-row scratch-row-extra" data-row="3" hidden>
           <div class="scratch-row-head">
@@ -6624,7 +6737,9 @@
               <button type="button" class="btn-primary scratch-row-use" data-row="3" disabled aria-label="Använd ordet på rad 4">Använd</button>
             </span>
           </div>
-          <div class="scratch-slots">
+          <div class="scratch-line">
+            <span class="scratch-row-erase-spacer" aria-hidden="true"></span>
+            <div class="scratch-slots">
             <div class="scratch-col">
               <span class="scratch-pos">1</span>
               <input type="text" class="scratch-input" placeholder="" data-slot="0" maxlength="2" autocomplete="off" spellcheck="false" aria-label="Rad 4, plats 1">
@@ -6646,6 +6761,8 @@
               <button type="button" class="scratch-lock" data-lock="3" title="Lås plats 4 på rad 4"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 9.9-1"/></svg><span>Lås</span></button>
             </div>
           </div>
+          <button type="button" class="scratch-row-erase" data-erase-row="3" aria-label="Rensa rad" title="Rensa rad"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg></button>
+        </div>
         </div>
         </div>
         <div class="scratch-multi-bar" id="scratch-multi-bar" hidden>
@@ -6678,6 +6795,18 @@
         var slots = card && card.querySelector(".scratch-slots");
         var row = slots && slots.parentElement;
         if (!row) return null;
+        function kladdAvailWidth(rowEl) {
+          var w = rowEl.clientWidth;
+          if (rowEl.classList && rowEl.classList.contains("scratch-line")) {
+            var csLine = getComputedStyle(rowEl);
+            var gap = parseFloat(csLine.columnGap);
+            if (!isFinite(gap)) gap = 0;
+            var sideEl = rowEl.querySelector(".scratch-row-erase");
+            var side = sideEl ? sideEl.getBoundingClientRect().width : 0;
+            w = Math.max(0, w - 2 * (side + gap));
+          }
+          return w;
+        }
         var cont = document.querySelector(".container");
         var gs = document.getElementById("game-screen");
         var visible = !!(cont && cont.classList.contains("in-game") && gs && !gs.classList.contains("hidden") && row.clientWidth > 0);
@@ -6691,12 +6820,12 @@
         }
         var res = null;
         try {
-          var W = row.clientWidth;
+          var W = kladdAvailWidth(row);
           if (W > 0) {
             var cs = getComputedStyle(card);
             var rem = parseFloat(getComputedStyle(root).fontSize) || 16;
             var base = num(cs, "--kladd-base", 19) * rem;
-            var pad = parseFloat(cs.getPropertyValue("--kladd-pad")) || 0;
+            var pad = (row.classList && row.classList.contains("scratch-line")) ? 0 : (parseFloat(cs.getPropertyValue("--kladd-pad")) || 0);
             var d0 = Math.min(W, base);
             var fit = (W + pad) / d0 * 100;
             res = Math.max(100, Math.min(150, Math.floor(fit / 5 + 1e-6) * 5));
@@ -6733,6 +6862,18 @@
         var slots = card && card.querySelector(".scratch-slots");
         var row = slots && slots.parentElement;
         if (!row) return;
+        function kladdAvailWidth(rowEl) {
+          var w = rowEl.clientWidth;
+          if (rowEl.classList && rowEl.classList.contains("scratch-line")) {
+            var csLine = getComputedStyle(rowEl);
+            var gap = parseFloat(csLine.columnGap);
+            if (!isFinite(gap)) gap = 0;
+            var sideEl = rowEl.querySelector(".scratch-row-erase");
+            var side = sideEl ? sideEl.getBoundingClientRect().width : 0;
+            w = Math.max(0, w - 2 * (side + gap));
+          }
+          return w;
+        }
         var s = num(root.style, "--kladd-css", 1);
         // Sparat värde över det som får plats: använd max, men ändra inte det sparade värdet.
         if (s * 100 > maxPct + 1e-6) s = maxPct / 100;
@@ -6741,12 +6882,12 @@
           var cs = getComputedStyle(card);
           var rem = parseFloat(getComputedStyle(root).fontSize) || 16;
           var base = num(cs, "--kladd-base", 19) * rem;
-          var W = row.clientWidth;
+          var W = kladdAvailWidth(row);
           if (!(W > 0)) {
             eff = s; // dold vy
           } else {
             // Vid förstoring får raden växa ut i kortets sidopadding (minus en liten marginal), aldrig utanför kortet.
-            var pad = parseFloat(cs.getPropertyValue("--kladd-pad")) || 0;
+            var pad = (row.classList && row.classList.contains("scratch-line")) ? 0 : (parseFloat(cs.getPropertyValue("--kladd-pad")) || 0);
             var d0 = Math.min(W, base);
             eff = Math.min(s, (W + pad) / d0);
           }
@@ -7859,6 +8000,37 @@
       });
     }
 
+
+
+    function clearScratchRow(r) {
+      const row = scratchRows[r];
+      if (!row) return;
+      let changed = false;
+      row.inputs.forEach((inp, idx) => {
+        // En kladdrad: låsta bokstäver lämnas kvar. Flera rader: lås är dolda och gäller inte, så hela raden rensas.
+        if (scratchLockActive(row, idx)) return;
+        if (inp.value === "") return;
+        inp.value = "";
+        changed = true;
+        inp.dispatchEvent(new Event("input", { bubbles: true }));
+        inp.value = "";
+      });
+      scratchActiveRow = r;
+      updateScratchActions();
+      if (changed) {
+        const first = row.inputs.findIndex((inp, idx) => !scratchLockActive(row, idx));
+        if (first >= 0) focusScratchSlot(r, first);
+      }
+    }
+
+    scratchRows.forEach((row, r) => {
+      const erase = row.el.querySelector(".scratch-row-erase");
+      if (!erase) return;
+      erase.addEventListener("click", (e) => {
+        e.preventDefault();
+        clearScratchRow(r);
+      });
+    });
 
     function resetScratchpad() {
       scratchRows.forEach((row, r) => {
