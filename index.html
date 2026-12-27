@@ -6326,6 +6326,11 @@
   <script>(function(){var r=document.documentElement;try{var raw=localStorage.getItem("4bokstaver_settings_v1");if(!raw)return;var s=JSON.parse(raw);if(!s||typeof s!=="object"||s.showSideTab!==true)return;r.setAttribute("data-side-tab","1");var q=s.sideTabSections;if(q&&typeof q==="object"){if(q.myGuesses===false)r.setAttribute("data-qd-hide-my","1");if(q.opponentGuesses===false)r.setAttribute("data-qd-hide-opp","1");if(q.alphabet===false)r.setAttribute("data-qd-hide-alpha","1");}}catch(e){}})();</script>
 </head>
 <body>
+  <!-- ===== Ljud: diskret högtalarknapp uppe till höger ===== -->
+  <button type="button" class="sound-toggle" id="btn-home-music" aria-pressed="false" aria-label="Ljud: av" title="Ljud: av">
+    <svg class="ui-ico sound-toggle-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
+    <svg class="ui-ico sound-toggle-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+  </button>
   <div class="dice-intro" id="dice-intro" role="presentation" aria-hidden="true">
     <div class="dice-intro-stage">
       <div class="dice-intro-glow"></div>
@@ -6414,15 +6419,8 @@
         <div class="card">
           <div class="mode-heading">Spela</div>
           <div class="mode-select">
-          <div class="home-music-row" id="home-music-row">
-            <button type="button" class="home-music-btn" id="btn-home-music" aria-pressed="false" aria-label="Bakgrundsmusik: av" title="Bakgrundsmusik">
-              <svg class="ui-ico home-music-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
-              <svg class="ui-ico home-music-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
-              <span>Bakgrundsmusik</span>
-              <span class="home-music-state" id="home-music-state" aria-hidden="true">Av</span>
-            </button>
-          </div>
           <audio id="home-bg-music" src="/audio/bakgrundsmusik.mp3" loop preload="none"></audio>
+          <audio id="ambient-bg-music" src="/audio/bakgrundsmusik-ambient.mp3" loop preload="none"></audio>
 
             <div class="start-direct-grid">
               <button type="button" class="sm-opt sm-opt-primary" id="btn-start-random">
@@ -16687,61 +16685,52 @@
     }
     .pch-sec-label:first-child { margin-top: 0; }
 
-    /* ===== Bakgrundsmusik på startsidan ===== */
-    .home-music-row {
-      display: flex;
-      justify-content: flex-end;
-      margin: 0 0 0.6rem;
-    }
-    .home-music-btn {
+    /* ===== Ljud: diskret högtalarknapp uppe till höger ===== */
+    .sound-toggle {
+      position: fixed;
+      top: max(8px, env(safe-area-inset-top, 0px));
+      right: max(8px, env(safe-area-inset-right, 0px));
+      z-index: 145;
+      width: 34px;
+      height: 34px;
+      padding: 0;
       display: inline-flex;
       align-items: center;
-      gap: 0.45rem;
-      max-width: 100%;
-      padding: 0.42rem 0.85rem 0.42rem 0.7rem;
+      justify-content: center;
       border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface);
+      border: 1px solid color-mix(in srgb, var(--border) 70%, transparent);
+      background: color-mix(in srgb, var(--surface) 62%, transparent);
       color: var(--text-muted);
-      font: inherit;
-      font-size: 0.82rem;
-      font-weight: 700;
-      line-height: 1.2;
+      opacity: 0.62;
       cursor: pointer;
-      box-shadow: var(--shadow-card);
-      transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+      box-shadow: none;
+      -webkit-backdrop-filter: blur(6px);
+      backdrop-filter: blur(6px);
+      transition: opacity 0.18s ease, color 0.18s ease, border-color 0.18s ease, right 0.2s ease, top 0.2s ease;
       -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
     }
-    .home-music-btn:hover {
-      border-color: var(--accent-border, var(--accent));
-      color: var(--text);
+    .sound-toggle:hover, .sound-toggle:focus-visible { opacity: 1; color: var(--text); }
+    .sound-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .sound-toggle[aria-pressed="true"] { opacity: 0.85; color: var(--accent-text, var(--accent)); }
+    .sound-toggle .ui-ico { width: 17px; height: 17px; display: block; }
+    .sound-toggle .sound-toggle-on { display: none; }
+    .sound-toggle[aria-pressed="true"] .sound-toggle-on { display: block; }
+    .sound-toggle[aria-pressed="true"] .sound-toggle-off { display: none; }
+    /* Alfabetsspalten till höger: flytta knappen till vänster om spalten. */
+    html[data-alpha-rail-on="1"]:not([data-alpha-rail-side="left"]):not([data-alpha-rail-top="1"]) .sound-toggle {
+      right: calc(var(--alpha-rail-space, 40px) + 8px + env(safe-area-inset-right, 0px));
     }
-    .home-music-btn:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 2px;
+    /* Alfabetet som liggande rad överst: flytta knappen ned under raden. */
+    html[data-alpha-rail-on="1"][data-alpha-rail-top="1"] .sound-toggle {
+      top: calc(var(--alpha-rail-top-space, 40px) + 6px + env(safe-area-inset-top, 0px));
     }
-    .home-music-btn[aria-pressed="true"] {
-      border-color: var(--accent-border, var(--accent));
-      background: var(--accent-soft, rgba(79, 70, 229, 0.09));
-      color: var(--accent-text, var(--accent));
+    @media (max-width: 520px) {
+      .sound-toggle { width: 32px; height: 32px; }
+      .sound-toggle .ui-ico { width: 16px; height: 16px; }
     }
-    .home-music-btn .ui-ico { width: 1.05rem; height: 1.05rem; flex: none; }
-    .home-music-btn .home-music-on { display: none; }
-    .home-music-btn[aria-pressed="true"] .home-music-on { display: inline-flex; }
-    .home-music-btn[aria-pressed="true"] .home-music-off { display: none; }
-    .home-music-state {
-      font-size: 0.72rem;
-      font-weight: 700;
-      padding: 0.06rem 0.42rem;
-      border-radius: 999px;
-      background: color-mix(in srgb, var(--text-muted) 14%, transparent);
-      color: var(--text-muted);
-    }
-    .home-music-btn[aria-pressed="true"] .home-music-state {
-      background: color-mix(in srgb, var(--accent) 18%, transparent);
-      color: var(--accent-text, var(--accent));
-    }
-  
+    @media print { .sound-toggle { display: none; } }
+
     /* ===== Utmana: välj Rankad / Orankad ===== */
     #rank-choice-overlay { z-index: 1500; }
     .rank-choice-modal { text-align: center; }
@@ -17255,26 +17244,33 @@
     </script>
     <!-- ===== RB-49 SAMMA ORD END ===== -->
 
-  <!-- ===== Bakgrundsmusik på startsidan ===== -->
+  <!-- ===== Ljud: musik på startsidan, ambient i resten av spelet, mjuka knapptryck ===== -->
   <script>
   (function () {
     var KEY = "4b_home_music_enabled";
-    var FADE_MS = 600;
-    var TARGET = 0.9;
+    var FADE_MS = 600;        // på/av
+    var CROSS_MS = 1200;      // startsida <-> resten av spelet
+    var HOME_TARGET = 0.9;
+    var AMBIENT_TARGET = 0.9;
     var btn = document.getElementById("btn-home-music");
-    var audio = document.getElementById("home-bg-music");
-    var stateEl = document.getElementById("home-music-state");
+    var home = document.getElementById("home-bg-music");
+    var ambient = document.getElementById("ambient-bg-music");
     var modeScreen = document.getElementById("mode-screen");
-    if (!btn || !audio || !modeScreen) return;
+    if (!btn || !home || !ambient || !modeScreen) return;
     var modeSelect = modeScreen.querySelector(".mode-select");
     var others = ["online-screen", "setup-screen", "bot-setup-screen", "game-screen", "spectator-screen", "sw-screen"]
+      .map(function (id) { return document.getElementById(id); }).filter(Boolean);
+    // Rutor som öppnas ovanpå startsidan räknas som "resten av spelet".
+    var overlays = ["sb-overlay", "friends-overlay", "games-overlay", "profile-overlay", "mlog-overlay"]
       .map(function (id) { return document.getElementById(id); }).filter(Boolean);
 
     var enabled = false;
     try { enabled = localStorage.getItem(KEY) === "1"; } catch (e) {}
-    var fadeRaf = 0;
-    var fadeToken = 0;
     var gestureArmed = false;
+    var tracks = [
+      { el: home, target: HOME_TARGET, raf: 0, token: 0, want: false },
+      { el: ambient, target: AMBIENT_TARGET, raf: 0, token: 0, want: false }
+    ];
 
     function hidden(el) { return !el || el.classList.contains("hidden") || el.hidden; }
     function onFrontPage() {
@@ -17283,38 +17279,42 @@
       for (var i = 0; i < others.length; i++) {
         if (!others[i].classList.contains("hidden")) return false;
       }
+      for (var j = 0; j < overlays.length; j++) {
+        if (!overlays[j].classList.contains("hidden")) return false;
+      }
       return true;
     }
     function renderBtn() {
       btn.setAttribute("aria-pressed", enabled ? "true" : "false");
-      btn.setAttribute("aria-label", enabled ? "Bakgrundsmusik: på" : "Bakgrundsmusik: av");
-      if (stateEl) stateEl.textContent = enabled ? "På" : "Av";
+      btn.setAttribute("aria-label", enabled ? "Ljud: på" : "Ljud: av");
+      btn.setAttribute("title", enabled ? "Ljud: på" : "Ljud: av");
     }
-    function cancelFade() {
-      fadeToken++;
-      if (fadeRaf) { cancelAnimationFrame(fadeRaf); fadeRaf = 0; }
+
+    function cancelFade(tr) {
+      tr.token++;
+      if (tr.raf) { cancelAnimationFrame(tr.raf); tr.raf = 0; }
     }
-    function fadeTo(target, done) {
-      cancelFade();
-      var token = fadeToken;
-      var from = audio.volume;
+    function setVol(el, v) { try { el.volume = Math.max(0, Math.min(1, v)); } catch (e) {} }
+    function fade(tr, target, ms, done) {
+      cancelFade(tr);
+      var token = tr.token;
+      var from = tr.el.volume;
       var t0 = performance.now();
       function step(now) {
-        if (token !== fadeToken) return;
-        var k = Math.min(1, (now - t0) / FADE_MS);
-        var v = from + (target - from) * k;
-        try { audio.volume = Math.max(0, Math.min(1, v)); } catch (e) {}
-        if (k < 1) { fadeRaf = requestAnimationFrame(step); }
-        else { fadeRaf = 0; if (done) done(); }
+        if (token !== tr.token) return;
+        var k = ms <= 0 ? 1 : Math.min(1, (now - t0) / ms);
+        var e = 0.5 - 0.5 * Math.cos(Math.PI * k);
+        setVol(tr.el, from + (target - from) * e);
+        if (k < 1) { tr.raf = requestAnimationFrame(step); }
+        else { tr.raf = 0; if (done) done(); }
       }
-      fadeRaf = requestAnimationFrame(step);
+      tr.raf = requestAnimationFrame(step);
     }
     function armGesture() {
       if (gestureArmed) return;
       gestureArmed = true;
       var go = function (ev) {
         if (ev && ev.target && btn.contains(ev.target)) {
-          // The toggle's own click handler decides; just disarm.
           gestureArmed = false;
           document.removeEventListener("pointerdown", go, true);
           document.removeEventListener("keydown", go, true);
@@ -17323,64 +17323,167 @@
         gestureArmed = false;
         document.removeEventListener("pointerdown", go, true);
         document.removeEventListener("keydown", go, true);
-        sync();
+        sync(CROSS_MS);
       };
       document.addEventListener("pointerdown", go, true);
       document.addEventListener("keydown", go, true);
     }
-    function startPlayback() {
-      if (!audio.paused && !audio.ended) {
-        fadeTo(TARGET);
-        return;
-      }
-      try { audio.volume = 0; } catch (e) {}
+    function startTrack(tr, ms) {
+      tr.want = true;
+      if (!tr.el.paused && !tr.el.ended) { fade(tr, tr.target, ms); return; }
+      setVol(tr.el, 0);
       var p;
-      try { p = audio.play(); } catch (e) { return; }
+      try { p = tr.el.play(); } catch (e) { return; }
       if (p && typeof p.then === "function") {
         p.then(function () {
-          if (enabled && onFrontPage() && !document.hidden) fadeTo(TARGET);
-          else { try { audio.pause(); } catch (e) {} }
+          if (tr.want && enabled && !document.hidden) fade(tr, tr.target, ms);
+          else { try { tr.el.pause(); } catch (e) {} }
         }).catch(function () {
-          // Autoplay blocked until the user interacts; retry on the next gesture.
+          // Autoplay blockeras tills användaren rör sidan; försök igen vid nästa tryck.
           armGesture();
         });
       } else {
-        fadeTo(TARGET);
+        fade(tr, tr.target, ms);
       }
     }
-    function stopPlayback() {
-      if (audio.paused) { cancelFade(); return; }
-      fadeTo(0, function () { try { audio.pause(); } catch (e) {} });
+    function stopTrack(tr, ms) {
+      tr.want = false;
+      if (tr.el.paused) { cancelFade(tr); return; }
+      fade(tr, 0, ms, function () { if (!tr.want) { try { tr.el.pause(); } catch (e) {} } });
     }
-    function sync() {
-      if (enabled && onFrontPage() && !document.hidden) startPlayback();
-      else stopPlayback();
+    function pauseAll() {
+      tracks.forEach(function (tr) {
+        tr.want = false;
+        cancelFade(tr);
+        try { tr.el.pause(); } catch (e) {}
+      });
+    }
+    function sync(ms) {
+      ms = typeof ms === "number" ? ms : CROSS_MS;
+      if (!enabled) { stopTrack(tracks[0], FADE_MS); stopTrack(tracks[1], FADE_MS); return; }
+      if (document.hidden) { pauseAll(); return; }
+      var front = onFrontPage();
+      if (front) { startTrack(tracks[0], ms); stopTrack(tracks[1], ms); }
+      else { startTrack(tracks[1], ms); stopTrack(tracks[0], ms); }
     }
 
     btn.addEventListener("click", function () {
       enabled = !enabled;
       try { localStorage.setItem(KEY, enabled ? "1" : "0"); } catch (e) {}
       renderBtn();
-      sync();
+      if (enabled) playTap(false);
+      sync(FADE_MS);
     });
 
     if (window.MutationObserver) {
-      var obs = new MutationObserver(sync);
+      var obs = new MutationObserver(function () { sync(CROSS_MS); });
       obs.observe(modeScreen, { attributes: true, attributeFilter: ["class", "hidden"] });
       if (modeSelect) obs.observe(modeSelect, { attributes: true, attributeFilter: ["class", "hidden"] });
       others.forEach(function (el) { obs.observe(el, { attributes: true, attributeFilter: ["class", "hidden"] }); });
+      overlays.forEach(function (el) { obs.observe(el, { attributes: true, attributeFilter: ["class", "hidden"] }); });
     }
-    document.addEventListener("visibilitychange", sync);
-    window.addEventListener("pageshow", sync);
+    document.addEventListener("visibilitychange", function () { sync(FADE_MS); });
+    window.addEventListener("pageshow", function () { sync(FADE_MS); });
     window.addEventListener("storage", function (e) {
       if (e.key !== KEY) return;
       enabled = e.newValue === "1";
       renderBtn();
-      sync();
+      sync(FADE_MS);
     });
 
+    /* ----- Mysiga knapptryck: mjuk, dov filt-/träknäpp via Web Audio ----- */
+    var actx = null;
+    var noiseBuf = null;
+    var lastTap = 0;
+    function ctx() {
+      if (actx) return actx;
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      try { actx = new AC(); } catch (e) { actx = null; }
+      return actx;
+    }
+    function noise(c) {
+      if (noiseBuf) return noiseBuf;
+      var len = Math.floor(c.sampleRate * 0.08);
+      noiseBuf = c.createBuffer(1, len, c.sampleRate);
+      var d = noiseBuf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      return noiseBuf;
+    }
+    function playTap(deep) {
+      if (!enabled) return;
+      var c = ctx();
+      if (!c) return;
+      if (c.state === "suspended") { try { c.resume(); } catch (e) {} }
+      var now = performance.now();
+      if (now - lastTap < 35) return;
+      lastTap = now;
+      var t0 = c.currentTime + 0.002;
+      var vary = 0.94 + Math.random() * 0.12;
+      var f0 = (deep ? 235 : 320) * vary;
+      var lp = c.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.value = deep ? 760 : 980;
+      lp.Q.value = 0.6;
+      lp.connect(c.destination);
+
+      // varm ton som sjunker lite i tonhöjd
+      var o = c.createOscillator();
+      o.type = "triangle";
+      o.frequency.setValueAtTime(f0, t0);
+      o.frequency.exponentialRampToValueAtTime(f0 * 0.72, t0 + 0.034);
+      var g = c.createGain();
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(deep ? 0.05 : 0.042, t0 + 0.004);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + (deep ? 0.075 : 0.06));
+      o.connect(g); g.connect(lp);
+      o.start(t0); o.stop(t0 + 0.09);
+
+      // knappt hörbar mjuk puff av filtrerat brus
+      var n = c.createBufferSource();
+      n.buffer = noise(c);
+      var bp = c.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.value = deep ? 620 : 850;
+      bp.Q.value = 0.8;
+      var ng = c.createGain();
+      ng.gain.setValueAtTime(0.0001, t0);
+      ng.gain.exponentialRampToValueAtTime(0.016, t0 + 0.003);
+      ng.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.035);
+      n.connect(bp); bp.connect(ng); ng.connect(lp);
+      n.start(t0); n.stop(t0 + 0.06);
+    }
+    var TAP_SELECTOR = 'button, [role="button"], summary, input[type="button"], input[type="submit"], input[type="checkbox"], input[type="radio"], select, .letter-btn';
+    function isDeep(el) {
+      var cls = (el.className && el.className.baseVal !== undefined) ? el.className.baseVal : String(el.className || "");
+      var id = el.id || "";
+      var label = (el.getAttribute && (el.getAttribute("aria-label") || "")) || "";
+      var txt = (el.textContent || "").trim();
+      return /erase|delete|backspace|-del\b|clear/i.test(cls + " " + id) || /radera|rensa|sudda|ta bort|tillbaka/i.test(label) || txt === "⌫" || /^←/.test(txt);
+    }
+    document.addEventListener("pointerdown", function (ev) {
+      if (!enabled) return;
+      if (ev.pointerType === "mouse" && ev.button !== 0) return;
+      var t = ev.target;
+      if (!t || !t.closest) return;
+      var el = t.closest(TAP_SELECTOR);
+      if (!el || el === btn || btn.contains(el)) return;
+      if (el.disabled || el.getAttribute("aria-disabled") === "true") return;
+      playTap(isDeep(el));
+    }, true);
+    // Tangentbord: Enter/mellanslag på en knapp ger klick med detail 0 (pekartryck har detail >= 1).
+    document.addEventListener("click", function (ev) {
+      if (!enabled || ev.detail !== 0) return;
+      var t = ev.target;
+      if (!t || !t.closest) return;
+      var el = t.closest(TAP_SELECTOR);
+      if (!el || el === btn || btn.contains(el)) return;
+      if (el.disabled || el.getAttribute("aria-disabled") === "true") return;
+      playTap(isDeep(el));
+    }, true);
+
     renderBtn();
-    sync();
+    sync(FADE_MS);
   })();
   </script>
 </body>
