@@ -10092,15 +10092,31 @@
         }).catch(() => {});
       };
 
-      function sendVisit() {
+      const VISIT_HEARTBEAT_MS = 180000;
+      const VISIT_MIN_GAP_MS = 90000;
+      let lastVisitSentAt = 0;
+
+      function sendVisit(opts) {
+        const isHeartbeat = Boolean(opts && opts.heartbeat);
         if (!playerName) return;
+        if (isHeartbeat) {
+          if (!currentUser) return;
+          if (typeof document !== "undefined" && document.visibilityState !== "visible") return;
+          if (Date.now() - lastVisitSentAt < VISIT_MIN_GAP_MS) return;
+        }
+        lastVisitSentAt = Date.now();
         fetch(API, {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ action: "visit", name: playerName }),
           keepalive: true
-        }).then(() => loadBoard()).catch(() => {});
+        }).then(() => { if (!isHeartbeat) loadBoard(); }).catch(() => {});
       }
+
+      setInterval(() => { sendVisit({ heartbeat: true }); }, VISIT_HEARTBEAT_MS);
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") sendVisit({ heartbeat: true });
+      });
 
       // Single-row compact player badge: mobile [Avatar ▾] popover, desktop [Avatar] Name [Logout SVG]
       const playerPopover = document.getElementById("player-popover");

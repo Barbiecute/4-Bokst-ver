@@ -10,12 +10,12 @@ import { newPlayer, rateMatch, outcomeScore, isProvisional } from "./_glicko2.mj
 // Append-only Blobs design:
 //   players/<slug>                 -> { name, firstSeen, lastSeen }
 //   matches/<matchId>              -> immutable online match record (idempotent by matchId)
-//   challenges/<toSlug>/<id>       -> pending challenge with 15-minute TTL
+//   challenges/<toSlug>/<id>       -> pending challenge with 7-day TTL
 //   wins/<slug>/online/<winId>     -> legacy online wins (read-only backwards compat)
 
 const STORE = { name: "scoreboard", consistency: "strong" };
 const MAX_NAME = 24;
-const CHALLENGE_TTL_MS = 15 * 60 * 1000;
+export const CHALLENGE_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 function json(body, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -442,14 +442,25 @@ async function findPendingChallengeBetween(store, slugA, slugB) {
   return null;
 }
 
-async function upsertProfile(store, slug, name, now) {
+export const VISIT_THROTTLE_MS = 90 * 1000;
+
+export async function upsertProfile(store, slug, name, now, opts = {}) {
   const key = "players/" + slug;
   const prev = await store.get(key, { type: "json" }).catch(() => null);
+  const throttleMs = Number(opts && opts.throttleMs) || 0;
+  if (throttleMs > 0 && prev && prev.name === name && prev.lastSeen) {
+    const nowMs = Date.parse(now);
+    const prevMs = Date.parse(prev.lastSeen);
+    if (Number.isFinite(nowMs) && Number.isFinite(prevMs) && nowMs >= prevMs && (nowMs - prevMs) < throttleMs) {
+      return { throttled: true, lastSeen: prev.lastSeen };
+    }
+  }
   await store.setJSON(key, {
     name,
     firstSeen: (prev && prev.firstSeen) || now,
     lastSeen: now,
   });
+  return { throttled: false, lastSeen: now };
 }
 
 export default async (req) => {
@@ -505,8 +516,8 @@ export default async (req) => {
       if (action === "visit") {
         const denied = await requireAuth(body && body.name);
         if (denied) return denied;
-        await upsertProfile(store, sessionUser.slug, sessionUser.name, now);
-        return json({ ok: true, slug: sessionUser.slug, name: sessionUser.name });
+        const result = await upsertProfile(store, sessionUser.slug, sessionUser.name, now, { throttleMs: VISIT_THROTTLE_MS });
+        return json({ ok: true, slug: sessionUser.slug, name: sessionUser.name, throttled: result.throttled, lastSeen: result.lastSeen });
       }
 
       if (action === "match") {
