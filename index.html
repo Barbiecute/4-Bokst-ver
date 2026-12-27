@@ -7609,6 +7609,31 @@
   </div>
 
   <!-- Player Profile & Challenge Modal -->
+  <!-- Utmana: välj Rankad eller Orankad efter klick på Utmana -->
+  <div class="sb-overlay hidden" id="rank-choice-overlay" role="dialog" aria-modal="true" aria-labelledby="rank-choice-title">
+    <div class="sb-modal social-modal mm-modal rank-choice-modal">
+      <div class="mm-title" id="rank-choice-title">Utmana</div>
+      <p class="mm-text" id="rank-choice-text">Välj om matchen ska vara rankad eller orankad.</p>
+      <div class="mm-choice-grid">
+        <button type="button" class="mm-choice-btn rank-choice-ranked" id="btn-rank-choice-ranked">
+          <span class="mm-choice-ico" aria-hidden="true">🏆</span>
+          <span class="mm-choice-txt">
+            <strong>Rankad</strong>
+            <span>Räknas i ratingen</span>
+          </span>
+        </button>
+        <button type="button" class="mm-choice-btn" id="btn-rank-choice-unranked">
+          <span class="mm-choice-ico" aria-hidden="true">🤝</span>
+          <span class="mm-choice-txt">
+            <strong>Orankad</strong>
+            <span>Påverkar inte rating</span>
+          </span>
+        </button>
+      </div>
+      <button type="button" class="btn-secondary" id="btn-rank-choice-cancel">Avbryt</button>
+    </div>
+  </div>
+
   <div class="sb-overlay hidden" id="profile-overlay" role="dialog" aria-modal="true" aria-labelledby="prof-title">
     <div class="sb-modal">
       <div class="prof-head">
@@ -7625,7 +7650,6 @@
         <button type="button" class="btn-challenge-blitz" id="btn-prof-challenge-blitz">⚡ Snabbmatch (10 min)</button>
         <button type="button" class="btn-prof-live hidden" id="btn-prof-live">🔴 Titta live</button>
         <button type="button" class="btn-secondary btn-prof-withdraw hidden" id="btn-prof-withdraw">Avbryt utmaning</button>
-        <label class="unranked-opt" id="unranked-prof-wrap"><input type="checkbox" id="unranked-prof"><span><strong>Orankad match</strong><small>Påverkar inte rating</small></span></label>
         <button type="button" class="btn-secondary btn-prof-friend hidden" id="btn-prof-friend">+ Lägg till som vän</button>
       </div>
       <div class="prof-stats" id="prof-stats"></div>
@@ -10935,7 +10959,7 @@
           window.__openMatchByRoom(existingRoom);
           return;
         }
-        launchChallenge({ slug: target.slug, name: target.name }, "normal", false, unrankedChecked("unranked-prof"));
+        askRankedChoice({ slug: target.slug, name: target.name }, "normal", false);
       });
       const btnProfChallengeBlitz = document.getElementById("btn-prof-challenge-blitz");
       if (btnProfChallengeBlitz) {
@@ -10949,7 +10973,7 @@
             window.__openMatchByRoom(existingRoom);
             return;
           }
-          launchChallenge({ slug: target.slug, name: target.name }, "blitz10", true, unrankedChecked("unranked-prof"));
+          askRankedChoice({ slug: target.slug, name: target.name }, "blitz10", true);
         });
       }
 
@@ -11855,8 +11879,50 @@
         });
       }
       const challengeInFlight = new Set();
-      window.__challengePlayer = (t, tc, live) => launchChallenge(t, tc, live, unrankedChecked("unranked-prof"));
+      window.__challengePlayer = (t, tc, live) => askRankedChoice(t, tc, live);
       function unrankedChecked(id) { const el = document.getElementById(id); return !!(el && el.checked); }
+      // Utmana en vän: fråga Rankad/Orankad efter klick, skicka först när spelaren valt.
+      let rankChoicePending = null;
+      const rankChoiceOverlay = document.getElementById("rank-choice-overlay");
+      function closeRankChoice() {
+        rankChoicePending = null;
+        if (rankChoiceOverlay) rankChoiceOverlay.classList.add("hidden");
+      }
+      function askRankedChoice(target, timeControl, isLive) {
+        if (!target || !target.slug) return;
+        if (!rankChoiceOverlay) { launchChallenge(target, timeControl, isLive, false); return; }
+        requireLogin(() => {
+          const tc = timeControl === "blitz10" ? "blitz10" : "normal";
+          rankChoicePending = { target: { slug: target.slug, name: target.name }, tc, live: tc === "blitz10" };
+          const title = document.getElementById("rank-choice-title");
+          const text = document.getElementById("rank-choice-text");
+          const nm = target.name || target.slug;
+          if (title) title.textContent = (tc === "blitz10" ? "⚡ Snabbmatch mot " : "Utmana ") + nm;
+          if (text) text.textContent = tc === "blitz10"
+            ? "Välj om snabbmatchen ska vara rankad eller orankad. Snabbmatch är alltid live."
+            : "Välj om matchen ska vara rankad eller orankad.";
+          rankChoiceOverlay.classList.remove("hidden");
+          const first = document.getElementById("btn-rank-choice-ranked");
+          if (first) { try { first.focus({ preventScroll: true }); } catch (e) {} }
+        });
+      }
+      function pickRankChoice(unranked) {
+        const pend = rankChoicePending;
+        closeRankChoice();
+        if (!pend) return;
+        launchChallenge(pend.target, pend.tc, pend.live, unranked === true);
+      }
+      if (rankChoiceOverlay) {
+        document.getElementById("btn-rank-choice-ranked").addEventListener("click", () => pickRankChoice(false));
+        document.getElementById("btn-rank-choice-unranked").addEventListener("click", () => pickRankChoice(true));
+        document.getElementById("btn-rank-choice-cancel").addEventListener("click", closeRankChoice);
+        rankChoiceOverlay.addEventListener("click", (e) => { if (e.target === rankChoiceOverlay) closeRankChoice(); });
+        // Capture phase so Escape only stänger valet, inte spelarkortet bakom.
+        document.addEventListener("keydown", (e) => {
+          if (e.key === "Escape" && !rankChoiceOverlay.classList.contains("hidden")) { e.stopImmediatePropagation(); e.preventDefault(); closeRankChoice(); }
+        }, true);
+      }
+
       function launchChallenge(target, timeControl, isLive, unranked) {
         if (!target || !target.slug) return;
         const tc = timeControl === "blitz10" ? "blitz10" : "normal";
@@ -12061,7 +12127,7 @@
             ch.textContent = "⚔️ Utmana";
             ch.addEventListener("click", (e) => {
               e.stopPropagation();
-              launchChallenge({ slug: f.slug, name: f.name }, "normal", false, false);
+              askRankedChoice({ slug: f.slug, name: f.name }, "normal", false);
             });
           }
           frList.appendChild(playerLine(f, [ch], { showPresence: true, pres }));
@@ -16610,6 +16676,26 @@
       margin: 0.45rem 0 0.25rem;
     }
     .pch-sec-label:first-child { margin-top: 0; }
+  
+    /* ===== Utmana: välj Rankad / Orankad ===== */
+    #rank-choice-overlay { z-index: 1500; }
+    .rank-choice-modal { text-align: center; }
+    .rank-choice-ranked { position: relative; box-shadow: 0 0 10px rgba(226, 232, 240, 0.16); }
+    .rank-choice-ranked::before { content: ""; position: absolute; inset: -1px; border-radius: 15px; padding: 2px; pointer-events: none;
+      background: linear-gradient(135deg, #FFFFFF 0%, #E5EAF0 10%, #9AA6B4 24%, #4B5563 34%, #6B7785 40%, #FFFFFF 52%, #C9D2DC 60%, #5B6672 72%, #3F4854 78%, #F8FAFC 90%, #AEB9C6 100%);
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+      mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude; }
+    .rank-choice-ranked::after { content: ""; position: absolute; inset: -1px; border-radius: 15px; padding: 2px; pointer-events: none;
+      background: linear-gradient(110deg, transparent 36%, rgba(255, 255, 255, 0.55) 45%, #FFFFFF 50%, rgba(255, 255, 255, 0.55) 55%, transparent 64%) 0 0 / 300% 100% no-repeat;
+      -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+      mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); mask-composite: exclude;
+      animation: sm-platinum-sheen 4.5s ease-in-out infinite; }
+    .rank-choice-ranked:hover { box-shadow: 0 0 12px rgba(241, 245, 249, 0.26); }
+    .rank-choice-ranked:focus-visible { outline: 2px solid #E2E8F0; outline-offset: 3px; }
+    html:not([data-theme="dark"]) .rank-choice-ranked::before { background: linear-gradient(135deg, #F8FAFC 0%, #CBD5E1 10%, #7C8794 24%, #374151 34%, #4B5563 40%, #FFFFFF 52%, #A7B2BF 60%, #4B5563 72%, #2F3844 78%, #F1F5F9 90%, #8A96A3 100%); }
+    html:not([data-theme="dark"]) .rank-choice-ranked { box-shadow: 0 0 10px rgba(100, 116, 139, 0.22); }
+    html:not([data-theme="dark"]) .rank-choice-ranked:focus-visible { outline-color: #475569; }
+    html[data-contrast="high"] .rank-choice-ranked::after { display: none; }
   </style>
     <script>
     (function () {
