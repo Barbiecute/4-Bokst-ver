@@ -6412,16 +6412,44 @@
     <div id="mode-screen" class="start-grid">
       <div class="start-col-left">
         <div class="card">
-          <div class="mode-heading">Välj spelläge</div>
+          <div class="mode-heading">Spela</div>
           <div class="mode-select">
-            <button class="mode-hero-btn" id="btn-online">
-              <span class="mode-hero-icon" aria-hidden="true"><svg class="ui-ico ui-ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="14.5 17.5 3 6 3 3 6 3 17.5 14.5"/><line x1="13" y1="19" x2="19" y2="13"/><line x1="16" y1="16" x2="20" y2="20"/><line x1="19" y1="21" x2="21" y2="19"/><polyline points="14.5 6.5 18 3 21 3 21 6 17.5 9.5"/><line x1="5" y1="14" x2="9" y2="18"/><line x1="7" y1="17" x2="4" y2="20"/><line x1="3" y1="19" x2="5" y2="21"/></svg></span>
-              <span class="mode-hero-text">
-                <span class="mode-hero-title">Spela online</span>
-                <span class="mode-hero-sub">Rankat, orankat, mot datorn och mer – välj spelläge i nästa steg</span>
-              </span>
-              <span class="mode-hero-arrow" aria-hidden="true"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg></span>
-            </button>
+            <div class="start-direct-grid">
+              <button type="button" class="sm-opt sm-opt-primary" id="btn-start-random">
+                <span class="sm-opt-icon" aria-hidden="true">🎲</span>
+                <span class="sm-opt-text"><span class="sm-opt-title">Slumpad match</span><span class="sm-opt-desc">Vanlig match eller Snabbmatch (10 min) · Rankad</span></span>
+                <span class="sm-arrow" aria-hidden="true">→</span>
+              </button>
+              <button type="button" class="sm-opt" id="btn-start-friends">
+                <span class="sm-opt-icon" aria-hidden="true">👥</span>
+                <span class="sm-opt-text"><span class="sm-opt-title">Utmana en vän</span><span class="sm-opt-desc">Se vilka vänner som är online och skicka utmaning</span></span>
+                <span class="sm-arrow" aria-hidden="true">→</span>
+              </button>
+              <button type="button" class="sm-opt" id="btn-start-room">
+                <span class="sm-opt-icon" aria-hidden="true">🔑</span>
+                <span class="sm-opt-text"><span class="sm-opt-title">Skapa rum / gå med kod</span><span class="sm-opt-desc">Dela kod eller länk · välj rankad eller orankad</span></span>
+                <span class="sm-arrow" aria-hidden="true">→</span>
+              </button>
+              <div class="start-group-label">Solo &amp; lokalt</div>
+              <div class="start-secondary-row">
+                <button type="button" class="start-mini-btn" id="btn-start-bot">
+                  <span class="sm-mini-ico" aria-hidden="true">🤖</span>
+                  <span class="sm-mini-title">Mot datorn</span>
+                  <span class="sm-mini-desc">Öva eller solo</span>
+                </button>
+                <button type="button" class="start-mini-btn" id="btn-start-shared">
+                  <span class="sm-mini-ico" aria-hidden="true">🎯</span>
+                  <span class="sm-mini-title">Samma ord</span>
+                  <span class="sm-mini-desc">2–6 spelare</span>
+                </button>
+                <button type="button" class="start-mini-btn" id="btn-start-device">
+                  <span class="sm-mini-ico" aria-hidden="true">📱</span>
+                  <span class="sm-mini-title">Samma enhet</span>
+                  <span class="sm-mini-desc">Två på skärm</span>
+                </button>
+              </div>
+            </div>
+            <button class="mode-hero-btn hidden" id="btn-online" hidden aria-hidden="true">Spela online</button>
             <div class="mode-secondary-grid sm-legacy" hidden>
               <button class="mode-sub-btn" id="btn-vs-computer">
                 <span class="mode-sub-icon" aria-hidden="true"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/></svg></span>
@@ -6514,6 +6542,12 @@
             </div>
             <div data-ag-body></div>
           </div>
+        </div>
+        <div class="card home-out-card hidden" id="home-outgoing-challenges" aria-live="polite">
+          <div class="home-out-head">
+            <div class="home-out-title">⏳ Skickade utmaningar <span class="home-out-count" id="home-out-count">0</span></div>
+          </div>
+          <ul class="home-out-list" id="home-out-list"></ul>
         </div>
       </div>
 
@@ -6960,11 +6994,15 @@
       <div class="card" id="letter-card">
         <div class="alpha-head">
           <span class="alpha-head-title">Bokstäver</span>
+          <button type="button" class="alpha-help-btn" id="btn-alpha-help" aria-expanded="false" aria-controls="alpha-help-panel" aria-label="Visa färgförklaring och tips" title="Färgförklaring och tips">?</button>
+        </div>
+        <div class="alpha-help-panel hidden" id="alpha-help-panel">
           <div class="alpha-legend">
             <span class="alpha-pill maybe">Kanske</span>
             <span class="alpha-pill confirmed">Säker</span>
             <span class="alpha-pill eliminated">Finns inte</span>
           </div>
+          <p class="alpha-hint" id="alpha-hint">Tips: Tryck på en bokstav i dina gissningar för att stryka över den.</p>
         </div>
         <div class="alpha-mode" id="alpha-mode" role="radiogroup" aria-label="Vad händer när du trycker på en bokstav">
           <button type="button" class="alpha-mode-btn active" id="alpha-mode-mark" role="radio" aria-checked="true" data-alpha-mode="mark" tabindex="0"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span>Markera</span></button>
@@ -6976,7 +7014,6 @@
           <button type="button" class="btn-primary alpha-type-submit" id="alpha-type-submit">Gissa</button>
         </div>
         <div class="letter-grid" id="letter-grid"></div>
-        <p class="alpha-hint" id="alpha-hint">Tips: Tryck på en bokstav i dina gissningar för att stryka över den.</p>
       </div>
 
       </div>
@@ -7215,19 +7252,15 @@
         <div class="sb-title" id="friends-title"><span class="sb-title-ico"><svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span> Vänner</div>
         <button type="button" class="sb-refresh" id="btn-friends-close">Stäng</button>
       </div>
-      <div class="fr-add-row">
-        <input type="text" class="soc-input" id="friends-search" placeholder="Sök spelare att lägga till…" autocomplete="off" spellcheck="false" aria-label="Sök spelare">
-        <button type="button" class="btn-primary" id="btn-friends-add">Lägg till</button>
-      </div>
-      <div class="fr-suggest" id="friends-suggest"></div>
-      <div class="avatar-status" id="friends-status" role="status" aria-live="polite"></div>
-      <div class="tc-toggle-wrap" style="margin:0.35rem 0 0.6rem">
-        <div class="tc-toggle tc-toggle-compact" id="friends-tc-toggle" role="radiogroup" aria-label="Matchtyp vid utmaning">
-          <button type="button" class="tc-opt active" data-tc="normal" role="radio" aria-checked="true"><strong>Vanlig match</strong></button>
-          <button type="button" class="tc-opt" data-tc="blitz10" role="radio" aria-checked="false"><strong>⚡ Snabbmatch (10 min)</strong></button>
+      <button type="button" class="btn-secondary fr-search-toggle" id="btn-friends-search-toggle" aria-expanded="false" aria-controls="friends-search-panel">🔍 Sök nya vänner</button>
+      <div class="fr-search-panel hidden" id="friends-search-panel">
+        <div class="fr-add-row">
+          <input type="text" class="soc-input" id="friends-search" placeholder="Sök spelare att lägga till…" autocomplete="off" spellcheck="false" aria-label="Sök spelare">
+          <button type="button" class="btn-primary" id="btn-friends-add">Lägg till</button>
         </div>
+        <div class="fr-suggest" id="friends-suggest"></div>
       </div>
-      <label class="unranked-opt" id="unranked-friends-wrap"><input type="checkbox" id="unranked-friends"><span><strong>Orankad match</strong><small>Påverkar inte rating</small></span></label>
+      <div class="avatar-status" id="friends-status" role="status" aria-live="polite"></div>
       <div class="prof-sec-title">Dina vänner</div>
       <div class="fr-list" id="friends-list"></div>
     </div>
@@ -7343,7 +7376,7 @@
         </button>
       </div>
 
-      <div class="settings-section-title">Anpassa detaljer</div>
+      <div class="settings-section-title">Vanliga inställningar</div>
       <div class="settings-group">
         <div class="settings-row settings-row-stack">
           <div class="settings-row-info">
@@ -7380,6 +7413,41 @@
             <span class="settings-switch-track" aria-hidden="true"></span>
           </label>
         </div>
+
+        <div class="settings-row">
+          <div class="settings-row-info">
+            <label class="settings-row-label" for="opt-alpha-rail">Alfabet som smal spalt på sidan</label>
+            <span class="settings-row-desc">Visar dina markerade bokstäver i en smal spalt som sitter fast på sidan i matchen. Av som standard.</span>
+          </div>
+          <label class="settings-switch">
+            <input type="checkbox" id="opt-alpha-rail" role="switch">
+            <span class="settings-switch-track" aria-hidden="true"></span>
+          </label>
+        </div>
+
+        <div class="settings-row settings-row-stack alpha-rail-side-row hidden" id="alpha-rail-side-row">
+          <div class="settings-row-info">
+            <span class="settings-row-label" id="lbl-alpha-rail-side">Sida för spalten</span>
+            <span class="settings-row-desc">Välj om alfabetsspalten ska sitta på vänster eller höger sida.</span>
+          </div>
+          <div class="settings-seg" role="group" aria-labelledby="lbl-alpha-rail-side">
+            <button type="button" class="settings-seg-btn" id="alpha-rail-side-left" data-alpha-rail-side="left" aria-pressed="false">Vänster</button>
+            <button type="button" class="settings-seg-btn active" id="alpha-rail-side-right" data-alpha-rail-side="right" aria-pressed="true">Höger</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="settings-quick-links">
+        <button type="button" class="btn-secondary" id="btn-settings-rules">📖 Regler</button>
+        <button type="button" class="btn-secondary" id="btn-settings-notif">🔔 Notiser</button>
+      </div>
+
+      <button type="button" class="settings-adv-toggle" id="btn-settings-advanced" aria-expanded="false" aria-controls="settings-advanced-panel">
+        <span>Avancerat</span>
+        <span id="settings-adv-arrow" aria-hidden="true">▾</span>
+      </button>
+
+      <div class="settings-group settings-adv-panel hidden" id="settings-advanced-panel">
         <div class="settings-row settings-row-stack" id="settings-row-kladd-rows">
           <div class="settings-row-info">
             <span class="settings-row-label" id="lbl-kladd-rows">Antal kladdrader</span>
@@ -7406,7 +7474,7 @@
         <div class="settings-row settings-row-stack">
           <div class="settings-row-info">
             <span class="settings-row-label" id="lbl-layout-mode">Layoutstil</span>
-            <span class="settings-row-desc">Kompakt sparar plats, Luftig ger stora knappar och Vänner + Inställningar bredvid spelarikonen på mobil. Fungerar med alla textstorlekar.</span>
+            <span class="settings-row-desc">Kompakt sparar plats, Luftig ger stora knappar. Fungerar med alla textstorlekar.</span>
           </div>
           <div class="settings-seg" role="group" aria-labelledby="lbl-layout-mode">
             <button type="button" class="settings-seg-btn" data-layout-mode="compact" aria-pressed="false">Kompakt</button>
@@ -7461,28 +7529,6 @@
 
         <div class="settings-row">
           <div class="settings-row-info">
-            <label class="settings-row-label" for="opt-alpha-rail">Alfabet som smal spalt på sidan</label>
-            <span class="settings-row-desc">Visar dina markerade bokstäver i en smal spalt som sitter fast på sidan i matchen, även när du scrollar. Spalten är bara för syns skull. Du markerar bokstäver i alfabetet som vanligt. Av som standard.</span>
-          </div>
-          <label class="settings-switch">
-            <input type="checkbox" id="opt-alpha-rail" role="switch">
-            <span class="settings-switch-track" aria-hidden="true"></span>
-          </label>
-        </div>
-
-        <div class="settings-row settings-row-stack alpha-rail-side-row hidden" id="alpha-rail-side-row">
-          <div class="settings-row-info">
-            <span class="settings-row-label" id="lbl-alpha-rail-side">Sida för spalten</span>
-            <span class="settings-row-desc">Välj om alfabetsspalten ska sitta på vänster eller höger sida.</span>
-          </div>
-          <div class="settings-seg" role="group" aria-labelledby="lbl-alpha-rail-side">
-            <button type="button" class="settings-seg-btn" id="alpha-rail-side-left" data-alpha-rail-side="left" aria-pressed="false">Vänster</button>
-            <button type="button" class="settings-seg-btn active" id="alpha-rail-side-right" data-alpha-rail-side="right" aria-pressed="true">Höger</button>
-          </div>
-        </div>
-
-        <div class="settings-row">
-          <div class="settings-row-info">
             <label class="settings-row-label" for="opt-show-side-tab">Visa sidoflik (snabbmeny)</label>
             <span class="settings-row-desc">Visar fliken på högerkanten i matcher för snabb åtkomst.</span>
           </div>
@@ -7509,11 +7555,6 @@
             <span class="settings-switch-track" aria-hidden="true"></span>
           </label>
         </div>
-      </div>
-
-      <div class="settings-account hidden" id="settings-account">
-        <div class="settings-account-title">Konto</div>
-        <button type="button" class="logout-labeled-btn" id="btn-settings-logout"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg> Logga ut</button>
       </div>
 
       <div class="settings-footer">
@@ -7578,18 +7619,18 @@
         </div>
         <button type="button" class="sb-refresh" id="btn-prof-close">Stäng</button>
       </div>
+      <div class="prof-h2h hidden" id="prof-h2h"></div>
       <div class="prof-actions" id="prof-actions">
         <button type="button" class="btn-challenge" id="btn-prof-challenge">⚔️ Utmana</button>
         <button type="button" class="btn-challenge-blitz" id="btn-prof-challenge-blitz">⚡ Snabbmatch (10 min)</button>
+        <button type="button" class="btn-prof-live hidden" id="btn-prof-live">🔴 Titta live</button>
+        <button type="button" class="btn-secondary btn-prof-withdraw hidden" id="btn-prof-withdraw">Avbryt utmaning</button>
         <label class="unranked-opt" id="unranked-prof-wrap"><input type="checkbox" id="unranked-prof"><span><strong>Orankad match</strong><small>Påverkar inte rating</small></span></label>
-        <button type="button" class="btn-secondary btn-prof-friend hidden" id="btn-prof-friend">+ Vän</button>
+        <button type="button" class="btn-secondary btn-prof-friend hidden" id="btn-prof-friend">+ Lägg till som vän</button>
       </div>
       <div class="prof-stats" id="prof-stats"></div>
       <div class="prof-sec-title">Senaste matcher</div>
       <div id="prof-matches-wrap"></div>
-      <div class="prof-logout-wrap hidden" id="prof-logout-wrap">
-        <button type="button" class="logout-labeled-btn" id="btn-prof-logout"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg> Logga ut</button>
-      </div>
     </div>
   </div>
 
@@ -10128,7 +10169,7 @@
           av.setAttribute("aria-label", "Byt avatar");
           avatarFill(av, { slug: currentUser.slug, name: playerName, avatar: currentUser.avatar !== undefined ? currentUser.avatar : avatarOf(currentUser.slug) });
           av.classList.add("player-avatar-mini");
-          av.addEventListener("click", (e) => { e.stopPropagation(); openAvatarPicker(); });
+          av.addEventListener("click", (e) => { e.stopPropagation(); if (playerPopover) playerPopover.classList.toggle("hidden"); });
 
           const chev = document.createElement("span");
           chev.className = "player-mobile-chevron";
@@ -10140,14 +10181,10 @@
           nm.title = playerName;
 
 
-          nm.title = "Öppna din profil";
-          badge.title = "Öppna din profil";
+          nm.title = "Konto & meny";
+          badge.title = "Konto & meny";
           badge.onclick = () => {
-            if (window.innerWidth < 640) {
-              if (playerPopover) playerPopover.classList.toggle("hidden");
-            } else {
-              openOwnProfile();
-            }
+            if (playerPopover) playerPopover.classList.toggle("hidden");
           };
           badge.appendChild(av);
           badge.appendChild(chev);
@@ -10186,6 +10223,17 @@
             frBtn.innerHTML = '<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg> Vänner';
             frBtn.addEventListener("click", () => { playerPopover.classList.add("hidden"); openFriends(); });
             playerPopover.appendChild(frBtn);
+            const notifBtn = document.createElement("button");
+            notifBtn.type = "button";
+            notifBtn.className = "player-popover-logout player-popover-avatar";
+            notifBtn.id = "btn-popover-notif";
+            notifBtn.textContent = "🔔 Notiser";
+            notifBtn.addEventListener("click", () => {
+              playerPopover.classList.add("hidden");
+              const t = document.getElementById("btn-notif-toggle");
+              if (t) t.click();
+            });
+            playerPopover.appendChild(notifBtn);
             const emBtn = document.createElement("button");
             emBtn.type = "button";
             emBtn.className = "player-popover-logout player-popover-avatar";
@@ -10193,6 +10241,17 @@
             emBtn.innerHTML = '<svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg> E-postnotiser';
             emBtn.addEventListener("click", () => { playerPopover.classList.add("hidden"); openEmailSettings(); });
             playerPopover.appendChild(emBtn);
+            const rulesBtn = document.createElement("button");
+            rulesBtn.type = "button";
+            rulesBtn.className = "player-popover-logout player-popover-avatar";
+            rulesBtn.id = "btn-popover-rules";
+            rulesBtn.textContent = "📖 Regler";
+            rulesBtn.addEventListener("click", () => {
+              playerPopover.classList.add("hidden");
+              const r = document.getElementById("btn-rules-top");
+              if (r) r.click();
+            });
+            playerPopover.appendChild(rulesBtn);
             playerPopover.appendChild(outBtn);
           }
         } else {
@@ -10572,6 +10631,111 @@
       }
       window.openOwnProfile = openOwnProfile;
 
+      function formatLastActive(iso, nowMs) {
+        if (!iso) return "";
+        const t = Date.parse(iso);
+        if (!isFinite(t)) return "";
+        const diff = Math.max(0, (nowMs || Date.now()) - t);
+        const min = Math.floor(diff / 60000);
+        if (min < 5) return "Just nu";
+        if (min < 60) return "för " + min + " min sen";
+        const now = new Date(nowMs || Date.now());
+        const hrs = Math.floor(min / 60);
+        const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+        if (t >= startToday) return "för " + hrs + " tim sen";
+        if (t >= startToday - 86400000) return "igår";
+        try {
+          const d = new Date(t);
+          const sameYear = d.getFullYear() === now.getFullYear();
+          return d.toLocaleDateString("sv-SE", sameYear ? { day: "numeric", month: "short" } : { day: "numeric", month: "short", year: "numeric" });
+        } catch (e) {
+          return new Date(t).toISOString().slice(0, 10);
+        }
+      }
+      window.__formatLastActive = formatLastActive;
+
+      function computeH2H(oppSlug) {
+        let wins = 0, losses = 0, draws = 0;
+        const myGames = Array.isArray(window.__myGamesList) ? window.__myGamesList : [];
+        const seenIds = new Set();
+        myGames.forEach((g) => {
+          if (!g || g.status !== "finished" || g.opponentSlug !== oppSlug) return;
+          if (g.matchId) seenIds.add(g.matchId);
+          let oc = null;
+          try {
+            if (typeof calculateMatchPoints === "function") {
+              const s = calculateMatchPoints(g.myGuesses, g.mySolved, g.oppGuesses, g.oppSolved, g.myGaveUp, g.oppGaveUp);
+              oc = s && s.a && s.a.outcome;
+            }
+          } catch (e) {}
+          if (!oc) oc = (g.mySolved && !g.oppSolved) ? "win" : (!g.mySolved && g.oppSolved ? "loss" : "draw");
+          if (oc === "win") wins++;
+          else if (oc === "loss") losses++;
+          else draws++;
+        });
+        // Supplement from own leaderboard recentMatches if myGamesList is empty/partial
+        const mySlug = playerName ? slugOf(playerName) : null;
+        const meObj = mySlug && board && Array.isArray(board.players) ? board.players.find((x) => x.slug === mySlug) : null;
+        if (meObj && Array.isArray(meObj.recentMatches)) {
+          meObj.recentMatches.forEach((m) => {
+            if (!m) return;
+            const mOpp = m.opponentSlug || (m.opponentName ? slugOf(m.opponentName) : "");
+            if (mOpp !== oppSlug) return;
+            if (m.matchId && seenIds.has(m.matchId)) return;
+            if (m.outcome === "win") wins++;
+            else if (m.outcome === "loss") losses++;
+            else if (m.outcome === "draw") draws++;
+          });
+        }
+        return { wins, losses, draws, total: wins + losses + draws };
+      }
+
+      function openPlayerProfileBySlug(slug, fallbackName, fallbackPlayer) {
+        const cleanSlug = slug || (fallbackName ? slugOf(fallbackName) : "");
+        if (!cleanSlug && !fallbackName) return;
+        const players = (board && Array.isArray(board.players)) ? board.players : [];
+        const fromBoard = players.find((x) => x.slug === cleanSlug) || (fallbackName ? players.find((x) => x.name && x.name.toLowerCase() === String(fallbackName).toLowerCase()) : null);
+        const merged = fromBoard
+          ? Object.assign({}, fallbackPlayer || {}, fromBoard, { lastSeen: fromBoard.lastSeen || (fallbackPlayer && fallbackPlayer.lastSeen) || null })
+          : Object.assign({ slug: cleanSlug, name: fallbackName || cleanSlug, rating: 1500, rd: 350, provisional: true, wins: 0, draws: 0, losses: 0, matchesPlayed: 0, recentMatches: [] }, fallbackPlayer || {});
+        openProfileModal(merged);
+        if (!fromBoard) {
+          loadBoard().then(() => {
+            if (!profOverlay.classList.contains("hidden") && activeProfilePlayer && activeProfilePlayer.slug === merged.slug) {
+              const refreshed = (board && Array.isArray(board.players)) ? board.players.find((x) => x.slug === merged.slug) : null;
+              if (refreshed) openProfileModal(Object.assign({}, merged, refreshed));
+            }
+          }).catch(() => {});
+        }
+      }
+      window.__openPlayerProfileBySlug = openPlayerProfileBySlug;
+
+      function makePlayerLink(name, slug, opts) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "player-link-btn" + (opts && opts.className ? " " + opts.className : "");
+        const displayName = name || slug || "Spelare";
+        const resolvedSlug = slug || slugOf(displayName);
+        btn.textContent = displayName;
+        btn.setAttribute("data-player-slug", resolvedSlug);
+        btn.setAttribute("data-player-name", displayName);
+        btn.title = "Visa profil för " + displayName;
+        btn.addEventListener("click", (e) => {
+          e.stopPropagation();
+          openPlayerProfileBySlug(resolvedSlug, displayName, opts && opts.player);
+        });
+        return btn;
+      }
+      window.__makePlayerLink = makePlayerLink;
+
+      // Global delegated handler for HTML-rendered player links (e.g. Samma ord)
+      document.addEventListener("click", (e) => {
+        const el = e.target && e.target.closest && e.target.closest("[data-player-link]");
+        if (!el) return;
+        e.stopPropagation();
+        openPlayerProfileBySlug(el.getAttribute("data-player-slug") || "", el.getAttribute("data-player-name") || el.textContent || "");
+      });
+
       function openProfileModal(p) {
         if (!p) return;
         activeProfilePlayer = p;
@@ -10582,14 +10746,38 @@
         avatarFill(document.getElementById("prof-avatar"), p);
         if (typeof syncProfileFriendBtn === "function") syncProfileFriendBtn(p, isMe);
         profSeen.textContent = "";
-        const rel = relTime(p.lastSeen, Date.now());
-        if (rel === "Just nu") {
+        const liveMatch = (!isMe && window.__liveMatchBySlug) ? window.__liveMatchBySlug.get(p.slug) : null;
+        const rel = formatLastActive(p.lastSeen, Date.now());
+        if (liveMatch) {
+          const dot = document.createElement("span"); dot.className = "fr-dot live"; dot.style.marginRight = "0.35rem"; profSeen.appendChild(dot);
+          profSeen.appendChild(document.createTextNode("Spelar live just nu"));
+        } else if (rel === "Just nu") {
           const dot = document.createElement("span"); dot.className = "sb-dot"; profSeen.appendChild(dot);
+          profSeen.appendChild(document.createTextNode("Online just nu"));
+        } else if (rel) {
+          profSeen.appendChild(document.createTextNode("Senast aktiv " + rel));
         }
-        profSeen.appendChild(document.createTextNode(rel ? (rel === "Just nu" ? "Online just nu" : "Senast sedd: " + rel) : ""));
 
-        const profLogoutWrap = document.getElementById("prof-logout-wrap");
-        if (profLogoutWrap) profLogoutWrap.classList.toggle("hidden", !(isMe && currentUser));
+        // H2H record
+        const h2hEl = document.getElementById("prof-h2h");
+        if (h2hEl) {
+          if (isMe || !currentUser) {
+            h2hEl.classList.add("hidden");
+          } else {
+            const h = computeH2H(p.slug);
+            h2hEl.classList.remove("hidden");
+            if (h.total > 0) {
+              h2hEl.classList.remove("is-empty");
+              h2hEl.textContent = "Inbördes mot dig: " + h.wins + "–" + h.losses + (h.draws > 0 ? " (" + h.draws + (h.draws === 1 ? " oavgjord)" : " oavgjorda)") : "");
+            } else {
+              h2hEl.classList.add("is-empty");
+              h2hEl.textContent = "Inga avslutade möten mot dig än";
+            }
+          }
+        }
+
+        const liveBtn = document.getElementById("btn-prof-live");
+        const withdrawBtn = document.getElementById("btn-prof-withdraw");
         if (isMe) {
           profActions.classList.add("hidden");
         } else {
@@ -10597,15 +10785,35 @@
           const existingRoom = window.__ongoingMatchByOppSlug && window.__ongoingMatchByOppSlug.get(p.slug);
           const pendingOut = window.__outgoingChallengeByOppSlug && window.__outgoingChallengeByOppSlug.get(p.slug);
           const blitzBtn = document.getElementById("btn-prof-challenge-blitz");
+          const unrWrap = document.getElementById("unranked-prof-wrap");
+          if (liveBtn) {
+            liveBtn.classList.toggle("hidden", !(liveMatch && !existingRoom));
+            liveBtn.onclick = liveMatch ? () => {
+              closeProfileModal();
+              const frOv = document.getElementById("friends-overlay");
+              if (frOv) frOv.classList.add("hidden");
+              if (typeof window.__openSpectator === "function") window.__openSpectator(liveMatch.roomCode);
+            } : null;
+          }
+          if (withdrawBtn) {
+            withdrawBtn.classList.toggle("hidden", !pendingOut);
+            withdrawBtn.onclick = pendingOut ? () => {
+              withdrawChallengeRemote(pendingOut);
+              closeProfileModal();
+            } : null;
+          }
           if (existingRoom) {
             btnProfChallenge.textContent = "▶ Öppna match mot " + p.name;
             if (blitzBtn) blitzBtn.classList.add("hidden");
+            if (unrWrap) unrWrap.classList.add("hidden");
           } else if (pendingOut) {
             btnProfChallenge.textContent = "⏳ Väntar på svar från " + p.name;
             if (blitzBtn) blitzBtn.classList.add("hidden");
+            if (unrWrap) unrWrap.classList.add("hidden");
           } else {
             btnProfChallenge.textContent = "⚔️ Utmana " + p.name;
             if (blitzBtn) blitzBtn.classList.remove("hidden");
+            if (unrWrap) unrWrap.classList.remove("hidden");
           }
         }
 
@@ -10663,7 +10871,8 @@
             mid.className = "prof-match-mid";
             const opp = document.createElement("div");
             opp.className = "prof-match-opp";
-            opp.textContent = "mot " + (m.opponentName || "Motspelare");
+            opp.appendChild(document.createTextNode("mot "));
+            opp.appendChild(makePlayerLink(m.opponentName || "Motspelare", m.opponentSlug || slugOf(m.opponentName || "")));
             const meta = document.createElement("div");
             meta.className = "prof-match-meta";
             const myG = m.mySolved ? m.myGuesses : "gav upp";
@@ -10769,7 +10978,9 @@
         activeChallenge = ch;
         chTitle.textContent = "";
         chTitle.appendChild(makeAvatar({ slug: ch.fromSlug, name: ch.fromName }, "av-sm ch-av"));
-        chTitle.appendChild(document.createTextNode(" " + ch.fromName + " utmanar dig!"));
+        chTitle.appendChild(document.createTextNode(" "));
+        chTitle.appendChild(makePlayerLink(ch.fromName || ch.fromSlug, ch.fromSlug));
+        chTitle.appendChild(document.createTextNode(" utmanar dig!"));
         chSub.textContent = [ch.timeControl === "blitz10" ? "⚡ Snabbmatch (10 min)" : "", ch.roomCode ? "Rumskod: " + ch.roomCode : ""].filter(Boolean).join(" · ");
         const oldLive = chSub.querySelector(".live-badge");
         if (oldLive) oldLive.remove();
@@ -10906,7 +11117,52 @@
         }
       }
 
+      function renderHomeOutgoingChallenges() {
+        const homeCard = document.getElementById("home-outgoing-challenges");
+        const homeList = document.getElementById("home-out-list");
+        const homeCount = document.getElementById("home-out-count");
+        if (!homeCard || !homeList) return;
+        homeList.textContent = "";
+        if (!playerName || !lastOutgoingChallenges.length) {
+          homeCard.classList.add("hidden");
+          return;
+        }
+        if (homeCount) homeCount.textContent = String(lastOutgoingChallenges.length);
+        homeCard.classList.remove("hidden");
+        const nowMs = Date.now();
+        lastOutgoingChallenges.forEach((ch) => {
+          const li = document.createElement("li");
+          li.className = "home-out-row";
+          const left = document.createElement("div");
+          left.className = "home-out-left";
+          left.appendChild(makeAvatar({ slug: ch.toSlug, name: ch.toName || ch.toSlug }, "av-sm"));
+          const info = document.createElement("div");
+          info.className = "home-out-info";
+          const nm = document.createElement("div");
+          nm.className = "home-out-name";
+          nm.appendChild(makePlayerLink(ch.toName || ch.toSlug, ch.toSlug));
+          const meta = document.createElement("div");
+          meta.className = "home-out-meta";
+          const modeTxt = ch.timeControl === "blitz10" ? "⚡ Snabbmatch" : "Vanlig match";
+          const sentRel = ch.createdAt ? formatLastActive(ch.createdAt, nowMs) : "";
+          const sentTxt = sentRel ? (" · Skickad " + (sentRel === "Just nu" ? "nyss" : sentRel)) : "";
+          meta.textContent = modeTxt + sentTxt;
+          if (ch.unranked === true) { meta.appendChild(document.createTextNode(" · ")); meta.appendChild(makeUnrankedBadge()); }
+          info.appendChild(nm); info.appendChild(meta);
+          left.appendChild(info);
+          const cancelBtn = document.createElement("button");
+          cancelBtn.type = "button";
+          cancelBtn.className = "btn-secondary home-out-cancel";
+          cancelBtn.textContent = "Avbryt";
+          cancelBtn.addEventListener("click", () => withdrawChallengeRemote(ch));
+          li.appendChild(left);
+          li.appendChild(cancelBtn);
+          homeList.appendChild(li);
+        });
+      }
+
       function renderPendingChallengesCard() {
+        renderHomeOutgoingChallenges();
         const card = document.getElementById("pending-challenges-card");
         const list = document.getElementById("pending-challenges-list");
         if (!card || !list) return;
@@ -10917,7 +11173,14 @@
           return;
         }
         card.classList.remove("hidden");
+        const nowMs = Date.now();
 
+        if (lastIncomingChallenges.length) {
+          const sec = document.createElement("li");
+          sec.className = "pch-sec-label";
+          sec.textContent = "Inkommande utmaningar";
+          list.appendChild(sec);
+        }
         lastIncomingChallenges.forEach((ch) => {
           const li = document.createElement("li");
           li.className = "pch-row";
@@ -10925,10 +11188,12 @@
           mid.className = "pch-mid";
           const title = document.createElement("div");
           title.className = "pch-title";
-          title.textContent = (ch.fromName || ch.fromSlug) + " utmanar dig";
+          title.appendChild(makePlayerLink(ch.fromName || ch.fromSlug, ch.fromSlug));
+          title.appendChild(document.createTextNode(" utmanar dig"));
           const sub = document.createElement("div");
           sub.className = "pch-sub";
-          sub.textContent = ch.timeControl === "blitz10" ? (ch.isLive ? "⚡ Snabbmatch (10 min) · 🔴 Live" : "⚡ Snabbmatch (10 min)") : "Vanlig match (48 h/drag)";
+          const sentRel = ch.createdAt ? formatLastActive(ch.createdAt, nowMs) : "";
+          sub.textContent = (ch.timeControl === "blitz10" ? (ch.isLive ? "⚡ Snabbmatch (10 min) · 🔴 Live" : "⚡ Snabbmatch (10 min)") : "Vanlig match (48 h/drag)") + (sentRel ? " · Skickad " + (sentRel === "Just nu" ? "nyss" : sentRel) : "");
           if (ch.unranked === true) { sub.appendChild(document.createTextNode(" · ")); sub.appendChild(makeUnrankedBadge()); }
           mid.appendChild(title); mid.appendChild(sub);
 
@@ -10945,6 +11210,12 @@
           list.appendChild(li);
         });
 
+        if (lastOutgoingChallenges.length) {
+          const sec = document.createElement("li");
+          sec.className = "pch-sec-label";
+          sec.textContent = "Skickade utmaningar";
+          list.appendChild(sec);
+        }
         lastOutgoingChallenges.forEach((ch) => {
           const li = document.createElement("li");
           li.className = "pch-row";
@@ -10952,17 +11223,19 @@
           mid.className = "pch-mid";
           const title = document.createElement("div");
           title.className = "pch-title";
-          title.textContent = "Väntar på svar från " + (ch.toName || ch.toSlug);
+          title.appendChild(document.createTextNode("Väntar på svar från "));
+          title.appendChild(makePlayerLink(ch.toName || ch.toSlug, ch.toSlug));
           const sub = document.createElement("div");
           sub.className = "pch-sub";
-          sub.textContent = ch.timeControl === "blitz10" ? (ch.isLive ? "⚡ Snabbmatch (10 min) · 🔴 Live" : "⚡ Snabbmatch (10 min)") : "Vanlig match (48 h/drag)";
+          const sentRel = ch.createdAt ? formatLastActive(ch.createdAt, nowMs) : "";
+          sub.textContent = (ch.timeControl === "blitz10" ? (ch.isLive ? "⚡ Snabbmatch (10 min) · 🔴 Live" : "⚡ Snabbmatch (10 min)") : "Vanlig match (48 h/drag)") + (sentRel ? " · Skickad " + (sentRel === "Just nu" ? "nyss" : sentRel) : "");
           if (ch.unranked === true) { sub.appendChild(document.createTextNode(" · ")); sub.appendChild(makeUnrankedBadge()); }
           mid.appendChild(title); mid.appendChild(sub);
 
           const acts = document.createElement("div");
           acts.className = "pch-actions";
           const wd = document.createElement("button");
-          wd.type = "button"; wd.className = "btn-secondary"; wd.textContent = "Dra tillbaka";
+          wd.type = "button"; wd.className = "btn-secondary"; wd.textContent = "Avbryt";
           wd.addEventListener("click", () => withdrawChallengeRemote(ch));
           acts.appendChild(wd);
           li.appendChild(mid); li.appendChild(acts);
@@ -11002,14 +11275,18 @@
           out.forEach((c) => { if (c && c.toSlug) window.__outgoingChallengeByOppSlug.set(c.toSlug, c); });
           renderPendingChallengesCard();
 
+          const gamesOvEl = document.getElementById("games-overlay");
+          const gamesModalOpen = Boolean(gamesOvEl && !gamesOvEl.classList.contains("hidden"));
           const inOnlineMatch = typeof mode !== "undefined" && mode === "online" && !gameScreen.classList.contains("hidden") && !gameOver;
-          if (!inOnlineMatch) {
+          if (!inOnlineMatch && !gamesModalOpen) {
             const next = inc.find((c) => c && c.id && !dismissedChallengeIds.has(c.id));
             if (next) {
               if (!activeChallenge || activeChallenge.id !== next.id) showChallengeBanner(next);
             } else if (activeChallenge) {
               hideChallengeBanner();
             }
+          } else if (gamesModalOpen && activeChallenge) {
+            hideChallengeBanner();
           }
         } catch (e) {}
       }
@@ -11121,17 +11398,17 @@
           if (me.outcome === "win") {
             resModalBox.classList.add("is-win");
             resTitle.textContent = "Du vann!";
-            resSub.textContent = "Snyggt spelat mot " + (ctx.oppName || "motspelaren") + "!";
+            resSub.textContent = ""; resSub.append(document.createTextNode("Snyggt spelat mot "), ctx.oppName ? makePlayerLink(ctx.oppName, ctx.oppSlug || slugOf(ctx.oppName)) : document.createTextNode("motspelaren"), document.createTextNode("!"));
             spawnConfetti();
           } else if (me.outcome === "draw") {
             resModalBox.classList.add("is-draw");
             resTitle.textContent = "Oavgjort!";
-            resSub.textContent = "Jämn match mot " + (ctx.oppName || "motspelaren") + "!";
+            resSub.textContent = ""; resSub.append(document.createTextNode("Jämn match mot "), ctx.oppName ? makePlayerLink(ctx.oppName, ctx.oppSlug || slugOf(ctx.oppName)) : document.createTextNode("motspelaren"), document.createTextNode("!"));
             clearConfetti();
           } else {
             resModalBox.classList.add("is-loss");
             resTitle.textContent = "Matchen är slut";
-            resSub.textContent = (ctx.oppName || "Motspelaren") + " tog hem den här rundan.";
+            resSub.textContent = ""; resSub.append(ctx.oppName ? makePlayerLink(ctx.oppName, ctx.oppSlug || slugOf(ctx.oppName)) : document.createTextNode("Motspelaren"), document.createTextNode(" tog hem den här rundan."));
             clearConfetti();
           }
 
@@ -11646,37 +11923,97 @@
       let frTimer = null;
       let frLastSuggest = [];
       function setFrStatus(t, k) { frStatus.textContent = t || ""; frStatus.className = "avatar-status" + (k ? " " + k : ""); }
-      function playerLine(p, right) {
+      const frSearchToggle = document.getElementById("btn-friends-search-toggle");
+      const frSearchPanel = document.getElementById("friends-search-panel");
+      if (frSearchToggle && frSearchPanel) {
+        frSearchToggle.addEventListener("click", () => {
+          const opening = frSearchPanel.classList.contains("hidden");
+          frSearchPanel.classList.toggle("hidden", !opening);
+          frSearchToggle.setAttribute("aria-expanded", String(opening));
+          frSearchToggle.textContent = opening ? "✕ Stäng sök" : "🔍 Sök nya vänner";
+          if (opening) { try { frSearch.focus(); } catch (e) {} }
+        });
+      }
+
+      function friendPresenceInfo(p, nowMs) {
+        const liveMatch = window.__liveMatchBySlug ? window.__liveMatchBySlug.get(p.slug) : null;
+        const ts = p.lastSeen ? Date.parse(p.lastSeen) : 0;
+        const validTs = Number.isFinite(ts) && ts > 0 ? ts : 0;
+        const isOnline = validTs > 0 && ((nowMs - validTs) < 5 * 60 * 1000);
+        const tier = liveMatch ? 0 : (isOnline ? 1 : (validTs > 0 ? 2 : 3));
+        return { liveMatch, ts: validTs, isOnline, tier };
+      }
+
+      function playerLine(p, right, opts) {
         const row = document.createElement("div");
-        row.className = "fr-row";
+        row.className = "fr-row fr-row-clickable";
+        row.setAttribute("role", "button");
+        row.setAttribute("tabindex", "0");
+        row.setAttribute("aria-label", "Visa profil för " + p.name);
+        row.addEventListener("click", () => openPlayerProfileBySlug(p.slug, p.name, p));
+        row.addEventListener("keydown", (e) => {
+          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); openPlayerProfileBySlug(p.slug, p.name, p); }
+        });
         row.appendChild(makeAvatar({ slug: p.slug, name: p.name, avatar: p.avatar }, "av-md fr-av"));
         const mid = document.createElement("div");
         mid.className = "fr-mid";
         const nm = document.createElement("div"); nm.className = "fr-name"; nm.textContent = p.name;
+        mid.appendChild(nm);
+
+        if (opts && opts.showPresence) {
+          const pres = opts.pres || friendPresenceInfo(p, Date.now());
+          const pr = document.createElement("div");
+          if (pres.liveMatch) {
+            pr.className = "fr-pres is-live";
+            const dot = document.createElement("span"); dot.className = "fr-dot live"; pr.appendChild(dot);
+            pr.appendChild(document.createTextNode("Spelar live"));
+          } else if (pres.isOnline) {
+            pr.className = "fr-pres is-online";
+            const dot = document.createElement("span"); dot.className = "fr-dot online"; pr.appendChild(dot);
+            pr.appendChild(document.createTextNode("Online"));
+          } else if (pres.ts > 0) {
+            pr.className = "fr-pres is-offline";
+            pr.textContent = "Senast aktiv " + formatLastActive(p.lastSeen, Date.now());
+          } else {
+            pr.className = "fr-pres is-offline";
+            pr.textContent = "Ingen aktivitet än";
+          }
+          mid.appendChild(pr);
+        }
+
         const meta = document.createElement("div"); meta.className = "fr-meta";
         const rp = document.createElement("span"); rp.className = "fr-rating"; rp.title = "Glicko-2-rating";
         rp.textContent = (p.matchesPlayed || 0) > 0 ? String(p.rating != null ? p.rating : 1500) + (p.rd != null ? " (±" + p.rd + ")" : "") : "1500";
         if (p.provisional || !((p.matchesPlayed || 0) > 0)) { const q = document.createElement("span"); q.className = "prov"; q.textContent = "?"; rp.appendChild(q); }
         meta.appendChild(rp);
         meta.appendChild(document.createTextNode((p.wins || 0) + " vinster · " + (p.matchesPlayed || 0) + " matcher"));
-        mid.appendChild(nm); mid.appendChild(meta);
+        mid.appendChild(meta);
         row.appendChild(mid);
         right.forEach((b) => row.appendChild(b));
         return row;
       }
+
+      let lastFriendsList = [];
       function renderFriends(friends) {
-        frList.textContent = "";
-        if (!friends.length) {
-          const e = document.createElement("p"); e.className = "fr-empty";
-          e.textContent = "Inga vänner än – sök på ett namn ovan och tryck Lägg till.";
-          frList.appendChild(e);
-          return;
-        }
-        let lastFriendsList = friends;
+        lastFriendsList = Array.isArray(friends) ? friends.slice() : [];
         window.__rerenderFriendsIfOpen = () => {
           if (!frOverlay.classList.contains("hidden")) renderFriends(lastFriendsList);
         };
-        friends.forEach((f) => {
+        frList.textContent = "";
+        if (!lastFriendsList.length) {
+          const e = document.createElement("p"); e.className = "fr-empty";
+          e.textContent = "Inga vänner än – tryck på ”Sök nya vänner” ovan för att lägga till.";
+          frList.appendChild(e);
+          return;
+        }
+        const nowMs = Date.now();
+        const enriched = lastFriendsList.map((f) => ({ f, pres: friendPresenceInfo(f, nowMs) }));
+        enriched.sort((a, b) => {
+          if (a.pres.tier !== b.pres.tier) return a.pres.tier - b.pres.tier;
+          if (b.pres.ts !== a.pres.ts) return b.pres.ts - a.pres.ts;
+          return String(a.f.name || "").localeCompare(String(b.f.name || ""), "sv");
+        });
+        enriched.forEach(({ f, pres }) => {
           if (f.avatar !== undefined) rememberAvatar(f.slug, f.avatar);
           const existingRoom = window.__ongoingMatchByOppSlug && window.__ongoingMatchByOppSlug.get(f.slug);
           const pendingOut = window.__outgoingChallengeByOppSlug && window.__outgoingChallengeByOppSlug.get(f.slug);
@@ -11684,25 +12021,34 @@
           if (existingRoom) {
             ch.textContent = "▶ Öppna match";
             ch.classList.add("is-open-match");
-            ch.addEventListener("click", () => {
+            ch.addEventListener("click", (e) => {
+              e.stopPropagation();
               frOverlay.classList.add("hidden");
               if (typeof window.__openMatchByRoom === "function") window.__openMatchByRoom(existingRoom);
+            });
+          } else if (pres.liveMatch) {
+            ch.textContent = "🔴 Titta live";
+            ch.classList.add("is-live-watch");
+            ch.addEventListener("click", (e) => {
+              e.stopPropagation();
+              frOverlay.classList.add("hidden");
+              if (typeof window.__openSpectator === "function") window.__openSpectator(pres.liveMatch.roomCode);
             });
           } else if (pendingOut) {
             ch.textContent = "⏳ Väntar";
             ch.classList.add("is-waiting");
-            ch.addEventListener("click", () => {
-              frOverlay.classList.add("hidden");
-              showChallengeNotice("Väntar på svar från " + f.name + ".", { duration: 4000 });
+            ch.addEventListener("click", (e) => {
+              e.stopPropagation();
+              openPlayerProfileBySlug(f.slug, f.name, f);
             });
           } else {
             ch.textContent = "⚔️ Utmana";
-            ch.addEventListener("click", () => launchChallenge({ slug: f.slug, name: f.name }, selectedFriendsTimeControl, selectedFriendsTimeControl === "blitz10", unrankedChecked("unranked-friends")));
+            ch.addEventListener("click", (e) => {
+              e.stopPropagation();
+              launchChallenge({ slug: f.slug, name: f.name }, "normal", false, false);
+            });
           }
-          const rm = document.createElement("button"); rm.type = "button"; rm.className = "ag-arch-btn fr-remove"; rm.textContent = "×";
-          rm.title = "Ta bort " + f.name + " som vän"; rm.setAttribute("aria-label", rm.title);
-          rm.addEventListener("click", () => removeFriend(f.slug, f.name));
-          frList.appendChild(playerLine(f, [ch, rm]));
+          frList.appendChild(playerLine(f, [ch], { showPresence: true, pres }));
         });
       }
       function renderSuggest(list) {
@@ -11710,8 +12056,8 @@
         frSuggest.textContent = "";
         list.slice(0, 6).forEach((p) => {
           const add = document.createElement("button"); add.type = "button"; add.className = "btn-secondary fr-add-one"; add.textContent = "+ Lägg till";
-          add.addEventListener("click", () => addFriend({ slug: p.slug }, p.name));
-          frSuggest.appendChild(playerLine(p, [add]));
+          add.addEventListener("click", (e) => { e.stopPropagation(); addFriend({ slug: p.slug }, p.name); });
+          frSuggest.appendChild(playerLine(p, [add], { showPresence: false }));
         });
       }
       async function loadFriends(q) {
@@ -11742,8 +12088,13 @@
       function openFriends() {
         requireLogin(() => {
           setFrStatus("");
+          if (frSearchPanel && frSearchToggle) {
+            frSearchPanel.classList.add("hidden");
+            frSearchToggle.setAttribute("aria-expanded", "false");
+            frSearchToggle.textContent = "🔍 Sök nya vänner";
+          }
           frOverlay.classList.remove("hidden");
-          loadFriends(frSearch.value.trim());
+          loadFriends("");
         });
       }
       window.__openFriends = openFriends;
@@ -11767,7 +12118,7 @@
         profFriendTarget = p;
         if (isMe || !currentUser) { btnProfFriend.classList.add("hidden"); return; }
         btnProfFriend.classList.remove("hidden");
-        const paint = () => { const on = friendSlugs.has(p.slug); btnProfFriend.textContent = on ? "✓ Vän" : "+ Vän"; btnProfFriend.classList.toggle("is-friend", on); btnProfFriend.title = on ? "Tryck för att ta bort som vän" : "Lägg till som vän"; };
+        const paint = () => { const on = friendSlugs.has(p.slug); btnProfFriend.textContent = on ? "Ta bort vän" : "+ Lägg till som vän"; btnProfFriend.classList.toggle("is-friend", on); btnProfFriend.title = on ? "Ta bort som vän" : "Lägg till som vän"; };
         paint();
         try { const d = await apiJSON("/api/friends"); friendSlugs = new Set(d.friends.map((f) => f.slug)); if (profFriendTarget === p) paint(); } catch (e) {}
       }
@@ -11777,9 +12128,10 @@
         try {
           if (friendSlugs.has(p.slug)) { await apiJSON("/api/friends", { action: "remove", slug: p.slug }); friendSlugs.delete(p.slug); }
           else { await apiJSON("/api/friends", { action: "add", slug: p.slug }); friendSlugs.add(p.slug); }
+          if (!frOverlay.classList.contains("hidden")) loadFriends(frSearch.value.trim());
         } catch (e) { alert(e.message); }
         btnProfFriend.disabled = false;
-        const on = friendSlugs.has(p.slug); btnProfFriend.textContent = on ? "✓ Vän" : "+ Vän"; btnProfFriend.classList.toggle("is-friend", on);
+        const on = friendSlugs.has(p.slug); btnProfFriend.textContent = on ? "Ta bort vän" : "+ Lägg till som vän"; btnProfFriend.classList.toggle("is-friend", on);
       });
 
       // --- E-postnotiser ---
@@ -12590,8 +12942,13 @@
           topRow.className = "ag-row-top";
           const opp = document.createElement("div");
           opp.className = "ag-opp";
-          if (g.opponentName) opp.appendChild(makeAvatar({ slug: g.opponentSlug, name: g.opponentName, avatar: avatarOf(g.opponentSlug, g.opponentAvatar) }, "av-sm"));
-          opp.appendChild(document.createTextNode(g.opponentName ? ("mot " + g.opponentName) : ("Väntar på motståndare · " + g.roomCode)));
+          if (g.opponentName) {
+            opp.appendChild(makeAvatar({ slug: g.opponentSlug, name: g.opponentName, avatar: avatarOf(g.opponentSlug, g.opponentAvatar) }, "av-sm"));
+            opp.appendChild(document.createTextNode("mot "));
+            opp.appendChild(window.__makePlayerLink(g.opponentName, g.opponentSlug));
+          } else {
+            opp.appendChild(document.createTextNode("Väntar på motståndare · " + g.roomCode));
+          }
           topRow.appendChild(opp);
           // Ongoing matches can't be removed (no dodging a loss). Only an invite nobody joined can be cancelled.
           if (!g.opponentSlug && g.status !== "finished") topRow.appendChild(makeArchBtn(g, false));
@@ -12644,7 +13001,9 @@
           const opp = document.createElement("div");
           opp.className = "ag-opp";
           opp.appendChild(makeAvatar({ slug: g.opponentSlug, name: g.opponentName || "?", avatar: avatarOf(g.opponentSlug, g.opponentAvatar) }, "av-sm"));
-          opp.appendChild(document.createTextNode("mot " + (g.opponentName || "okänd motspelare")));
+          opp.appendChild(document.createTextNode("mot "));
+          if (g.opponentName) opp.appendChild(window.__makePlayerLink(g.opponentName, g.opponentSlug));
+          else opp.appendChild(document.createTextNode("okänd motspelare"));
           topRow.appendChild(opp);
           topRow.appendChild(makeArchBtn(g, true));
           const botRow = document.createElement("div");
@@ -12737,6 +13096,7 @@
           const data = await res.json();
           if (data && Array.isArray(data.games)) {
             activeGamesList = data.games;
+            window.__myGamesList = activeGamesList;
             window.__ongoingMatchByOppSlug = window.__ongoingMatchByOppSlug || new Map();
             window.__ongoingMatchByOppSlug.clear();
             data.games.forEach((g) => {
@@ -13011,7 +13371,9 @@
         if (g.matchId) mid.appendChild(window.ratingBadge(g.matchId, g.opponent && g.opponent.slug));
         const pB = document.createElement("div"); pB.className = "mlog-p";
         pB.appendChild(makeAvatar({ slug: g.opponent.slug, name: oppName, avatar: avatarOf(g.opponent.slug, g.opponent.avatar) }, "av-md"));
-        const nB = document.createElement("span"); nB.className = "mlog-pname"; nB.textContent = oppName; pB.appendChild(nB);
+        const nB = document.createElement("span"); nB.className = "mlog-pname";
+        nB.appendChild(window.__makePlayerLink(oppName, g.opponent && g.opponent.slug));
+        pB.appendChild(nB);
         vs.appendChild(pA); vs.appendChild(mid); vs.appendChild(pB);
         head.appendChild(vs);
         const when = document.createElement("div"); when.className = "mlog-when";
@@ -14583,8 +14945,17 @@
       function onStartScreen() {
         return !modeScreen.classList.contains("hidden") && spec.classList.contains("hidden") && !document.hidden;
       }
+      window.__liveMatchBySlug = window.__liveMatchBySlug || new Map();
       function renderList(matches) {
         lastMatches = matches;
+        window.__liveMatchBySlug.clear();
+        for (const m of matches) {
+          if (m && m.roomCode) {
+            if (m.player1Slug) window.__liveMatchBySlug.set(m.player1Slug, m);
+            if (m.player2Slug) window.__liveMatchBySlug.set(m.player2Slug, m);
+          }
+        }
+        if (typeof window.__rerenderFriendsIfOpen === "function") window.__rerenderFriendsIfOpen();
         list.textContent = "";
         for (const m of matches) {
           const item = document.createElement("div");
@@ -14597,11 +14968,13 @@
           badge.textContent = "LIVE";
           const a1 = document.createElement("span"); a1.className = "av";
           avatar(a1, { slug: m.player1Slug, name: m.player1, avatar: m.player1Avatar });
-          const n1 = document.createElement("span"); n1.className = "ln-name"; n1.textContent = m.player1 || "Spelare 1";
+          const n1 = document.createElement("span"); n1.className = "ln-name";
+          n1.appendChild(window.__makePlayerLink(m.player1 || "Spelare 1", m.player1Slug));
           const vs = document.createElement("span"); vs.className = "ln-vs"; vs.textContent = "vs";
           const a2 = document.createElement("span"); a2.className = "av";
           avatar(a2, { slug: m.player2Slug, name: m.player2, avatar: m.player2Avatar });
-          const n2 = document.createElement("span"); n2.className = "ln-name"; n2.textContent = m.player2 || "Spelare 2";
+          const n2 = document.createElement("span"); n2.className = "ln-name";
+          n2.appendChild(window.__makePlayerLink(m.player2 || "Spelare 2", m.player2Slug));
           const g1 = document.createElement("span"); g1.className = "ln-p"; g1.append(a1, n1, vs);
           const g2 = document.createElement("span"); g2.className = "ln-p"; g2.append(a2, n2);
           players.append(badge, g1, g2);
@@ -14720,12 +15093,18 @@
         specMatch = m;
         const p1 = m.player1 || {}, p2 = m.player2 || {};
         const finished = m.status === "finished";
-        $("spec-p1-name").textContent = p1.name || "Spelare 1";
-        $("spec-p2-name").textContent = p2.name || "Spelare 2";
+        const setSpecName = (id, pObj, fallback) => {
+          const el = $(id);
+          if (!el) return;
+          el.textContent = "";
+          el.appendChild(window.__makePlayerLink(pObj.name || fallback, pObj.slug || ""));
+        };
+        setSpecName("spec-p1-name", p1, "Spelare 1");
+        setSpecName("spec-p2-name", p2, "Spelare 2");
         avatar($("spec-p1-av"), { slug: p1.slug, name: p1.name, avatar: p1.avatar });
         avatar($("spec-p2-av"), { slug: p2.slug, name: p2.name, avatar: p2.avatar });
-        $("spec-l1-name").textContent = p1.name || "Spelare 1";
-        $("spec-l2-name").textContent = p2.name || "Spelare 2";
+        setSpecName("spec-l1-name", p1, "Spelare 1");
+        setSpecName("spec-l2-name", p2, "Spelare 2");
         renderRows(1, p1, false);
         renderRows(2, p2, true);
         const turnRole = m.turn === "guest" ? "guest" : "host";
@@ -14860,6 +15239,7 @@
         else if (typeof window.__sbRequireName === "function") window.__sbRequireName(done);
       });
 
+      window.__openSpectator = function (room) { return openSpectator(room); };
       function openSpectator(room) {
         specSeq++;
         clearSpecBlocked();
@@ -14984,7 +15364,11 @@
           const meta = document.createElement("div");
           meta.className = "chat-msg-meta";
           const who = document.createElement("span");
-          who.textContent = isMe ? "Du" : (m.fromName || "Åskådare");
+          if (isMe) {
+            who.textContent = "Du";
+          } else {
+            who.appendChild(window.__makePlayerLink(m.fromName || "Åskådare", m.fromSlug || ""));
+          }
           const tm = document.createElement("span");
           tm.textContent = scTime(m.at);
           meta.append(who, tm);
@@ -15564,7 +15948,56 @@
     }
     function clickLegacy(id) { var b = $(id); if (b) b.click(); }
 
-    // Första sidan: "Spela online"
+    // Direktknappar på förenklade startsidan
+    var bStartRandom = $("btn-start-random");
+    var bStartFriends = $("btn-start-friends");
+    var bStartRoom = $("btn-start-room");
+    var bStartBot = $("btn-start-bot");
+    var bStartShared = $("btn-start-shared");
+    var bStartDevice = $("btn-start-device");
+    if (bStartRandom) bStartRandom.addEventListener("click", function () { clickLegacy("btn-random-match"); });
+    if (bStartFriends) bStartFriends.addEventListener("click", function () { clickLegacy("btn-friends-start"); });
+    if (bStartRoom) bStartRoom.addEventListener("click", function () {
+      if (typeof window.__openOnlineLobbyScreen === "function") window.__openOnlineLobbyScreen();
+    });
+    if (bStartBot) bStartBot.addEventListener("click", function () { clickLegacy("btn-vs-computer"); });
+    if (bStartDevice) bStartDevice.addEventListener("click", function () { clickLegacy("btn-two-player"); });
+    if (bStartShared) bStartShared.addEventListener("click", function () {
+      if (sharedAvailable()) { try { window.openSharedWordMode(); } catch (e) { console.error(e); } }
+    });
+
+    // Settings Avancerat toggle + Regler/Notiser quick links + Alphabet ? help toggle
+    var advBtn = $("btn-settings-advanced");
+    var advPanel = $("settings-advanced-panel");
+    var advArrow = $("settings-adv-arrow");
+    if (advBtn && advPanel) {
+      advBtn.addEventListener("click", function () {
+        var opening = advPanel.classList.contains("hidden");
+        advPanel.classList.toggle("hidden", !opening);
+        advBtn.setAttribute("aria-expanded", String(opening));
+        if (advArrow) advArrow.textContent = opening ? "▴" : "▾";
+      });
+    }
+    var setRulesBtn = $("btn-settings-rules");
+    if (setRulesBtn) setRulesBtn.addEventListener("click", function () {
+      var so = $("settings-overlay"); if (so) so.classList.add("hidden");
+      var r = $("btn-rules-top"); if (r) r.click();
+    });
+    var setNotifBtn = $("btn-settings-notif");
+    if (setNotifBtn) setNotifBtn.addEventListener("click", function () {
+      var t = $("btn-notif-toggle"); if (t) t.click();
+    });
+    var alphaHelpBtn = $("btn-alpha-help");
+    var alphaHelpPanel = $("alpha-help-panel");
+    if (alphaHelpBtn && alphaHelpPanel) {
+      alphaHelpBtn.addEventListener("click", function () {
+        var opening = alphaHelpPanel.classList.contains("hidden");
+        alphaHelpPanel.classList.toggle("hidden", !opening);
+        alphaHelpBtn.setAttribute("aria-expanded", String(opening));
+      });
+    }
+
+    // Första sidan: "Spela online" (behålls för bakåtkompatibilitet)
     window.__smOpenPicker = function () { setView("picker"); push("picker"); };
 
     $("btn-sm-picker-back").addEventListener("click", function () { goBack(function () { setView("home"); }); });
@@ -15862,7 +16295,306 @@
       [data-theme="light"] .sw-kick { color: #b91c1c; }
       [data-theme="light"] .sw-pstat.sw-solved { color: #15803d; }
       [data-theme="light"] .sw-secret { color: #a16207; }
-    </style>
+  
+    /* ===== PR 1: Friends UX, presence, clickable player names & simplifications ===== */
+    .top-bar-actions #btn-rules-top,
+    .top-bar-actions #btn-notif-toggle { display: none !important; }
+    .player-badge.is-logged-in .player-mobile-chevron { display: inline-flex !important; opacity: 0.7; }
+
+    #profile-overlay { z-index: 1400; }
+    #challenge-banner { z-index: 950; }
+    /* Clickable player name everywhere outside active match */
+    .player-link-btn {
+      display: inline;
+      background: none;
+      border: none;
+      padding: 0.1rem 0.25rem;
+      margin: -0.1rem -0.15rem;
+      border-radius: 6px;
+      font: inherit;
+      font-weight: 700;
+      color: inherit;
+      cursor: pointer;
+      text-decoration: underline;
+      text-decoration-color: color-mix(in srgb, currentColor 38%, transparent);
+      text-underline-offset: 2px;
+      transition: background-color 0.15s ease, color 0.15s ease, text-decoration-color 0.15s ease;
+    }
+    .player-link-btn:hover,
+    .player-link-btn:focus-visible {
+      background: color-mix(in srgb, var(--accent, #60a5fa) 16%, transparent);
+      color: var(--accent, #60a5fa);
+      text-decoration-color: currentColor;
+      outline: none;
+    }
+
+    /* Friends modal: "Sök nya vänner" toggle, clickable rows, presence dots */
+    .fr-search-toggle {
+      width: 100%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      margin-bottom: 0.55rem;
+      padding: 0.55rem 0.85rem;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    .fr-search-panel {
+      margin-bottom: 0.65rem;
+      padding: 0.6rem;
+      border-radius: 12px;
+      background: color-mix(in srgb, var(--text) 4%, transparent);
+      border: 1px solid var(--border);
+    }
+    .fr-search-panel.hidden { display: none; }
+    .fr-row.fr-row-clickable {
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .fr-row.fr-row-clickable:hover,
+    .fr-row.fr-row-clickable:focus-visible {
+      background: color-mix(in srgb, var(--accent, #60a5fa) 9%, var(--card-bg, transparent));
+      border-color: color-mix(in srgb, var(--accent, #60a5fa) 40%, var(--border));
+      outline: none;
+    }
+    .fr-pres {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.32rem;
+      font-size: 0.76rem;
+      line-height: 1.25;
+      margin-top: 0.08rem;
+    }
+    .fr-pres.is-live { color: #ef4444; font-weight: 700; }
+    .fr-pres.is-online { color: #22c55e; font-weight: 600; }
+    .fr-pres.is-offline { color: var(--text-muted); }
+    .fr-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+      flex-shrink: 0;
+    }
+    .fr-dot.online { background: #22c55e; box-shadow: 0 0 0 2px color-mix(in srgb, #22c55e 25%, transparent); }
+    .fr-dot.live { background: #ef4444; box-shadow: 0 0 0 2px color-mix(in srgb, #ef4444 28%, transparent); }
+    .fr-challenge.is-live-watch {
+      background: #dc2626;
+      border-color: #dc2626;
+      color: #fff;
+    }
+    .fr-challenge.is-live-watch:hover { background: #b91c1c; }
+
+    /* Profile H2H pill & Live button */
+    .prof-h2h {
+      margin: 0.45rem 0 0.65rem;
+      padding: 0.48rem 0.72rem;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text);
+      background: color-mix(in srgb, var(--accent, #60a5fa) 10%, transparent);
+      border: 1px solid color-mix(in srgb, var(--accent, #60a5fa) 24%, var(--border));
+    }
+    .prof-h2h.is-empty {
+      color: var(--text-muted);
+      font-weight: 500;
+      background: color-mix(in srgb, var(--text) 4%, transparent);
+      border-color: var(--border);
+    }
+    .btn-prof-live {
+      background: #dc2626;
+      color: #fff;
+      border: 1px solid #dc2626;
+      border-radius: 10px;
+      padding: 0.55rem 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .btn-prof-live:hover { background: #b91c1c; }
+    .btn-prof-withdraw {
+      margin-top: 0.2rem;
+    }
+
+    /* Streamlined start screen */
+    .start-direct-grid {
+      display: grid;
+      gap: 0.55rem;
+    }
+    .start-group-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin: 0.45rem 0 0.1rem;
+    }
+    .start-secondary-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 0.5rem;
+    }
+    .start-mini-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.18rem;
+      padding: 0.65rem 0.75rem;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface, var(--card-bg, transparent));
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+      transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.1s ease;
+    }
+    .start-mini-btn:hover {
+      border-color: var(--accent, #60a5fa);
+      background: color-mix(in srgb, var(--accent, #60a5fa) 8%, transparent);
+    }
+    .start-mini-btn .sm-mini-ico { font-size: 1.15rem; line-height: 1; }
+    .start-mini-btn .sm-mini-title { font-weight: 700; font-size: 0.88rem; }
+    .start-mini-btn .sm-mini-desc { font-size: 0.74rem; color: var(--text-muted); line-height: 1.25; }
+
+    /* Home outgoing challenges card */
+    .home-out-card {
+      margin-top: 0.75rem;
+    }
+    .home-out-card.hidden { display: none; }
+    .home-out-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-bottom: 0.45rem;
+    }
+    .home-out-title {
+      font-size: 0.9rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .home-out-count {
+      font-size: 0.74rem;
+      font-weight: 700;
+      padding: 0.08rem 0.45rem;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--accent, #60a5fa) 18%, transparent);
+      color: var(--accent, #60a5fa);
+    }
+    .home-out-list {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: grid;
+      gap: 0.45rem;
+    }
+    .home-out-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      padding: 0.5rem 0.65rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: color-mix(in srgb, var(--text) 3%, transparent);
+    }
+    .home-out-left {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      min-width: 0;
+      flex: 1;
+    }
+    .home-out-info { min-width: 0; }
+    .home-out-name { font-size: 0.88rem; font-weight: 600; }
+    .home-out-meta { font-size: 0.74rem; color: var(--text-muted); margin-top: 0.06rem; }
+    .home-out-cancel {
+      padding: 0.35rem 0.65rem;
+      font-size: 0.78rem;
+      flex-shrink: 0;
+    }
+
+    /* Settings: quick links + collapsible Avancerat */
+    .settings-quick-links {
+      display: flex;
+      gap: 0.5rem;
+      margin: 0.65rem 0 0.2rem;
+      flex-wrap: wrap;
+    }
+    .settings-quick-links button {
+      flex: 1;
+      min-width: 120px;
+      padding: 0.5rem 0.75rem;
+      font-size: 0.85rem;
+    }
+    .settings-adv-toggle {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 0.7rem;
+      padding: 0.6rem 0.8rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: color-mix(in srgb, var(--text) 4%, transparent);
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .settings-adv-toggle:hover {
+      border-color: var(--accent, #60a5fa);
+    }
+    .settings-adv-panel {
+      margin-top: 0.5rem;
+    }
+    .settings-adv-panel.hidden { display: none; }
+
+    /* Alphabet card ? help toggle */
+    .alpha-help-btn {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 1px solid var(--border);
+      background: color-mix(in srgb, var(--text) 6%, transparent);
+      color: var(--text-muted);
+      font-weight: 800;
+      font-size: 0.82rem;
+      line-height: 1;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .alpha-help-btn:hover,
+    .alpha-help-btn[aria-expanded="true"] {
+      border-color: var(--accent, #60a5fa);
+      color: var(--accent, #60a5fa);
+      background: color-mix(in srgb, var(--accent, #60a5fa) 12%, transparent);
+    }
+    .alpha-help-panel {
+      margin: 0.4rem 0 0.55rem;
+      padding: 0.55rem 0.65rem;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: color-mix(in srgb, var(--text) 4%, transparent);
+    }
+    .alpha-help-panel.hidden { display: none; }
+    .alpha-help-panel .alpha-legend { display: flex !important; flex-wrap: wrap; gap: 0.35rem; margin-bottom: 0.35rem; }
+    .alpha-help-panel .alpha-hint { margin: 0; text-align: left; }
+    .pch-sec-label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin: 0.45rem 0 0.25rem;
+    }
+    .pch-sec-label:first-child { margin-top: 0; }
+  </style>
     <script>
     (function () {
       "use strict";
@@ -16123,7 +16855,8 @@
         else s = giss(p.guessCount);
         const meHost = !!(room.you && room.you.isHost);
         const kick = room.status === "lobby" && meHost && !p.isYou ? ' <button type="button" class="sw-kick" data-kick="' + esc(p.slug) + '" aria-label="Ta bort ' + esc(p.name) + '">Ta bort</button>' : "";
-        return '<li class="' + (p.isYou ? "sw-me" : "") + '"><span class="sw-pname">' + esc(p.name) + (p.isYou ? " (du)" : "") + (p.isHost && room.status !== "lobby" ? " · värd" : "") + '</span><span class="sw-pright"><span class="sw-pstat' + (p.solved ? " sw-solved" : "") + '">' + esc(s) + "</span>" + kick + "</span></li>";
+        const nameHtml = '<button type="button" class="player-link-btn" data-player-link="1" data-player-slug="' + esc(p.slug || "") + '" data-player-name="' + esc(p.name || "") + '">' + esc(p.name) + "</button>";
+        return '<li class="' + (p.isYou ? "sw-me" : "") + '"><span class="sw-pname">' + nameHtml + (p.isYou ? " (du)" : "") + (p.isHost && room.status !== "lobby" ? " · värd" : "") + '</span><span class="sw-pright"><span class="sw-pstat' + (p.solved ? " sw-solved" : "") + '">' + esc(s) + "</span>" + kick + "</span></li>";
       }
       function bindKicks() {
         screen.querySelectorAll("[data-kick]").forEach((b) => {
