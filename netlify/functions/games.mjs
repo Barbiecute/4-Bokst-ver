@@ -164,6 +164,7 @@ export function spectatorView(game, avatars = {}, nowMs = Date.now()) {
     matchId: game.matchId || null,
     isLive: true,
     unranked: game.unranked === true,
+    lang: gameLang(game),
     liveStartedAt: game.liveStartedAt || null,
     spectator: true,
     timeControl: cleanTimeControl(game.timeControl),
@@ -223,6 +224,7 @@ async function listLiveMatches(store, canView = null) {
       status: g.status,
       isLive: true,
       unranked: g.unranked === true,
+      lang: gameLang(g),
       liveStartedAt: g.liveStartedAt || null,
       timeControl: cleanTimeControl(g.timeControl),
       startedAt: g.startedAt || null,
@@ -569,9 +571,17 @@ function cleanRoomCode(raw) {
   return String(raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
 }
 
-function cleanWord(raw) {
+// Word language: missing/unknown always means Swedish ("sv") for full backward compatibility.
+export function cleanLang(raw) {
+  return raw === "en" ? "en" : "sv";
+}
+export function gameLang(game) {
+  return game && game.lang === "en" ? "en" : "sv";
+}
+
+function cleanWord(raw, lang = "sv") {
   const w = String(raw || "").trim().toLowerCase();
-  if (!/^[a-zåäö]{4}$/.test(w)) return null;
+  if (!(lang === "en" ? /^[a-z]{4}$/ : /^[a-zåäö]{4}$/).test(w)) return null;
   if (new Set([...w]).size !== 4) return null;
   return w;
 }
@@ -664,6 +674,7 @@ export function sanitizeGameForPlayer(game, slug) {
     turnStartedAt: game.turnStartedAt || null,
     isLive: isLiveGame(game),
     unranked: game.unranked === true,
+    lang: gameLang(game),
     liveStartedAt: game.liveStartedAt || null,
     liveRequestBy: game.status === "playing" && !isLiveGame(game) ? (game.liveRequestBy || null) : null,
     liveRequestAt: game.status === "playing" && !isLiveGame(game) ? (game.liveRequestAt || null) : null,
@@ -833,6 +844,7 @@ function summarizeGameForPlayer(game, role) {
     forfeitBy: game.forfeitBy ? (game.forfeitBy === role ? "me" : "opponent") : null,
     isLive: isLiveGame(game),
     unranked: game.unranked === true,
+    lang: gameLang(game),
     ...turnTiming(game),
   };
 }
@@ -875,6 +887,7 @@ async function recordFinishedMatch(game) {
       playerB: { slug: guest.slug, name: guest.name || guest.slug, guesses: guessesB, solved: solvedB, gaveUp: gaveUpB, points: scored.b.total, outcome: scored.b.outcome, breakdown: scored.b },
       autoRecorded: true,
       timeControl: cleanTimeControl(game.timeControl),
+      ...(gameLang(game) === "en" ? { lang: "en" } : {}),
       // Compact word log (for "Matchlogg" history + future anti-collusion checks, e.g. repeated 4-4 on guess 1–2)
       secretWordA: host.secret ? String(host.secret).toUpperCase() : null,
       secretWordB: guest.secret ? String(guest.secret).toUpperCase() : null,
@@ -1051,10 +1064,13 @@ export default async (req) => {
         const isLive = timeControl === "blitz10";
         // "Orankad match": opt-in per challenge, default false (ranked) for full backward compatibility.
         const unranked = body.unranked === true;
+        // Word language: only English games carry a lang field; Swedish games stay exactly as before.
+        const lang = cleanLang(body.lang);
 
         const game = {
           isLive,
           unranked,
+          ...(lang === "en" ? { lang: "en" } : {}),
           roomCode,
           matchId,
           timeControl,
@@ -1210,8 +1226,8 @@ export default async (req) => {
       if (action === "set_secret") {
         if (game.status === "finished") return json({ ok: false, error: "Matchen är redan slut." }, 400);
         if (me.secret) return json({ ok: true, game: await gameViewForPlayer(store, game, playerSlug) });
-        const word = cleanWord(body.secret);
-        if (!word) return json({ ok: false, error: "Ordet måste vara 4 unika svenska bokstäver." }, 400);
+        const word = cleanWord(body.secret, gameLang(game));
+        if (!word) return json({ ok: false, error: gameLang(game) === "en" ? "Ordet måste vara 4 unika engelska bokstäver (A–Z)." : "Ordet måste vara 4 unika svenska bokstäver." }, 400);
         if (role === "guest" && isUnansweredInvite(game) && game.host && game.host.slug && game.host.slug !== playerSlug) {
           try {
             const secretOut = await withPairLock(store, game.host.slug, playerSlug, async () => {
@@ -1284,7 +1300,7 @@ export default async (req) => {
         if (me.solved || me.gaveUp) return json({ ok: false, error: "Du har redan avslutat din del av matchen." }, 400);
         const canGuess = game.turn === role || opp.solved || opp.gaveUp;
         if (!canGuess) return json({ ok: false, error: "Det är motståndarens tur just nu." }, 409);
-        const word = cleanWord(body.guess);
+        const word = cleanWord(body.guess, gameLang(game));
         if (!word) return json({ ok: false, error: "Ogiltig gissning." }, 400);
         if (!opp || !opp.secret) return json({ ok: false, error: "Motståndaren har inte valt ord än." }, 400);
 

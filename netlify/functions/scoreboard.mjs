@@ -190,11 +190,18 @@ function createEmptyPlayer(slug, name, firstSeen, lastSeen) {
   };
 }
 
-export async function buildBoard(store) {
+// Word language: matches without lang are Swedish ("sv"). Swedish and English boards are replayed
+// separately, so English matches can never change a Swedish rating (and vice versa).
+export function matchLang(m) {
+  return m && m.lang === "en" ? "en" : "sv";
+}
+
+export async function buildBoard(store, opts = {}) {
+  const lang = opts && opts.lang === "en" ? "en" : "sv";
   const [playerKeys, matchKeys, winKeys] = await Promise.all([
     listAll(store, "players/"),
     listAll(store, "matches/"),
-    listAll(store, "wins/"),
+    lang === "sv" ? listAll(store, "wins/") : Promise.resolve([]),
   ]);
 
   const players = new Map();
@@ -218,7 +225,7 @@ export async function buildBoard(store) {
     return entry;
   }
 
-  function applySide(me, opp, matchId, createdAt, rt) {
+  function applySide(me, opp, matchId, createdAt, rt, m = {}) {
     if (!me || !me.slug) return;
     const entry = ensurePlayer(me.slug, me.name, createdAt);
     entry.matchesPlayed++;
@@ -247,6 +254,8 @@ export async function buildBoard(store) {
       outcome: me.outcome,
       points: Number(me.points) || 0,
       breakdown: me.breakdown || null,
+      lang,
+      timeControl: m && m.timeControl === "blitz10" ? "blitz10" : "normal",
       ratingBefore: rt ? rt.ratingBefore : null,
       ratingAfter: rt ? rt.ratingAfter : null,
       ratingDelta: rt ? rt.ratingDelta : null,
@@ -257,7 +266,7 @@ export async function buildBoard(store) {
   // Glicko-2: replay every recorded match chronologically (ties broken by matchId) so ratings are
   // deterministic and derived from history — nothing is migrated or written back to Blobs.
   const ordered = matches
-    .filter((m) => m && m.playerA && m.playerB && m.playerA.slug && m.playerB.slug && m.unranked !== true)
+    .filter((m) => m && m.playerA && m.playerB && m.playerA.slug && m.playerB.slug && m.unranked !== true && matchLang(m) === lang)
     .sort((x, y) => {
       const tx = Date.parse(x.finishedAt || x.createdAt || "") || 0;
       const ty = Date.parse(y.finishedAt || y.createdAt || "") || 0;
@@ -309,8 +318,8 @@ export async function buildBoard(store) {
       rtB = outB.rt;
       if (m.matchId) matchRatings[m.matchId] = { [A.slug]: rtA, [B.slug]: rtB };
     }
-    applySide(A, B, m.matchId, m.createdAt, rtA);
-    if (B.slug !== A.slug) applySide(B, A, m.matchId, m.createdAt, rtB);
+    applySide(A, B, m.matchId, m.createdAt, rtA, m);
+    if (B.slug !== A.slug) applySide(B, A, m.matchId, m.createdAt, rtB, m);
   }
 
   // Legacy online wins (read-only backward compatibility)
@@ -483,9 +492,16 @@ export default async (req) => {
         return json({ ok: true, challenges: incoming, incoming, outgoing, serverTime: new Date().toISOString() });
       }
 
-      const [players, avatars] = await Promise.all([buildBoard(store), getAllAvatars()]);
+      const lang = url.searchParams.get("lang") === "en" ? "en" : "sv";
+      const [board, avatars] = await Promise.all([buildBoard(store, { lang }), getAllAvatars()]);
+      let players = board;
+      if (lang === "en") {
+        // English leaderboard: only players with at least one English match (plus the signed-in viewer).
+        const viewer = await getSessionUser(req).catch(() => null);
+        players = board.filter((p) => p.matchesPlayed > 0 || (viewer && p.slug === viewer.slug));
+      }
       for (const p of players) p.avatar = avatarValue(avatars, p.slug);
-      return json({ ok: true, players, matchRatings: players.matchRatings || {}, ratingSystem: "glicko2", serverTime: new Date().toISOString() });
+      return json({ ok: true, lang, players, matchRatings: board.matchRatings || {}, ratingSystem: "glicko2", serverTime: new Date().toISOString() });
     } catch (e) {
       console.error("scoreboard GET failed", e);
       return json({ ok: false, error: "Kunde inte läsa scoreboarden." }, 500);
@@ -565,7 +581,7 @@ export default async (req) => {
         const lookupId = serverMatchId || matchId;
 
         const ratingResponse = async (record, alreadySaved, status = 200) => {
-          const board = await buildBoard(store).catch(() => null);
+          const board = await buildBoard(store, { lang: matchLang(record) }).catch(() => null);
           const matchRating = (board && board.matchRatings && board.matchRatings[record.matchId]) || null;
           const myRt = (matchRating && matchRating[meSlug]) || null;
           return json({
@@ -601,7 +617,7 @@ export default async (req) => {
         // presses "Spara resultat". The flag is read from the server's own verified game document,
         // after the #38 checks (auth, participant, finished) above.
         if (game.unranked === true) {
-          return json({ ok: true, unranked: true, skipped: true, alreadySaved: false, match: null, matchRatings: null, ratingBefore: null, ratingAfter: null, ratingDelta: null, ratingBreakdown: null });
+          return json({ ok: true, unranked: true, lang: game.lang === "en" ? "en" : "sv", skipped: true, alreadySaved: false, match: null, matchRatings: null, ratingBefore: null, ratingAfter: null, ratingDelta: null, ratingBreakdown: null });
         }
         const host = game.host;
         const guest = game.guest;
@@ -630,6 +646,7 @@ export default async (req) => {
           autoRecorded: true,
           verifiedFromGame: game.roomCode,
           timeControl: game.timeControl === "blitz10" ? "blitz10" : "normal",
+          ...(game.lang === "en" ? { lang: "en" } : {}),
           secretWordA: host.secret ? String(host.secret).toUpperCase() : null,
           secretWordB: guest.secret ? String(guest.secret).toUpperCase() : null,
           guessesA: logSide(host.guesses),
@@ -660,6 +677,7 @@ export default async (req) => {
         // Snabbmatch challenges are always Live (any isLive flag from older clients is ignored).
         const isLive = timeControl === "blitz10";
         const unranked = !!(body && body.unranked === true);
+        const lang = body && body.lang === "en" ? "en" : "sv";
         const legacyRoomCode = String((body && body.roomCode) || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
         const gamesStore = getStore({ name: "games", consistency: "strong" });
         const pk = canonicalPairKey(fromSlug, toSlug);
@@ -692,7 +710,8 @@ export default async (req) => {
                 return { ok: true, status: "waiting", alreadyPending: true, challenge: ex };
               }
               const exTc = ex.timeControl === "blitz10" ? "blitz10" : "normal";
-              if (exTc === timeControl) {
+              const exLang = ex.lang === "en" ? "en" : "sv";
+              if (exTc === timeControl && exLang === lang) {
                 if (pending.legacy && ex.roomCode) {
                   // Per-match lock around the read-modify-write of the existing legacy room.
                   // The pending challenge is only removed once the lock is held, so a busy lock
@@ -732,15 +751,17 @@ export default async (req) => {
                   timeControl: exTc,
                   isLive: exTc === "blitz10" || ex.isLive === true || isLive,
                   unranked: ex.unranked === true || unranked,
+                  lang: exLang,
                   now,
                 });
-                return { ok: true, status: "accepted", acceptedMutual: true, roomCode: newGame.roomCode, matchId: newGame.matchId, timeControl: newGame.timeControl, isLive: newGame.isLive, unranked: newGame.unranked === true };
+                return { ok: true, status: "accepted", acceptedMutual: true, roomCode: newGame.roomCode, matchId: newGame.matchId, timeControl: newGame.timeControl, isLive: newGame.isLive, unranked: newGame.unranked === true, lang: exLang };
               }
-              const modeLabel = exTc === "blitz10" ? "Snabbmatch (10 min)" : "vanlig match";
+              const modeLabel = (exTc === "blitz10" ? "Snabbmatch (10 min)" : "vanlig match") + (exLang === "en" ? " (engelska ord)" : (lang === "en" ? " (svenska ord)" : ""));
               return {
                 ok: true,
                 status: "incoming_different_mode",
                 challenge: ex,
+                lang: exLang,
                 message: (ex.fromName || toNameRaw || toSlug) + " har redan utmanat dig på " + modeLabel + ". Svara på den utmaningen först.",
               };
             }
@@ -758,6 +779,7 @@ export default async (req) => {
               timeControl,
               isLive,
               unranked,
+              ...(lang === "en" ? { lang: "en" } : {}),
               createdAt: now,
               expiresAt: new Date(Date.now() + CHALLENGE_TTL_MS).toISOString(),
             };
@@ -876,9 +898,10 @@ export default async (req) => {
               // Snabbmatch is always Live, also for challenges sent before this change.
               isLive: freshCh.timeControl === "blitz10" || freshCh.isLive === true,
               unranked: freshCh.unranked === true,
+              lang: freshCh.lang === "en" ? "en" : "sv",
               now,
             });
-            return { status: 200, body: { ok: true, status: "accepted", roomCode: newGame.roomCode, matchId: newGame.matchId, timeControl: newGame.timeControl, isLive: newGame.isLive, unranked: newGame.unranked === true } };
+            return { status: 200, body: { ok: true, status: "accepted", roomCode: newGame.roomCode, matchId: newGame.matchId, timeControl: newGame.timeControl, isLive: newGame.isLive, unranked: newGame.unranked === true, lang: newGame.lang === "en" ? "en" : "sv" } };
           });
           return json(out.body, out.status);
         } catch (e) {
