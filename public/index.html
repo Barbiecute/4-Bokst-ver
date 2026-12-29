@@ -9359,6 +9359,7 @@
     function confirmSecret() {
       const val = secretInput.value.trim();
       if (!isValidWord(val)) {
+        window.__4bPlayError && window.__4bPlayError();
         setupStatus.className = "status warning";
         if (!hasUniqueLetters(val) || val.length !== 4) {
           setupStatus.textContent = "Ordet måste vara 4 bokstäver utan upprepade bokstäver.";
@@ -9406,6 +9407,7 @@
       const val = guessInput.value.trim();
 
       if (!isValidWord(val)) {
+        window.__4bPlayError && window.__4bPlayError();
         gameStatus.className = "status warning";
         if (val.length !== 4) {
           gameStatus.textContent = "Skriv exakt 4 bokstäver.";
@@ -10439,9 +10441,9 @@
     }
     function startBotDuel() {
       const val = (botSecretInput.value || "").trim().toLowerCase();
-      if (val.length !== 4) return botShowError("Skriv exakt 4 bokstäver (eller tryck Slumpa).");
-      if (!hasUniqueLetters(val)) return botShowError("Inga upprepade bokstäver är tillåtna.");
-      if (!isValidWord(val)) return botShowError(window.__wordMsg ? window.__wordMsg("commonRoll") : "Måste vara ett vanligt svenskt ord – prova Slumpa!");
+      if (val.length !== 4) { window.__4bPlayError && window.__4bPlayError(); return botShowError("Skriv exakt 4 bokstäver (eller tryck Slumpa)."); }
+      if (!hasUniqueLetters(val)) { window.__4bPlayError && window.__4bPlayError(); return botShowError("Inga upprepade bokstäver är tillåtna."); }
+      if (!isValidWord(val)) { window.__4bPlayError && window.__4bPlayError(); return botShowError(window.__wordMsg ? window.__wordMsg("commonRoll") : "Måste vara ett vanligt svenskt ord – prova Slumpa!"); }
       if (typeof window.__mgLeaveView === "function") window.__mgLeaveView(); // släpp en eventuell onlinematch först
       if (bot.timer) { clearTimeout(bot.timer); bot.timer = null; }
       mode = "bot-duel";
@@ -15212,6 +15214,7 @@
           });
           const data = await res.json();
           if (!res.ok || !data || !data.ok) {
+            window.__4bPlayError && window.__4bPlayError();
             setupStatus.className = "status warning";
             setupStatus.textContent = (data && data.error) || "Kunde inte spara ordet.";
             if (btn) btn.disabled = false;
@@ -15242,6 +15245,7 @@
           });
           const data = await res.json();
           if (!res.ok || !data || !data.ok) {
+            window.__4bPlayError && window.__4bPlayError();
             const guessErr = (data && data.error) || "Kunde inte skicka gissningen.";
             gameStatus.className = "status warning";
             gameStatus.textContent = guessErr;
@@ -18072,13 +18076,15 @@
       async function submitGuess() {
         const i = screen.querySelector("#sw-guess"); if (!i) return;
         const w = cleanLetters(i.value).toLowerCase();
-        if (w.length !== 4) return msg("Skriv ett ord med 4 bokstäver.", "err");
-        if (new Set([...w]).size !== 4) return msg("Ordet måste ha 4 olika bokstäver.", "err");
+        const invalid = (text) => { window.__4bPlayError && window.__4bPlayError(); return msg(text, "err"); };
+        if (w.length !== 4) return invalid("Skriv ett ord med 4 bokstäver.");
+        if (new Set([...w]).size !== 4) return invalid("Ordet måste ha 4 olika bokstäver.");
         const vs = validSet();
-        if (vs && !vs.has(w)) return msg("Ordet finns inte i ordlistan.", "err");
+        if (vs && !vs.has(w)) return invalid("Ordet finns inte i ordlistan.");
         const j = await act({ action: "guess", roomCode: code, guess: w });
         if (j && j.ok) { typed = ""; const i2 = screen.querySelector("#sw-guess"); if (i2) i2.value = ""; paintPrev(); }
-        else msg((j && j.error) || "Kunde inte gissa.", "err");
+        else if (j) invalid((j && j.error) || "Kunde inte gissa.");
+        else msg("Kunde inte gissa.", "err");
       }
 
       function renderResult() {
@@ -18200,6 +18206,7 @@
       enabled = !enabled;
       try { localStorage.setItem(KEY, enabled ? "1" : "0"); } catch (e) {}
       renderBtn();
+      if (!enabled) stopErrorSounds();
       if (enabled) playTap(false);
     });
     window.addEventListener("storage", function (e) {
@@ -18301,6 +18308,74 @@
         lastTap = performance.now();
       } catch (e) {}
     }
+    /* ----- Mjukt, dovt felljud: två korta fallande toner ----- */
+    var validationErrorCount = 0;
+    var lastError = -Infinity;
+    var activeErrors = [];
+    function stopErrorSounds() {
+      var list = activeErrors;
+      activeErrors = [];
+      list.forEach(function (item) {
+        try {
+          var c = item.ctx, t = c.currentTime;
+          item.bus.gain.cancelScheduledValues(t);
+          item.bus.gain.setValueAtTime(item.bus.gain.value, t);
+          item.bus.gain.linearRampToValueAtTime(0, t + 0.01);
+          item.sources.forEach(function (o) { try { o.stop(t + 0.015); } catch (e) {} });
+        } catch (e) {}
+      });
+    }
+    window.__4bPlayError = function () {
+      try {
+        validationErrorCount++;
+        var stored = true;
+        try { stored = localStorage.getItem(KEY) !== "0"; } catch (e) {}
+        if (!enabled || !stored) return;
+        var now = performance.now();
+        if (now - lastError < 80) return;
+        var c = ctx();
+        if (!c) return;
+        if (c.state === "suspended") { try { var p = c.resume(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
+        lastError = now;
+        var t0 = c.currentTime + 0.005;
+        var lp = c.createBiquadFilter();
+        lp.type = "lowpass";
+        lp.frequency.value = 750;
+        lp.Q.value = 0.5;
+        var bus = c.createGain();
+        lp.connect(bus); bus.connect(c.destination);
+        var sources = [], gains = [];
+        var item = { ctx: c, bus: bus, sources: sources };
+        [230, 170].forEach(function (freq, idx) {
+          var t = t0 + idx * 0.09;
+          var o = c.createOscillator();
+          o.type = "triangle";
+          o.frequency.setValueAtTime(freq, t);
+          var g = c.createGain();
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.linearRampToValueAtTime(idx === 0 ? 0.1 : 0.09, t + 0.012);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.075);
+          o.connect(g); g.connect(lp);
+          sources.push(o); gains.push(g);
+          if (idx === 1) {
+            o.onended = function () {
+              try {
+                sources.forEach(function (x) { x.disconnect(); });
+                gains.forEach(function (x) { x.disconnect(); });
+                lp.disconnect(); bus.disconnect();
+              } catch (e) {}
+              activeErrors = activeErrors.filter(function (x) { return x !== item; });
+            };
+          }
+          o.start(t); o.stop(t + 0.08);
+        });
+        activeErrors.push(item);
+      } catch (e) {}
+    };
+    window.addEventListener("storage", function (e) {
+      if (e.key === KEY && e.newValue === "0") stopErrorSounds();
+    });
+
     function playControl(el) {
       if (el.matches(LETTER_SELECTOR)) playPop();
       else playTap(isDeep(el));
@@ -18314,6 +18389,7 @@
       var txt = (el.textContent || "").trim();
       return /erase|delete|backspace|-del\b|clear/i.test(cls + " " + id) || /radera|rensa|sudda|ta bort|tillbaka/i.test(label) || txt === "⌫" || /^←/.test(txt);
     }
+    var SUBMIT_SELECTOR = "#btn-guess, #btn-set-secret, #btn-bot-start, #sw-btn-guess";
     document.addEventListener("pointerdown", function (ev) {
       if (!enabled) return;
       if (ev.pointerType === "mouse" && ev.button !== 0) return;
@@ -18322,16 +18398,27 @@
       var el = t.closest(TAP_SELECTOR);
       if (!el || el === btn || btn.contains(el)) return;
       if (el.disabled || el.getAttribute("aria-disabled") === "true") return;
+      // Gissa- och ordknappar ljuder först när ordet har kontrollerats.
+      if (el.matches(SUBMIT_SELECTOR)) return;
       playControl(el);
     }, true);
     // Tangentbord: Enter/mellanslag på en knapp ger klick med detail 0 (pekartryck har detail >= 1).
     document.addEventListener("click", function (ev) {
-      if (!enabled || ev.detail !== 0) return;
+      if (!enabled) return;
       var t = ev.target;
       if (!t || !t.closest) return;
       var el = t.closest(TAP_SELECTOR);
       if (!el || el === btn || btn.contains(el)) return;
       if (el.disabled || el.getAttribute("aria-disabled") === "true") return;
+      if (el.matches(SUBMIT_SELECTOR)) {
+        // Ett ogiltigt ord ersätter det vanliga knappklicket med felljudet.
+        var before = validationErrorCount;
+        setTimeout(function () {
+          if (enabled && validationErrorCount === before) playControl(el);
+        }, 0);
+        return;
+      }
+      if (ev.detail !== 0) return;
       playControl(el);
     }, true);
 
