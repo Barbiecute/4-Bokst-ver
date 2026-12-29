@@ -1315,6 +1315,17 @@
       margin-top: 0.85rem;
     }
     .result-footer button { flex: 1; }
+    .result-footer { flex-wrap: wrap; }
+    .result-footer .result-rematch-btn { flex: 1 1 100%; }
+    .result-rematch-btn.hidden, .rematch-board-btn.hidden, .result-rematch-mode.hidden, .rematch-board-mode.hidden { display: none !important; }
+    .result-rematch-mode, .rematch-board-mode { flex: 1 1 100%; margin: -0.2rem 0 0; text-align: center; font-size: 0.8rem; line-height: 1.35; color: var(--text-muted, #94a3b8); }
+    .rematch-board-mode { margin: 0.4rem 0 0; }
+    .rematch-board-wrap { display: flex; flex-direction: column; align-items: center; margin: 0.1rem 0 0.6rem; }
+    .rematch-board-wrap.hidden { display: none !important; }
+    .rematch-board-wrap .rematch-board-btn { width: min(100%, 360px); font-weight: 700; }
+    .game-bottom-actions .rematch-board-btn { font-weight: 700; }
+    .rematch-sent { opacity: 0.85; }
+    .result-modal:has(.result-rematch-btn:not(.hidden)) { max-height: 96vh; max-height: 96dvh; }
 
     /* ===== V3: Simultaneous Games (Wordfeud-style) ===== */
     .top-games-btn {
@@ -6688,6 +6699,10 @@
       </div>
       <div id="live-status"></div>
       <div class="live-req-banner hidden" id="live-req-banner" role="status" aria-live="polite"></div>
+      <div class="rematch-board-wrap hidden" id="rematch-board-wrap">
+        <button type="button" class="btn-primary rematch-board-btn" id="btn-rematch-board">⚔️ Utmana igen</button>
+        <p class="rematch-board-mode" id="rematch-board-mode" aria-live="polite"></p>
+      </div>
 
       <div class="game-col-left">
       <div class="card">
@@ -7685,6 +7700,8 @@
         <div class="result-feedback" id="result-share-feedback"></div>
       </div>
       <div class="result-footer">
+        <button type="button" class="btn-primary result-rematch-btn hidden" id="btn-result-rematch">⚔️ Utmana igen</button>
+        <p class="result-rematch-mode hidden" id="result-rematch-mode"></p>
         <button type="button" class="btn-primary" id="btn-result-again">Spela igen</button>
         <button type="button" class="btn-secondary" id="btn-result-close">Stäng</button>
       </div>
@@ -11528,6 +11545,7 @@
         }
 
         resOverlay.classList.remove("hidden");
+        try { paintRematchButtons(); } catch (e) {}
       };
 
       async function saveCurrentResult() {
@@ -11930,6 +11948,146 @@
           if (e.key === "Escape" && !rankChoiceOverlay.classList.contains("hidden")) { e.stopImmediatePropagation(); e.preventDefault(); closeRankChoice(); }
         }, true);
       }
+
+      // ===== RB-61: "Utmana igen" efter avslutad onlinematch – samma motståndare, samma spelläge =====
+      const rematchSentRooms = new Map(); // roomCode -> "sent" | "started"
+      const rematchBusyRooms = new Set();
+      function rematchModeLabel(tc, unranked) {
+        return (tc === "blitz10" ? "Snabbmatch" : "Vanlig match") + " · " + (unranked ? "Orankad" : "Rankad");
+      }
+      function rematchInfoFromGame(g) {
+        if (!g || g.status !== "finished") return null;
+        const oppSlug = g.opponent && g.opponent.slug;
+        if (!oppSlug || !currentUser || !playerName) return null;
+        if (currentUser.slug && oppSlug === currentUser.slug) return null;
+        return {
+          roomCode: g.roomCode,
+          oppSlug,
+          oppName: (g.opponent && g.opponent.name) || oppSlug,
+          timeControl: g.timeControl === "blitz10" ? "blitz10" : "normal",
+          unranked: g.unranked === true,
+        };
+      }
+      function rematchInfoFromCtx(ctx) {
+        if (!ctx || ctx.mode !== "online" || !ctx.oppSlug || !currentUser || !playerName) return null;
+        const g = window.__rb61Game || null;
+        if (g && g.matchId && ctx.matchId && g.matchId === ctx.matchId) return rematchInfoFromGame(g);
+        return null;
+      }
+      function rematchModeText(info) {
+        const st = rematchSentRooms.get(info.roomCode);
+        if (st === "sent") return "Väntar på svar från " + info.oppName + " · " + rematchModeLabel(info.timeControl, info.unranked);
+        return "Samma motståndare och samma läge: " + rematchModeLabel(info.timeControl, info.unranked);
+      }
+      function applyRematchBtnState(btn, info) {
+        const st = rematchSentRooms.get(info.roomCode);
+        const busy = rematchBusyRooms.has(info.roomCode);
+        btn.disabled = busy || st === "sent" || st === "started";
+        btn.classList.toggle("rematch-sent", st === "sent" || st === "started");
+        btn.textContent = busy ? "Skickar…" : (st === "started" ? "Ny match startad ✓" : (st === "sent" ? "Utmaning skickad ✓" : "⚔️ Utmana igen"));
+      }
+      function paintRematchButtons() {
+        const g = window.__rb61Game || null;
+        const online = (typeof mode !== "undefined") && mode === "online";
+        const info = online ? rematchInfoFromGame(g) : null;
+        const boardBtn = document.getElementById("btn-rematch-board");
+        const boardMode = document.getElementById("rematch-board-mode");
+        const giveUp = document.getElementById("btn-give-up");
+        const finishedOnline = online && g && g.status === "finished";
+        const boardWrap = document.getElementById("rematch-board-wrap");
+        if (boardWrap) boardWrap.classList.toggle("hidden", !info);
+        if (boardBtn) {
+          if (info) applyRematchBtnState(boardBtn, info);
+        }
+        if (boardMode) {
+          if (info) boardMode.textContent = rematchModeText(info);
+        }
+        if (giveUp) {
+          if (finishedOnline && info) { giveUp.classList.add("hidden"); giveUp.dataset.rematchHid = "1"; }
+          else if (giveUp.dataset.rematchHid === "1") { giveUp.classList.remove("hidden"); giveUp.dataset.rematchHid = "0"; }
+        }
+        const resBtn = document.getElementById("btn-result-rematch");
+        const resMode = document.getElementById("result-rematch-mode");
+        const rinfo = rematchInfoFromCtx(currentResultCtx);
+        if (resBtn) {
+          resBtn.classList.toggle("hidden", !rinfo);
+          if (rinfo) applyRematchBtnState(resBtn, rinfo);
+        }
+        if (resMode) {
+          resMode.classList.toggle("hidden", !rinfo);
+          if (rinfo) resMode.textContent = rematchModeText(rinfo);
+        }
+        if (btnResAgain) {
+          btnResAgain.classList.toggle("btn-secondary", !!rinfo);
+          btnResAgain.classList.toggle("btn-primary", !rinfo);
+        }
+      }
+      async function sendRematch(info) {
+        if (!info || rematchBusyRooms.has(info.roomCode) || rematchSentRooms.has(info.roomCode)) return;
+        rematchBusyRooms.add(info.roomCode);
+        paintRematchButtons();
+        try {
+          const res = await fetch(API, {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "content-type": "application/json" },
+            body: JSON.stringify({
+              action: "challenge",
+              fromName: playerName,
+              toSlug: info.oppSlug,
+              toName: info.oppName,
+              timeControl: info.timeControl,
+              isLive: info.timeControl === "blitz10",
+              unranked: info.unranked,
+            }),
+          });
+          const data = await res.json().catch(() => null);
+          if (!res.ok || !data || !data.ok) {
+            showChallengeNotice((data && data.error) || "Kunde inte skicka utmaningen. Försök igen.");
+            return;
+          }
+          const label = rematchModeLabel(info.timeControl, info.unranked);
+          if (data.status === "already_playing" && data.existingGame) {
+            showChallengeNotice(data.message || ("Du har redan en match igång mot " + info.oppName + "."), { openRoomCode: data.existingGame.roomCode, autoHide: false });
+            if (typeof window.__mgRefreshList === "function") window.__mgRefreshList();
+            return;
+          }
+          if (data.status === "accepted" && data.roomCode) {
+            rematchSentRooms.set(info.roomCode, "started");
+            if (typeof window.__mgRefreshList === "function") window.__mgRefreshList();
+            pollChallenges();
+            clearConfetti();
+            resOverlay.classList.add("hidden");
+            if (typeof window.__openMatchByRoom === "function") window.__openMatchByRoom(data.roomCode);
+            return;
+          }
+          if (data.status === "incoming_different_mode" && data.challenge) {
+            showChallengeBanner(data.challenge);
+            showChallengeNotice(data.message || (info.oppName + " har redan utmanat dig. Svara på den utmaningen först."), { duration: 8000 });
+            pollChallenges();
+            return;
+          }
+          rematchSentRooms.set(info.roomCode, "sent");
+          if (data.challenge && data.challenge.toSlug) window.__outgoingChallengeByOppSlug.set(data.challenge.toSlug, data.challenge);
+          showChallengeNotice("Utmaning skickad till " + info.oppName + " (" + label + ") – väntar på svar.", { duration: 5000 });
+          await pollChallenges();
+        } catch (e) {
+          showChallengeNotice("Nätverksfel. Försök igen.");
+        } finally {
+          rematchBusyRooms.delete(info.roomCode);
+          paintRematchButtons();
+        }
+      }
+      window.__rematchPaint = paintRematchButtons;
+      document.getElementById("btn-result-rematch")?.addEventListener("click", () => {
+        const info = rematchInfoFromCtx(currentResultCtx);
+        if (info) sendRematch(info);
+      });
+      document.getElementById("btn-rematch-board")?.addEventListener("click", () => {
+        const g = window.__rb61Game || null;
+        const info = rematchInfoFromGame(g);
+        if (info) sendRematch(info);
+      });
 
       function launchChallenge(target, timeControl, isLive, unranked) {
         if (!target || !target.slug) return;
@@ -13848,6 +14006,7 @@
 
         activeServerRoom = g.roomCode;
         activeServerState = g;
+        window.__rb61Game = g;
         setTurnBarTimer(g);
         const glb = document.getElementById("game-live-badge");
         if (glb) glb.classList.toggle("hidden", !(g.isLive === true));
@@ -14098,6 +14257,7 @@
         if (pendingDraftRestore && !guessInput.disabled && !guessInput.value) guessInput.value = pendingDraftRestore;
 
         renderActiveGamesUI();
+        try { if (typeof window.__rematchPaint === "function") window.__rematchPaint(); } catch (e) {}
       }
 
       async function syncActiveServerGame(isBg) {
