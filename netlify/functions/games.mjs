@@ -579,8 +579,13 @@ export function gameLang(game) {
   return game && game.lang === "en" ? "en" : "sv";
 }
 
+// RB-63: bokstäver med accent räknas som grundbokstaven (é → e, ü → u …), men å, ä och ö
+// behålls som egna svenska bokstäver (och avvisas därför med engelska ord).
+function foldAccents(v) {
+  return Array.from(String(v || "").normalize("NFC"), (ch) => (ch.charCodeAt(0) < 128 || "åäöÅÄÖ".includes(ch)) ? ch : ch.normalize("NFD").replace(/[\u0300-\u036f]/g, "")).join("");
+}
 function cleanWord(raw, lang = "sv") {
-  const w = String(raw || "").trim().toLowerCase();
+  const w = foldAccents(String(raw || "").trim()).toLowerCase();
   if (!(lang === "en" ? /^[a-z]{4}$/ : /^[a-zåäö]{4}$/).test(w)) return null;
   if (new Set([...w]).size !== 4) return null;
   return w;
