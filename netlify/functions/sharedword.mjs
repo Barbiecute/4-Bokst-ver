@@ -3,6 +3,7 @@ import { getStore } from "@netlify/blobs";
 import { getSessionUser, json, slugify } from "./_auth.mjs";
 import { acquireMatchLock, MATCH_LOCK_BUSY_MSG } from "./_matchlock.mjs";
 import { SHARED_WORD_LIST } from "./_wordlist.mjs";
+import { EN_WORD_LIST, EN_VALID_WORDS } from "./_wordlist_en.mjs";
 
 // ===== RB-49 "Samma ord": shared-word race mode (2-6 players, unranked) =====
 // Separate Blobs store "sharedword"; rooms under "sw/<roomCode>". Match locks live in the same
@@ -18,13 +19,16 @@ export const IDLE_TTL_MS = 48 * 60 * 60 * 1000;    // playing match without any 
 export const MAX_GUESSES = 60;
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const VALID = new Set(SHARED_WORD_LIST);
+const VALID_EN = new Set(EN_VALID_WORDS);
+// Word language: missing means Swedish ("sv"); only English rooms store lang: "en".
+function roomLang(room) { return room && room.lang === "en" ? "en" : "sv"; }
 
 function cleanRoomCode(raw) {
   return String(raw || "").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 8);
 }
-function cleanWord(raw) {
+function cleanWord(raw, lang = "sv") {
   const w = String(raw || "").trim().toLowerCase();
-  if (!/^[a-zåäö]{4}$/.test(w)) return null;
+  if (!(lang === "en" ? /^[a-z]{4}$/ : /^[a-zåäö]{4}$/).test(w)) return null;
   if (new Set([...w]).size !== 4) return null;
   return w;
 }
@@ -49,8 +53,8 @@ function randomCode() {
   for (const b of rnd) c += CODE_CHARS[b % CODE_CHARS.length];
   return c;
 }
-function pickSecret(exclude) {
-  const pool = SHARED_WORD_LIST.filter((w) => w !== exclude);
+function pickSecret(exclude, lang = "sv") {
+  const pool = (lang === "en" ? EN_WORD_LIST : SHARED_WORD_LIST).filter((w) => w !== exclude);
   return pool[crypto.randomInt(pool.length)];
 }
 const key = (code) => "sw/" + code;
@@ -130,6 +134,7 @@ export function viewFor(room, slug) {
     roomCode: room.roomCode,
     status: room.status,
     hostSlug: room.hostSlug,
+    lang: roomLang(room),
     round: room.round || 1,
     createdAt: room.createdAt,
     startedAt: room.startedAt || null,
@@ -213,6 +218,7 @@ export default async function handler(req) {
       const code = randomCode();
       const room = {
         mode: "shared_word",
+        ...(body && body.lang === "en" ? { lang: "en" } : {}),
         roomCode: code,
         hostSlug: slug,
         status: "lobby",
@@ -265,7 +271,7 @@ export default async function handler(req) {
       if (room.hostSlug !== slug) return json({ ok: false, error: "Bara den som skapade rummet kan starta." }, 403);
       if (room.status !== "lobby") return json({ ok: false, error: "Matchen har redan startat." }, 409);
       if (room.players.length < MIN_PLAYERS) return json({ ok: false, error: "Minst " + MIN_PLAYERS + " spelare behövs." }, 400);
-      room.secret = pickSecret(room.prevSecret || null);
+      room.secret = pickSecret(room.prevSecret || null, roomLang(room));
       room.status = "playing";
       room.startedAt = now;
       room.lastActivityAt = now;
@@ -277,9 +283,9 @@ export default async function handler(req) {
     if (action === "guess") {
       if (room.status !== "playing") return json({ ok: false, error: room.status === "lobby" ? "Matchen har inte börjat än." : "Matchen är slut." }, 409);
       if (isDone(me)) return json({ ok: false, error: "Du har redan avslutat." }, 409);
-      const word = cleanWord(body.guess);
+      const word = cleanWord(body.guess, roomLang(room));
       if (!word) return json({ ok: false, error: "Skriv ett ord med 4 olika bokstäver." }, 400);
-      if (!VALID.has(word)) return json({ ok: false, error: "Ordet finns inte i ordlistan." }, 400);
+      if (!(roomLang(room) === "en" ? VALID_EN : VALID).has(word)) return json({ ok: false, error: "Ordet finns inte i ordlistan." }, 400);
       if ((me.guesses || []).some((g) => g.word === word)) return json({ ok: false, error: "Du har redan gissat det ordet." }, 400);
       if (me.guesses.length >= MAX_GUESSES) {
         me.gaveUp = true;

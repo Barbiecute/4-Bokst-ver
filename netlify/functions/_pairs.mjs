@@ -269,7 +269,7 @@ export async function generateUniqueRoomCode(gamesStore) {
  * Create a newly accepted match between host and guest (both joined=true, status="setup").
  * Also writes live-index if timeControl === "blitz10" && isLive === true.
  */
-export async function createAcceptedPairMatch(gamesStore, { hostSlug, hostName, guestSlug, guestName, timeControl = "normal", isLive = false, unranked = false, now = new Date().toISOString() }) {
+export async function createAcceptedPairMatch(gamesStore, { hostSlug, hostName, guestSlug, guestName, timeControl = "normal", isLive = false, unranked = false, lang = "sv", now = new Date().toISOString() }) {
   const tc = timeControl === "blitz10" ? "blitz10" : "normal";
   // Snabbmatch is always Live.
   const live = tc === "blitz10";
@@ -278,6 +278,8 @@ export async function createAcceptedPairMatch(gamesStore, { hostSlug, hostName, 
   const buildGame = (roomCode) => ({
     isLive: live,
     unranked: unranked === true,
+    // Only English matches carry lang; Swedish matches keep the exact legacy shape.
+    ...(lang === "en" ? { lang: "en" } : {}),
     roomCode,
     matchId: matchIdFor(roomCode),
     timeControl: tc,

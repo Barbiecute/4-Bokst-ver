@@ -9,7 +9,10 @@ import { withPairLock, findOngoingMatchForPair, setActivePairRef, createRoomWith
 //   queue-blitz10/<slug>  -> Snabbmatch (10 min/turn) queue { slug, name, joinedAt, timeControl: "blitz10" }
 //   queue-blitz10-live/<slug> -> legacy Live Snabbmatch queue (older clients). Snabbmatch is always Live now,
 //                                so both Snabbmatch queues are treated as ONE queue.
-//   matched/<slug>        -> { roomCode, opponentName, timeControl, isLive, createdAt } (consumed by next GET)
+//   matched/<slug>        -> { roomCode, opponentName, timeControl, isLive, lang?, createdAt } (consumed by next GET)
+// English word language ("en") uses fully separate queues under the "en/" prefix
+// (en/queue/, en/queue-blitz10/, en/queue-blitz10-live/), so Swedish and English players are never paired.
+// Missing lang always means Swedish ("sv"); the Swedish keys are exactly the legacy ones.
 const MM_STORE = { name: "matchmaking", consistency: "strong" };
 const STALE_MS = 15 * 60 * 1000;
 
@@ -23,10 +26,14 @@ export function queuePrefixFor(timeControl, isLive = false) {
   return "queue-blitz10/";
 }
 const BLITZ_PREFIXES = ["queue-blitz10/", "queue-blitz10-live/"];
-function prefixesFor(timeControl) {
-  return cleanTimeControl(timeControl) === "blitz10" ? BLITZ_PREFIXES : ["queue/"];
+function cleanLang(raw) { return raw === "en" ? "en" : "sv"; }
+function langPrefix(lang) { return cleanLang(lang) === "en" ? "en/" : ""; }
+function prefixesFor(timeControl, lang = "sv") {
+  const lp = langPrefix(lang);
+  return (cleanTimeControl(timeControl) === "blitz10" ? BLITZ_PREFIXES : ["queue/"]).map((p) => lp + p);
 }
-const ALL_QUEUE_PREFIXES = ["queue/", "queue-blitz10/", "queue-blitz10-live/"];
+const SV_QUEUE_PREFIXES = ["queue/", "queue-blitz10/", "queue-blitz10-live/"];
+const ALL_QUEUE_PREFIXES = [...SV_QUEUE_PREFIXES, ...SV_QUEUE_PREFIXES.map((p) => "en/" + p)];
 
 async function listKeys(store, prefix) {
   const keys = [];
@@ -34,9 +41,9 @@ async function listKeys(store, prefix) {
   return keys;
 }
 
-async function readQueue(store, timeControl = "normal") {
+async function readQueue(store, timeControl = "normal", lang = "sv") {
   // Snabbmatch: merge the current queue and the legacy Live queue into one.
-  const keys = (await Promise.all(prefixesFor(timeControl).map((p) => listKeys(store, p)))).flat();
+  const keys = (await Promise.all(prefixesFor(timeControl, lang).map((p) => listKeys(store, p)))).flat();
   const items = await Promise.all(keys.map((k) => store.get(k, { type: "json" }).then((v) => ({ k, v })).catch(() => ({ k, v: null }))));
   const cutoff = Date.now() - STALE_MS;
   const live = [];
@@ -68,7 +75,16 @@ export default async (req) => {
     if (req.method === "GET") {
       const url = new URL(req.url);
       const reqMode = url.searchParams.get("mode");
-      const [normalQueue, blitzQueue] = await Promise.all([readQueue(store, "normal"), readQueue(store, "blitz10")]);
+      const reqLang = cleanLang(url.searchParams.get("lang"));
+      const [svNormal, svBlitz, enNormal, enBlitz] = await Promise.all([
+        readQueue(store, "normal", "sv"), readQueue(store, "blitz10", "sv"),
+        readQueue(store, "normal", "en"), readQueue(store, "blitz10", "en"),
+      ]);
+      const inQ = (q) => q.some((x) => x.slug === me.slug);
+      // The language I am queued in wins; otherwise report the requested language.
+      const queuedLang = (inQ(enNormal) || inQ(enBlitz)) ? "en" : ((inQ(svNormal) || inQ(svBlitz)) ? "sv" : reqLang);
+      const normalQueue = queuedLang === "en" ? enNormal : svNormal;
+      const blitzQueue = queuedLang === "en" ? enBlitz : svBlitz;
       const m = await store.get("matched/" + me.slug, { type: "json" }).catch(() => null);
       if (m && m.roomCode && Date.parse(m.createdAt || "") >= Date.now() - STALE_MS) {
         await store.delete("matched/" + me.slug).catch(() => {});
@@ -79,6 +95,7 @@ export default async (req) => {
           opponentName: m.opponentName,
           timeControl: cleanTimeControl(m.timeControl),
           isLive: m.isLive === true,
+          lang: cleanLang(m.lang),
         });
       }
       const inBlitz = blitzQueue.some((q) => q.slug === me.slug);
@@ -90,6 +107,7 @@ export default async (req) => {
         ok: true,
         status: queued ? "waiting" : "idle",
         timeControl: activeMode,
+        lang: queuedLang,
         isLive: inBlitz,
         waitingCount: activeQueue.filter((q) => q.slug !== me.slug).length,
         waitingNormal: normalQueue.filter((q) => q.slug !== me.slug).length,
@@ -103,9 +121,7 @@ export default async (req) => {
       const action = body && body.action;
       if (action === "cancel") {
         await Promise.all([
-          store.delete("queue/" + me.slug).catch(() => {}),
-          store.delete("queue-blitz10/" + me.slug).catch(() => {}),
-          store.delete("queue-blitz10-live/" + me.slug).catch(() => {}),
+          ...ALL_QUEUE_PREFIXES.map((p) => store.delete(p + me.slug).catch(() => {})),
           store.delete("matched/" + me.slug).catch(() => {}),
         ]);
         return json({ ok: true, status: "idle" });
@@ -115,7 +131,8 @@ export default async (req) => {
         // Snabbmatch is always Live; all Snabbmatch players share one queue.
         const isLive = timeControl === "blitz10";
         const turnTimeLimitMs = timeControl === "blitz10" ? BLITZ_TURN_TIMEOUT_MS : TURN_TIMEOUT_MS;
-        const myPrefixes = prefixesFor(timeControl);
+        const lang = cleanLang(body && body.lang);
+        const myPrefixes = prefixesFor(timeControl, lang);
         const myPrefix = myPrefixes[0];
         const otherPrefixes = ALL_QUEUE_PREFIXES.filter((p) => !myPrefixes.includes(p));
         await pruneMatched(store);
@@ -133,11 +150,12 @@ export default async (req) => {
             opponentName: pending.opponentName,
             timeControl: cleanTimeControl(pending.timeControl),
             isLive: pending.isLive === true,
+            lang: cleanLang(pending.lang),
           });
         }
         // Leave the other queues so a player is never queued in two at once
         await Promise.all(otherPrefixes.map((p) => store.delete(p + me.slug).catch(() => {})));
-        const queue = await readQueue(store, timeControl, isLive);
+        const queue = await readQueue(store, timeControl, lang);
         const games = getStore({ name: "games", consistency: "strong" });
         const candidates = queue.filter((q) => q && q.slug && q.slug !== me.slug);
         for (const other of candidates) {
@@ -168,6 +186,7 @@ export default async (req) => {
                 chat: [],
                 random: true,
                 isLive,
+                ...(lang === "en" ? { lang: "en" } : {}),
                 host: player(other.slug, other.name),
                 guest: player(me.slug, me.name),
               });
@@ -176,8 +195,8 @@ export default async (req) => {
               const game = await createRoomWithGeneratedCode(games, buildGame);
               const roomCode = game.roomCode;
               await setActivePairRef(games, game);
-              await store.setJSON("matched/" + other.slug, { roomCode, opponentName: me.name, timeControl, isLive, createdAt: now });
-              return { roomCode, opponentName: other.name, timeControl, isLive, otherSlug: other.slug };
+              await store.setJSON("matched/" + other.slug, { roomCode, opponentName: me.name, timeControl, isLive, ...(lang === "en" ? { lang: "en" } : {}), createdAt: now });
+              return { roomCode, opponentName: other.name, timeControl, isLive, lang, otherSlug: other.slug };
             });
           } catch (e) {
             if (e && e.code === "PAIR_LOCK_BUSY") continue;
@@ -185,13 +204,13 @@ export default async (req) => {
           }
           if (paired) {
             try { await sendChallengeEmail({ toSlug: paired.otherSlug, fromName: me.name, roomCode: paired.roomCode, isRandom: true }); } catch (e) {}
-            return json({ ok: true, status: "matched", roomCode: paired.roomCode, opponentName: paired.opponentName, timeControl: paired.timeControl, isLive: paired.isLive });
+            return json({ ok: true, status: "matched", roomCode: paired.roomCode, opponentName: paired.opponentName, timeControl: paired.timeControl, isLive: paired.isLive, lang: paired.lang });
           }
         }
         // Move myself out of the legacy Live queue so I am queued only once
         await Promise.all(myPrefixes.slice(1).map((p) => store.delete(p + me.slug).catch(() => {})));
-        await store.setJSON(myPrefix + me.slug, { slug: me.slug, name: me.name, timeControl, isLive, joinedAt: new Date().toISOString() });
-        return json({ ok: true, status: "waiting", timeControl, isLive, waitingCount: 0 });
+        await store.setJSON(myPrefix + me.slug, { slug: me.slug, name: me.name, timeControl, isLive, ...(lang === "en" ? { lang: "en" } : {}), joinedAt: new Date().toISOString() });
+        return json({ ok: true, status: "waiting", timeControl, isLive, lang, waitingCount: 0 });
       }
       return json({ ok: false, error: "Okänd åtgärd." }, 400);
     }

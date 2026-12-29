@@ -24,8 +24,8 @@ function card(p, avatars) {
   };
 }
 
-async function directory() {
-  const [players, avatars] = await Promise.all([buildBoard(getStore({ name: "scoreboard", consistency: "strong" })), getAllAvatars()]);
+async function directory(lang = "sv") {
+  const [players, avatars] = await Promise.all([buildBoard(getStore({ name: "scoreboard", consistency: "strong" }), { lang: lang === "en" ? "en" : "sv" }), getAllAvatars()]);
   const map = new Map();
   for (const p of players) map.set(p.slug, card(p, avatars));
   return map;
@@ -43,7 +43,7 @@ export default async (req) => {
     try {
       const url = new URL(req.url);
       const q = fold((url.searchParams.get("q") || "").trim()).slice(0, 40);
-      const [dir, slugs] = await Promise.all([directory(), getFriendSlugs(me.slug)]);
+      const [dir, slugs] = await Promise.all([directory(url.searchParams.get("lang") === "en" ? "en" : "sv"), getFriendSlugs(me.slug)]);
       const friends = slugs.map((s) => dir.get(s) || { slug: s, name: s, avatar: null, points: 0, rating: 1500, rd: 350, provisional: true, wins: 0, matchesPlayed: 0, lastSeen: null })
         .sort((a, b) => a.name.localeCompare(b.name, "sv"));
       const fset = new Set(slugs);
