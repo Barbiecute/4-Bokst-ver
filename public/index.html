@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <script>(function(){var r=document.documentElement;try{if(localStorage.getItem("4bokstaver_theme_v2")==="light"){r.removeAttribute("data-theme");r.style.background="";}else{r.setAttribute("data-theme","dark");}}catch(e){r.setAttribute("data-theme","dark");}})();</script>
-  <script>(function(){var r=document.documentElement;try{if(sessionStorage.getItem("4b_intro_seen_v1")==="1")return;}catch(e){}r.classList.add("intro-pending");setTimeout(function(){r.classList.remove("intro-pending");var el=document.getElementById("dice-intro");if(el)el.remove();},2600);})();</script>
+  <script>(function(){var r=document.documentElement;try{if(sessionStorage.getItem("4b_intro_seen_v1")==="1")return;}catch(e){}r.classList.add("intro-pending");setTimeout(function(){r.classList.remove("intro-pending");var el=document.getElementById("dice-intro");if(el)el.remove();},3200);})();</script>
   <script>(function(){var r=document.documentElement;try{var raw=localStorage.getItem("4bokstaver_settings_v1");if(!raw)return;var s=JSON.parse(raw);if(!s||typeof s!=="object")return;if(["xsmall","small","large","xlarge"].indexOf(s.textSize)>=0)r.setAttribute("data-text-size",s.textSize);if(s.highContrast)r.setAttribute("data-contrast","high");if(s.showOpponentGuesses===false)r.setAttribute("data-hide-opponent","1");if(s.plainScore)r.setAttribute("data-plain-score","1");if(s.largeMobileMenu)r.setAttribute("data-mobile-menu","large");if(s.sideBySideGuesses===true||(typeof s.sideBySideGuesses!=="boolean"&&s.preset==="young"))r.setAttribute("data-side-by-side","1");if(s.preset==="elder"||s.preset==="young"||s.preset==="custom")r.setAttribute("data-preset",s.preset);var lm=(s.layoutMode==="compact"||s.layoutMode==="normal"||s.layoutMode==="large")?s.layoutMode:(s.preset==="elder"?"large":(s.preset==="young"?"compact":"normal"));if(lm==="compact"||lm==="large")r.setAttribute("data-layout",lm);var kz=(typeof s.kladdSize==="number"&&isFinite(s.kladdSize)&&s.kladdSize>=70&&s.kladdSize<=150)?Math.round(s.kladdSize/5)*5:100;if(kz!==100){r.style.setProperty("--kladd-css",String(kz/100));r.setAttribute("data-kladd-sized","1");}if(s.kladdEnabled===false)r.setAttribute("data-kladd-off","1");}catch(e){}})();</script>
   <script id="i18n-core">
 /* ===== RB-62: Språk / Language (UI language + word language) =====
@@ -6212,7 +6212,7 @@
       .container.in-game .brand-dice-logo { height: 32px; }
     }
 
-    /* ===== First-visit Loading Intro Splash (~1.5s, once per session) ===== */
+    /* ===== First-visit dice intro: tärningarna flyger in och slår ihop (~2 s, once per session) ===== */
     .dice-intro {
       display: none;
       position: fixed;
@@ -6228,7 +6228,8 @@
       user-select: none;
       -webkit-tap-highlight-color: transparent;
       opacity: 1;
-      transition: opacity 0.36s ease, transform 0.36s ease;
+      transition: opacity 0.34s ease, transform 0.34s ease;
+      overflow: hidden;
     }
     html.intro-pending .dice-intro {
       display: flex;
@@ -6240,25 +6241,29 @@
     }
     .dice-intro-stage {
       position: relative;
-      width: min(300px, 78vw);
+      width: min(320px, 80vw);
       aspect-ratio: 640 / 305;
       display: flex;
       align-items: center;
       justify-content: center;
       overflow: visible;
+      animation: diceIntroShake 0.34s cubic-bezier(0.36, 0.07, 0.19, 0.97) 0.66s both;
     }
     .dice-intro-glow {
       position: absolute;
       left: 50%;
       top: 50%;
-      width: 62%;
-      height: 110%;
+      width: 70%;
+      height: 130%;
       transform: translate(-50%, -50%) scale(0.3);
       border-radius: 50%;
-      background: radial-gradient(circle, rgba(255, 212, 38, 0.42) 0%, rgba(251, 113, 6, 0.16) 45%, transparent 72%);
+      background: radial-gradient(circle, rgba(255, 214, 90, 0.5) 0%, rgba(96, 165, 250, 0.22) 42%, transparent 72%);
       opacity: 0;
       pointer-events: none;
-      animation: diceIntroGlow 0.85s ease-out 0.37s forwards;
+      animation: diceIntroGlow 0.9s ease-out 0.66s forwards;
+    }
+    :root:not([data-theme="dark"]) .dice-intro-glow {
+      background: radial-gradient(circle, rgba(245, 170, 20, 0.42) 0%, rgba(79, 70, 229, 0.14) 45%, transparent 72%);
     }
     .dice-intro-piece {
       position: absolute;
@@ -6273,58 +6278,234 @@
       filter: drop-shadow(0 4px 10px rgba(15, 23, 42, 0.22));
     }
     .dice-intro-4 {
-      transform-origin: 33% 52%;
-      transform: translate3d(-120px, 10px, 0) rotate(-22deg) scale(0.86);
+      transform-origin: 30% 54%;
+      transform: translate3d(-44vw, 22px, 0) rotate(-120deg) scale(0.72);
       opacity: 0;
-      animation: diceIntroLeft 0.56s cubic-bezier(0.22, 1.28, 0.36, 1) 0.06s forwards;
+      animation: diceIntroLeft 1.62s linear 0s forwards;
     }
     .dice-intro-b {
-      transform-origin: 67% 48%;
-      transform: translate3d(120px, -10px, 0) rotate(22deg) scale(0.86);
+      transform-origin: 70% 46%;
+      transform: translate3d(44vw, -22px, 0) rotate(120deg) scale(0.72);
       opacity: 0;
-      animation: diceIntroRight 0.56s cubic-bezier(0.22, 1.28, 0.36, 1) 0.06s forwards;
+      animation: diceIntroRight 1.62s linear 0s forwards;
     }
     .dice-intro-star {
       transform-origin: 50% 48%;
-      transform: scale(0.1) rotate(-24deg);
+      transform: scale(0) rotate(-40deg);
       opacity: 0;
-      animation: diceIntroBurst 0.46s cubic-bezier(0.2, 1.55, 0.38, 1) 0.38s forwards;
+      animation: diceIntroBurst 0.62s cubic-bezier(0.2, 1.5, 0.38, 1) 0.98s forwards;
     }
+    /* Fartstreck bakom tärningarna när de rusar in */
+    .dice-intro-streak {
+      position: absolute;
+      top: 50%;
+      width: 46%;
+      height: 9%;
+      border-radius: 999px;
+      pointer-events: none;
+      opacity: 0;
+      will-change: transform, opacity;
+    }
+    .dice-intro-streak-l {
+      right: 62%;
+      background: linear-gradient(90deg, transparent, rgba(96, 165, 250, 0.0) 10%, rgba(125, 190, 255, 0.75) 80%, rgba(255, 255, 255, 0.9));
+      transform: translate3d(-40vw, -50%, 0) rotate(6deg);
+      animation: diceIntroStreakL 0.62s ease-in 0.06s forwards;
+    }
+    .dice-intro-streak-r {
+      left: 62%;
+      background: linear-gradient(270deg, transparent, rgba(251, 146, 60, 0.0) 10%, rgba(253, 186, 116, 0.75) 80%, rgba(255, 255, 255, 0.9));
+      transform: translate3d(40vw, -50%, 0) rotate(6deg);
+      animation: diceIntroStreakR 0.62s ease-in 0.06s forwards;
+    }
+    :root:not([data-theme="dark"]) .dice-intro-streak-l {
+      background: linear-gradient(90deg, transparent, rgba(37, 99, 235, 0.55) 80%, rgba(30, 64, 175, 0.7));
+    }
+    :root:not([data-theme="dark"]) .dice-intro-streak-r {
+      background: linear-gradient(270deg, transparent, rgba(234, 88, 12, 0.55) 80%, rgba(154, 52, 18, 0.7));
+    }
+    /* Kollision: blixt, chockvågsringar och gnistor */
+    .dice-intro-flash {
+      position: absolute;
+      left: 50%;
+      top: 48%;
+      width: 46%;
+      aspect-ratio: 1;
+      transform: translate(-50%, -50%) scale(0.2);
+      border-radius: 50%;
+      background: radial-gradient(circle, #fff 0%, rgba(255, 236, 170, 0.95) 22%, rgba(255, 196, 60, 0.45) 48%, transparent 70%);
+      opacity: 0;
+      pointer-events: none;
+      mix-blend-mode: screen;
+      animation: diceIntroFlash 0.36s ease-out 0.65s forwards;
+    }
+    :root:not([data-theme="dark"]) .dice-intro-flash { mix-blend-mode: normal; }
+    .dice-intro-ring {
+      position: absolute;
+      left: 50%;
+      top: 48%;
+      width: 30%;
+      aspect-ratio: 1;
+      transform: translate(-50%, -50%) scale(0.15);
+      border-radius: 50%;
+      border: 3px solid rgba(226, 236, 255, 0.95);
+      box-shadow: 0 0 14px rgba(147, 197, 253, 0.8), inset 0 0 10px rgba(255, 214, 90, 0.55);
+      opacity: 0;
+      pointer-events: none;
+      will-change: transform, opacity;
+      animation: diceIntroRing 0.62s cubic-bezier(0.16, 0.84, 0.3, 1) 0.66s forwards;
+    }
+    .dice-intro-ring-2 {
+      border-width: 2px;
+      border-color: rgba(255, 206, 84, 0.9);
+      box-shadow: 0 0 10px rgba(255, 196, 60, 0.6);
+      animation-delay: 0.72s;
+      animation-duration: 0.7s;
+    }
+    :root:not([data-theme="dark"]) .dice-intro-ring {
+      border-color: rgba(67, 56, 202, 0.75);
+      box-shadow: 0 0 12px rgba(79, 70, 229, 0.35), inset 0 0 8px rgba(245, 170, 20, 0.4);
+    }
+    :root:not([data-theme="dark"]) .dice-intro-ring-2 {
+      border-color: rgba(217, 119, 6, 0.8);
+      box-shadow: 0 0 10px rgba(245, 158, 11, 0.4);
+    }
+    .dice-intro-sparks {
+      position: absolute;
+      left: 50%;
+      top: 48%;
+      width: 0;
+      height: 0;
+      pointer-events: none;
+    }
+    .dice-intro-sparks i {
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 16px;
+      height: 16px;
+      margin: -8px 0 0 -8px;
+      background: #ffd84a;
+      clip-path: polygon(50% 0, 61% 39%, 100% 50%, 61% 61%, 50% 100%, 39% 61%, 0 50%, 39% 39%);
+      filter: drop-shadow(0 0 4px rgba(255, 214, 90, 0.9));
+      opacity: 0;
+      transform: rotate(var(--a)) translateX(0) scale(0.3);
+      will-change: transform, opacity;
+      animation: diceIntroSpark 0.62s cubic-bezier(0.12, 0.8, 0.3, 1) 0.66s forwards;
+    }
+    .dice-intro-sparks i:nth-child(3n) { background: #e8eefc; width: 12px; height: 12px; margin: -6px 0 0 -6px; }
+    .dice-intro-sparks i:nth-child(3n+1) { background: #ffb02e; }
+    .dice-intro-sparks i:nth-child(2n) { animation-duration: 0.74s; }
+    :root:not([data-theme="dark"]) .dice-intro-sparks i:nth-child(3n) { background: #4f46e5; filter: none; }
+    :root:not([data-theme="dark"]) .dice-intro-sparks i { filter: drop-shadow(0 1px 2px rgba(15, 23, 42, 0.25)); }
     .dice-intro-wordmark {
+      position: relative;
       font-family: var(--font-display);
       font-size: clamp(1.45rem, 5.5vw, 1.95rem);
       font-weight: 700;
       letter-spacing: -0.03em;
       color: var(--text);
       opacity: 0;
-      transform: translateY(10px);
-      animation: diceIntroWord 0.38s ease-out 0.48s forwards;
+      transform: translateY(14px) scale(0.94);
+      animation: diceIntroWord 0.46s cubic-bezier(0.2, 1.3, 0.4, 1) 1.12s forwards;
+      overflow: hidden;
     }
+    .dice-intro-wordmark::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: -60%;
+      width: 45%;
+      background: linear-gradient(105deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+      transform: skewX(-18deg);
+      opacity: 0;
+      pointer-events: none;
+      animation: diceIntroSheen 0.7s ease-in-out 1.42s forwards;
+    }
+    :root:not([data-theme="dark"]) .dice-intro-wordmark::after {
+      background: linear-gradient(105deg, transparent, rgba(79, 70, 229, 0.28), transparent);
+    }
+
+    /* Vänster tärning: liten ansats bakåt, rusar in, slår ihop, studsar och landar i loggan */
     @keyframes diceIntroLeft {
-      0%   { transform: translate3d(-120px, 10px, 0) rotate(-26deg) scale(0.84); opacity: 0; }
-      22%  { opacity: 1; }
-      72%  { transform: translate3d(10px, 0, 0) rotate(4deg) scale(1.03); opacity: 1; }
+      0%   { transform: translate3d(-44vw, 22px, 0) rotate(-120deg) scale(0.72); opacity: 0; animation-timing-function: ease-out; }
+      7%   { transform: translate3d(calc(-44vw - 12px), 25px, 0) rotate(-130deg) scale(0.74); opacity: 1; animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.4); }
+      40.7% { transform: translate3d(7%, 0, 0) rotate(7deg) scale(1.04, 0.96); opacity: 1; }
+      43%  { transform: translate3d(8.5%, 0, 0) rotate(9deg) scale(0.9, 1.08); opacity: 1; animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1); }
+      56%  { transform: translate3d(-3.5%, -2%, 0) rotate(-6deg) scale(1.03, 0.98); opacity: 1; animation-timing-function: ease-in-out; }
+      68%  { transform: translate3d(1.2%, 0.5%, 0) rotate(2deg) scale(0.99, 1.01); opacity: 1; animation-timing-function: ease-out; }
+      78%  { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); opacity: 1; }
       100% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); opacity: 1; }
     }
     @keyframes diceIntroRight {
-      0%   { transform: translate3d(120px, -10px, 0) rotate(26deg) scale(0.84); opacity: 0; }
-      22%  { opacity: 1; }
-      72%  { transform: translate3d(-10px, 0, 0) rotate(-4deg) scale(1.03); opacity: 1; }
+      0%   { transform: translate3d(44vw, -22px, 0) rotate(120deg) scale(0.72); opacity: 0; animation-timing-function: ease-out; }
+      7%   { transform: translate3d(calc(44vw + 12px), -25px, 0) rotate(130deg) scale(0.74); opacity: 1; animation-timing-function: cubic-bezier(0.55, 0, 0.85, 0.4); }
+      40.7% { transform: translate3d(-7%, 0, 0) rotate(-7deg) scale(1.04, 0.96); opacity: 1; }
+      43%  { transform: translate3d(-8.5%, 0, 0) rotate(-9deg) scale(0.9, 1.08); opacity: 1; animation-timing-function: cubic-bezier(0.2, 0.8, 0.3, 1); }
+      56%  { transform: translate3d(3.5%, 2%, 0) rotate(6deg) scale(1.03, 0.98); opacity: 1; animation-timing-function: ease-in-out; }
+      68%  { transform: translate3d(-1.2%, -0.5%, 0) rotate(-2deg) scale(0.99, 1.01); opacity: 1; animation-timing-function: ease-out; }
+      78%  { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); opacity: 1; }
       100% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); opacity: 1; }
     }
+    @keyframes diceIntroStreakL {
+      0%   { transform: translate3d(-46vw, -50%, 0) rotate(6deg) scaleX(0.4); opacity: 0; }
+      30%  { opacity: 0.9; }
+      80%  { opacity: 0.7; }
+      100% { transform: translate3d(-4%, -50%, 0) rotate(6deg) scaleX(1.1); opacity: 0; }
+    }
+    @keyframes diceIntroStreakR {
+      0%   { transform: translate3d(46vw, -50%, 0) rotate(6deg) scaleX(0.4); opacity: 0; }
+      30%  { opacity: 0.9; }
+      80%  { opacity: 0.7; }
+      100% { transform: translate3d(4%, -50%, 0) rotate(6deg) scaleX(1.1); opacity: 0; }
+    }
+    @keyframes diceIntroShake {
+      0%, 100% { transform: translate3d(0, 0, 0); }
+      15% { transform: translate3d(-3px, 1px, 0); }
+      32% { transform: translate3d(3px, -1px, 0); }
+      50% { transform: translate3d(-2px, -1px, 0); }
+      68% { transform: translate3d(2px, 1px, 0); }
+      84% { transform: translate3d(-1px, 0, 0); }
+    }
+    @keyframes diceIntroFlash {
+      0%   { transform: translate(-50%, -50%) scale(0.2); opacity: 0; }
+      18%  { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1.6); opacity: 0; }
+    }
+    @keyframes diceIntroRing {
+      0%   { transform: translate(-50%, -50%) scale(0.15); opacity: 0; }
+      12%  { opacity: 0.95; }
+      100% { transform: translate(-50%, -50%) scale(3.1); opacity: 0; }
+    }
+    @keyframes diceIntroSpark {
+      0%   { transform: rotate(var(--a)) translateX(6px) scale(0.4) rotate(0deg); opacity: 0; }
+      12%  { opacity: 1; transform: rotate(var(--a)) translateX(calc(var(--d, 96px) * 0.45)) scale(1) rotate(40deg); }
+      55%  { opacity: 1; }
+      100% { transform: rotate(var(--a)) translateX(var(--d, 96px)) scale(0.25) rotate(170deg); opacity: 0; }
+    }
     @keyframes diceIntroBurst {
-      0%   { transform: scale(0.1) rotate(-24deg); opacity: 0; }
-      55%  { transform: scale(1.15) rotate(6deg); opacity: 1; }
+      0%   { transform: scale(0) rotate(-40deg); opacity: 0; }
+      55%  { transform: scale(1.22) rotate(8deg); opacity: 1; }
       100% { transform: scale(1) rotate(0deg); opacity: 1; }
     }
     @keyframes diceIntroGlow {
       0%   { transform: translate(-50%, -50%) scale(0.3); opacity: 0; }
-      35%  { transform: translate(-50%, -50%) scale(1.15); opacity: 1; }
-      100% { transform: translate(-50%, -50%) scale(1.35); opacity: 0; }
+      30%  { transform: translate(-50%, -50%) scale(1.1); opacity: 1; }
+      100% { transform: translate(-50%, -50%) scale(1.4); opacity: 0; }
     }
     @keyframes diceIntroWord {
-      from { opacity: 0; transform: translateY(10px); }
-      to   { opacity: 1; transform: translateY(0); }
+      0%   { opacity: 0; transform: translateY(14px) scale(0.94); }
+      70%  { opacity: 1; transform: translateY(-2px) scale(1.02); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes diceIntroSheen {
+      0%   { left: -60%; opacity: 0; }
+      20%  { opacity: 1; }
+      100% { left: 120%; opacity: 0; }
+    }
+    @media (max-width: 420px) {
+      .dice-intro-sparks i { --d: 78px; }
     }
     @media (prefers-reduced-motion: reduce) {
       .dice-intro-4, .dice-intro-b, .dice-intro-star, .dice-intro-wordmark {
@@ -6335,7 +6516,8 @@
       .dice-intro-star {
         transform: none !important;
       }
-      .dice-intro-glow { display: none !important; }
+      .dice-intro-glow, .dice-intro-streak, .dice-intro-flash, .dice-intro-ring, .dice-intro-sparks, .dice-intro-wordmark::after { display: none !important; }
+      .dice-intro-stage { animation: none !important; }
       .dice-intro { transition: opacity 0.22s ease; }
       .dice-intro.is-leaving { transform: none; }
     }
@@ -6745,8 +6927,14 @@
   <div class="dice-intro" id="dice-intro" role="presentation" aria-hidden="true">
     <div class="dice-intro-stage">
       <div class="dice-intro-glow"></div>
+      <div class="dice-intro-streak dice-intro-streak-l"></div>
+      <div class="dice-intro-streak dice-intro-streak-r"></div>
       <img class="dice-intro-piece dice-intro-4" src="/assets/die-4-v2.webp" alt="" decoding="async" onerror="this.style.display='none'">
       <img class="dice-intro-piece dice-intro-b" src="/assets/die-b-v2.webp" alt="" decoding="async" onerror="this.style.display='none'">
+      <div class="dice-intro-ring"></div>
+      <div class="dice-intro-ring dice-intro-ring-2"></div>
+      <div class="dice-intro-flash"></div>
+      <div class="dice-intro-sparks"><i style="--a:-4deg;--d:115px"></i><i style="--a:38deg;--d:88px"></i><i style="--a:56deg;--d:100px"></i><i style="--a:98deg;--d:115px"></i><i style="--a:116deg;--d:88px"></i><i style="--a:158deg;--d:100px"></i><i style="--a:176deg;--d:115px"></i><i style="--a:218deg;--d:88px"></i><i style="--a:236deg;--d:100px"></i><i style="--a:278deg;--d:115px"></i><i style="--a:296deg;--d:88px"></i><i style="--a:338deg;--d:100px"></i></div>
       <img class="dice-intro-piece dice-intro-star" src="/assets/starburst-v2.webp" alt="" decoding="async" onerror="this.style.display='none'">
     </div>
     <div class="dice-intro-wordmark">4 Bokstäver</div>
@@ -6765,6 +6953,7 @@
       var done = false;
       var leaveTimer = null;
       var removeTimer = null;
+      var clackTimer = null;
       function cleanup() {
         document.removeEventListener("keydown", onSkip, true);
         if (el) {
@@ -6777,10 +6966,11 @@
         done = true;
         clearTimeout(leaveTimer);
         clearTimeout(removeTimer);
+        clearTimeout(clackTimer);
         cleanup();
         if (!el) { r.classList.remove("intro-pending"); return; }
         el.classList.add("is-leaving");
-        var wait = immediate ? 180 : (reduced ? 220 : 380);
+        var wait = immediate ? 180 : (reduced ? 220 : 360);
         removeTimer = setTimeout(function () {
           r.classList.remove("intro-pending");
           if (el && el.parentNode) el.parentNode.removeChild(el);
@@ -6792,8 +6982,40 @@
         el.addEventListener("pointerdown", onSkip, true);
         el.addEventListener("click", onSkip, true);
       }
+      // Mjukt syntetiserat tärningsknäpp vid kollisionen, bara om ljudet är påslaget.
+      function clack() {
+        try {
+          if (done || reduced) return;
+          if (localStorage.getItem("4b_home_music_enabled") !== "1") return;
+          var AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return;
+          var c = window.__4bIntroAudio || (window.__4bIntroAudio = new AC());
+          if (c.state === "suspended") { try { var p = c.resume(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
+          var t0 = c.currentTime + 0.005;
+          // två korta knäpp tätt efter varandra (två tärningar som möts)
+          [0, 0.028].forEach(function (off, k) {
+            var t = t0 + off;
+            var len = Math.floor(c.sampleRate * 0.05);
+            var buf = c.createBuffer(1, len, c.sampleRate);
+            var d = buf.getChannelData(0);
+            for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3);
+            var n = c.createBufferSource(); n.buffer = buf;
+            var bp = c.createBiquadFilter(); bp.type = "bandpass"; bp.frequency.value = k ? 2100 : 2600; bp.Q.value = 1.1;
+            var ng = c.createGain(); ng.gain.setValueAtTime(k ? 0.05 : 0.065, t); ng.gain.exponentialRampToValueAtTime(0.0001, t + 0.045);
+            n.connect(bp); bp.connect(ng); ng.connect(c.destination);
+            n.start(t); n.stop(t + 0.05);
+            var o = c.createOscillator(); o.type = "sine";
+            o.frequency.setValueAtTime(k ? 170 : 210, t);
+            o.frequency.exponentialRampToValueAtTime(90, t + 0.07);
+            var g = c.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.07, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.09);
+            o.connect(g); g.connect(c.destination);
+            o.start(t); o.stop(t + 0.1);
+          });
+        } catch (e) {}
+      }
+      if (!reduced) clackTimer = setTimeout(clack, 650);
       // Hard timer: never waits for images, never blocks the game
-      leaveTimer = setTimeout(function () { finish(false); }, reduced ? 240 : 1160);
+      leaveTimer = setTimeout(function () { finish(false); }, reduced ? 240 : 1960);
     })();
   </script>
   <div class="container">
@@ -6837,8 +7059,6 @@
             </div>
           </div>
           <div class="mode-select">
-          <audio id="home-bg-music" src="/audio/bakgrundsmusik.mp3" loop preload="none"></audio>
-          <audio id="ambient-bg-music" src="/audio/bakgrundsmusik-ambient.mp3" loop preload="none"></audio>
 
             <div class="start-direct-grid">
               <button type="button" class="sm-opt sm-opt-primary" id="btn-start-random">
@@ -17963,151 +18183,29 @@
     </script>
     <!-- ===== RB-49 SAMMA ORD END ===== -->
 
-  <!-- ===== Ljud: musik på startsidan, ambient i resten av spelet, mjuka knapptryck ===== -->
+  <!-- ===== Ljud: diskret högtalarknapp (mjuka knapptryck via Web Audio, ingen musik) ===== -->
   <script>
   (function () {
     var KEY = "4b_home_music_enabled";
-    var FADE_MS = 600;        // på/av
-    var CROSS_MS = 1200;      // startsida <-> resten av spelet
-    var HOME_TARGET = 0.9;
-    var AMBIENT_TARGET = 0.9;
     var btn = document.getElementById("btn-home-music");
-    var home = document.getElementById("home-bg-music");
-    var ambient = document.getElementById("ambient-bg-music");
-    var modeScreen = document.getElementById("mode-screen");
-    if (!btn || !home || !ambient || !modeScreen) return;
-    var modeSelect = modeScreen.querySelector(".mode-select");
-    var others = ["online-screen", "setup-screen", "bot-setup-screen", "game-screen", "spectator-screen", "sw-screen"]
-      .map(function (id) { return document.getElementById(id); }).filter(Boolean);
-    // Rutor som öppnas ovanpå startsidan räknas som "resten av spelet".
-    var overlays = ["sb-overlay", "friends-overlay", "games-overlay", "profile-overlay", "mlog-overlay"]
-      .map(function (id) { return document.getElementById(id); }).filter(Boolean);
-
+    if (!btn) return;
     var enabled = false;
     try { enabled = localStorage.getItem(KEY) === "1"; } catch (e) {}
-    var gestureArmed = false;
-    var tracks = [
-      { el: home, target: HOME_TARGET, raf: 0, token: 0, want: false },
-      { el: ambient, target: AMBIENT_TARGET, raf: 0, token: 0, want: false }
-    ];
-
-    function hidden(el) { return !el || el.classList.contains("hidden") || el.hidden; }
-    function onFrontPage() {
-      if (hidden(modeScreen)) return false;
-      if (modeSelect && modeSelect.classList.contains("hidden")) return false;
-      for (var i = 0; i < others.length; i++) {
-        if (!others[i].classList.contains("hidden")) return false;
-      }
-      for (var j = 0; j < overlays.length; j++) {
-        if (!overlays[j].classList.contains("hidden")) return false;
-      }
-      return true;
-    }
     function renderBtn() {
       btn.setAttribute("aria-pressed", enabled ? "true" : "false");
       btn.setAttribute("aria-label", enabled ? "Ljud: på" : "Ljud: av");
       btn.setAttribute("title", enabled ? "Ljud: på" : "Ljud: av");
     }
-
-    function cancelFade(tr) {
-      tr.token++;
-      if (tr.raf) { cancelAnimationFrame(tr.raf); tr.raf = 0; }
-    }
-    function setVol(el, v) { try { el.volume = Math.max(0, Math.min(1, v)); } catch (e) {} }
-    function fade(tr, target, ms, done) {
-      cancelFade(tr);
-      var token = tr.token;
-      var from = tr.el.volume;
-      var t0 = performance.now();
-      function step(now) {
-        if (token !== tr.token) return;
-        var k = ms <= 0 ? 1 : Math.min(1, (now - t0) / ms);
-        var e = 0.5 - 0.5 * Math.cos(Math.PI * k);
-        setVol(tr.el, from + (target - from) * e);
-        if (k < 1) { tr.raf = requestAnimationFrame(step); }
-        else { tr.raf = 0; if (done) done(); }
-      }
-      tr.raf = requestAnimationFrame(step);
-    }
-    function armGesture() {
-      if (gestureArmed) return;
-      gestureArmed = true;
-      var go = function (ev) {
-        if (ev && ev.target && btn.contains(ev.target)) {
-          gestureArmed = false;
-          document.removeEventListener("pointerdown", go, true);
-          document.removeEventListener("keydown", go, true);
-          return;
-        }
-        gestureArmed = false;
-        document.removeEventListener("pointerdown", go, true);
-        document.removeEventListener("keydown", go, true);
-        sync(CROSS_MS);
-      };
-      document.addEventListener("pointerdown", go, true);
-      document.addEventListener("keydown", go, true);
-    }
-    function startTrack(tr, ms) {
-      tr.want = true;
-      if (!tr.el.paused && !tr.el.ended) { fade(tr, tr.target, ms); return; }
-      setVol(tr.el, 0);
-      var p;
-      try { p = tr.el.play(); } catch (e) { return; }
-      if (p && typeof p.then === "function") {
-        p.then(function () {
-          if (tr.want && enabled && !document.hidden) fade(tr, tr.target, ms);
-          else { try { tr.el.pause(); } catch (e) {} }
-        }).catch(function () {
-          // Autoplay blockeras tills användaren rör sidan; försök igen vid nästa tryck.
-          armGesture();
-        });
-      } else {
-        fade(tr, tr.target, ms);
-      }
-    }
-    function stopTrack(tr, ms) {
-      tr.want = false;
-      if (tr.el.paused) { cancelFade(tr); return; }
-      fade(tr, 0, ms, function () { if (!tr.want) { try { tr.el.pause(); } catch (e) {} } });
-    }
-    function pauseAll() {
-      tracks.forEach(function (tr) {
-        tr.want = false;
-        cancelFade(tr);
-        try { tr.el.pause(); } catch (e) {}
-      });
-    }
-    function sync(ms) {
-      ms = typeof ms === "number" ? ms : CROSS_MS;
-      if (!enabled) { stopTrack(tracks[0], FADE_MS); stopTrack(tracks[1], FADE_MS); return; }
-      if (document.hidden) { pauseAll(); return; }
-      var front = onFrontPage();
-      if (front) { startTrack(tracks[0], ms); stopTrack(tracks[1], ms); }
-      else { startTrack(tracks[1], ms); stopTrack(tracks[0], ms); }
-    }
-
     btn.addEventListener("click", function () {
       enabled = !enabled;
       try { localStorage.setItem(KEY, enabled ? "1" : "0"); } catch (e) {}
       renderBtn();
       if (enabled) playTap(false);
-      sync(FADE_MS);
     });
-
-    if (window.MutationObserver) {
-      var obs = new MutationObserver(function () { sync(CROSS_MS); });
-      obs.observe(modeScreen, { attributes: true, attributeFilter: ["class", "hidden"] });
-      if (modeSelect) obs.observe(modeSelect, { attributes: true, attributeFilter: ["class", "hidden"] });
-      others.forEach(function (el) { obs.observe(el, { attributes: true, attributeFilter: ["class", "hidden"] }); });
-      overlays.forEach(function (el) { obs.observe(el, { attributes: true, attributeFilter: ["class", "hidden"] }); });
-    }
-    document.addEventListener("visibilitychange", function () { sync(FADE_MS); });
-    window.addEventListener("pageshow", function () { sync(FADE_MS); });
     window.addEventListener("storage", function (e) {
       if (e.key !== KEY) return;
       enabled = e.newValue === "1";
       renderBtn();
-      sync(FADE_MS);
     });
 
     /* ----- Mysiga knapptryck: mjuk, dov filt-/träknäpp via Web Audio ----- */
@@ -18131,6 +18229,7 @@
     }
     function playTap(deep) {
       if (!enabled) return;
+      try {
       var c = ctx();
       if (!c) return;
       if (c.state === "suspended") { try { c.resume(); } catch (e) {} }
@@ -18171,6 +18270,7 @@
       ng.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.035);
       n.connect(bp); bp.connect(ng); ng.connect(lp);
       n.start(t0); n.stop(t0 + 0.06);
+      } catch (e) {}
     }
     var TAP_SELECTOR = 'button, [role="button"], summary, input[type="button"], input[type="submit"], input[type="checkbox"], input[type="radio"], select, .letter-btn';
     function isDeep(el) {
@@ -18202,7 +18302,6 @@
     }, true);
 
     renderBtn();
-    sync(FADE_MS);
   })();
   </script>
   <script id="i18n-ui">
