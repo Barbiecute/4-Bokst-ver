@@ -6920,7 +6920,7 @@
 </head>
 <body>
   <!-- ===== Ljud: diskret högtalarknapp uppe till höger ===== -->
-  <button type="button" class="sound-toggle" id="btn-home-music" aria-pressed="false" aria-label="Ljud: av" title="Ljud: av">
+  <button type="button" class="sound-toggle" id="btn-home-music" aria-pressed="true" aria-label="Ljud: på" title="Ljud: på">
     <svg class="ui-ico sound-toggle-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="22" y1="9" x2="16" y2="15"/><line x1="16" y1="9" x2="22" y2="15"/></svg>
     <svg class="ui-ico sound-toggle-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
   </button>
@@ -6986,7 +6986,7 @@
       function clack() {
         try {
           if (done || reduced) return;
-          if (localStorage.getItem("4b_home_music_enabled") !== "1") return;
+          if (localStorage.getItem("4b_home_music_enabled") === "0") return;
           var AC = window.AudioContext || window.webkitAudioContext;
           if (!AC) return;
           var c = window.__4bIntroAudio || (window.__4bIntroAudio = new AC());
@@ -16735,7 +16735,7 @@
           if (ch.length === 1 && (window.__wl ? window.__wl.lettersFor(window.__wl.activeWordLang()) : ALPHA.split("")).includes(ch)) {
             e.preventDefault();
             const v = clean(input.value);
-            if (v.length < 4) { setGuessValue(v + ch); renderPreview(); }
+            if (v.length < 4) { setGuessValue(v + ch); renderPreview(); document.dispatchEvent(new Event("4b:letterpop")); }
           }
         }
       });
@@ -18189,8 +18189,8 @@
     var KEY = "4b_home_music_enabled";
     var btn = document.getElementById("btn-home-music");
     if (!btn) return;
-    var enabled = false;
-    try { enabled = localStorage.getItem(KEY) === "1"; } catch (e) {}
+    var enabled = true;
+    try { enabled = localStorage.getItem(KEY) !== "0"; } catch (e) {}
     function renderBtn() {
       btn.setAttribute("aria-pressed", enabled ? "true" : "false");
       btn.setAttribute("aria-label", enabled ? "Ljud: på" : "Ljud: av");
@@ -18204,7 +18204,7 @@
     });
     window.addEventListener("storage", function (e) {
       if (e.key !== KEY) return;
-      enabled = e.newValue === "1";
+      enabled = e.newValue !== "0";
       renderBtn();
     });
 
@@ -18272,7 +18272,41 @@
       n.start(t0); n.stop(t0 + 0.06);
       } catch (e) {}
     }
-    var TAP_SELECTOR = 'button, [role="button"], summary, input[type="button"], input[type="submit"], input[type="checkbox"], input[type="radio"], select, .letter-btn';
+    /* ----- Mysigt, mjukt plopp för bokstäver ----- */
+    var LETTER_SELECTOR = ".letter-btn, #sw-alpha button, .scratch-input, .guess-tile-btn";
+    var WORD_SELECTOR = "#guess-input, #secret-input, #bot-secret-input, #sw-guess, .scratch-input";
+    function playPop() {
+      if (!enabled) return;
+      try {
+        var c = ctx();
+        if (!c) return;
+        if (c.state === "suspended") { try { var p = c.resume(); if (p && p.catch) p.catch(function () {}); } catch (e) {} }
+        var t0 = c.currentTime + 0.005;
+        var pitch = 1 + (Math.random() * 0.08 - 0.04);
+        var lp = c.createBiquadFilter();
+        lp.type = "lowpass";
+        lp.frequency.value = 1400;
+        lp.Q.value = 0.5;
+        var o = c.createOscillator();
+        o.type = "sine";
+        o.frequency.setValueAtTime(420 * pitch, t0);
+        o.frequency.exponentialRampToValueAtTime(560 * pitch, t0 + 0.05);
+        var g = c.createGain();
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(0.07, t0 + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.12);
+        o.connect(g); g.connect(lp); lp.connect(c.destination);
+        o.onended = function () { try { o.disconnect(); g.disconnect(); lp.disconnect(); } catch (e) {} };
+        o.start(t0); o.stop(t0 + 0.13);
+        lastTap = performance.now();
+      } catch (e) {}
+    }
+    function playControl(el) {
+      if (el.matches(LETTER_SELECTOR)) playPop();
+      else playTap(isDeep(el));
+    }
+
+    var TAP_SELECTOR = 'button, [role="button"], summary, input[type="button"], input[type="submit"], input[type="checkbox"], input[type="radio"], select, ' + LETTER_SELECTOR;
     function isDeep(el) {
       var cls = (el.className && el.className.baseVal !== undefined) ? el.className.baseVal : String(el.className || "");
       var id = el.id || "";
@@ -18288,7 +18322,7 @@
       var el = t.closest(TAP_SELECTOR);
       if (!el || el === btn || btn.contains(el)) return;
       if (el.disabled || el.getAttribute("aria-disabled") === "true") return;
-      playTap(isDeep(el));
+      playControl(el);
     }, true);
     // Tangentbord: Enter/mellanslag på en knapp ger klick med detail 0 (pekartryck har detail >= 1).
     document.addEventListener("click", function (ev) {
@@ -18298,8 +18332,46 @@
       var el = t.closest(TAP_SELECTOR);
       if (!el || el === btn || btn.contains(el)) return;
       if (el.disabled || el.getAttribute("aria-disabled") === "true") return;
-      playTap(isDeep(el));
+      playControl(el);
     }, true);
+
+    // Skrivna bokstäver i gissning, hemligt ord, Samma ord och kladd.
+    // input täcker både fysiskt tangentbord och mobilens skärmtangentbord.
+    var pendingTyping = null;
+    function typedLetters(v) {
+      try {
+        if (window.__wl) return window.__wl.cleanWordInput(v);
+      } catch (e) {}
+      return String(v || "").toUpperCase().replace(/[^A-ZÅÄÖ]/g, "");
+    }
+    document.addEventListener("beforeinput", function (ev) {
+      pendingTyping = null;
+      if (!enabled) return;
+      var t = ev.target;
+      if (!t || !t.matches || !t.matches(WORD_SELECTOR) || t.disabled || t.readOnly) return;
+      var type = ev.inputType || "";
+      if (type !== "insertText" && type !== "insertCompositionText" && type !== "insertReplacementText") return;
+      pendingTyping = { target: t, before: t.value, data: ev.data, type: type };
+    }, true);
+    document.addEventListener("input", function (ev) {
+      var p = pendingTyping;
+      if (!p || p.target !== ev.target) return;
+      // Låt fältets egna filter rensa bort ogiltiga tecken först.
+      queueMicrotask(function () {
+        if (pendingTyping === p) pendingTyping = null;
+        if (!enabled) return;
+        var t = p.target;
+        var data = typeof ev.data === "string" ? ev.data : p.data;
+        if (data === null || data === undefined) return;
+        if (!typedLetters(data)) return;
+        if (!typedLetters(t.value)) return;
+        // Samma fält kan avvisa ett ogiltigt tecken och behålla tidigare innehåll.
+        if (p.type === "insertReplacementText" && t.value === p.before) return;
+        if (p.type === "insertCompositionText" && t.value === p.before) return;
+        playPop();
+      });
+    }, false);
+    document.addEventListener("4b:letterpop", function () { playPop(); });
 
     renderBtn();
   })();
