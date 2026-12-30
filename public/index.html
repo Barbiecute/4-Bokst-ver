@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+  <script>/* RB-71: första besök? (läses innan något annat skriver i localStorage) */(function(){var b={fresh:false,link:false};try{var has=false;for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i)||"";if(/^4b/.test(k)){has=true;break;}}b.fresh=!has||localStorage.getItem("4b_onboard_v1")==="pending";}catch(e){}try{var q=new URLSearchParams(location.search);b.link=!!(q.get("rum")||q.get("room")||q.get("samma")||q.get("spectate")||/^#spectate=/i.test(location.hash||""));}catch(e){}window.__4bBoot=b;})();</script>
   <script>(function(){var r=document.documentElement;try{if(localStorage.getItem("4bokstaver_theme_v2")==="light"){r.removeAttribute("data-theme");r.style.background="";}else{r.setAttribute("data-theme","dark");}}catch(e){r.setAttribute("data-theme","dark");}})();</script>
   <script>(function(){var r=document.documentElement;try{if(sessionStorage.getItem("4b_intro_seen_v1")==="1")return;}catch(e){}r.classList.add("intro-pending");r.classList.add("intro-hold");(function(){function safety(){window.__4bIntroSafety=null;if(r.classList.contains("intro-hold")&&(document.visibilityState!=="visible"||window.__4bIntroManaged)){window.__4bIntroSafety=setTimeout(safety,1000);return;}r.classList.remove("intro-pending");r.classList.remove("intro-hold");var el=document.getElementById("dice-intro");if(el)el.remove();}window.__4bIntroSafety=setTimeout(safety,4800);})();})();</script>
   <script>(function(){var r=document.documentElement;try{var raw=localStorage.getItem("4bokstaver_settings_v1");if(!raw)return;var s=JSON.parse(raw);if(!s||typeof s!=="object")return;if(["xsmall","small","large","xlarge"].indexOf(s.textSize)>=0)r.setAttribute("data-text-size",s.textSize);if(s.highContrast)r.setAttribute("data-contrast","high");if(s.showOpponentGuesses===false)r.setAttribute("data-hide-opponent","1");if(s.plainScore)r.setAttribute("data-plain-score","1");if(s.largeMobileMenu)r.setAttribute("data-mobile-menu","large");if(s.sideBySideGuesses===true||(typeof s.sideBySideGuesses!=="boolean"&&s.preset==="young"))r.setAttribute("data-side-by-side","1");if(s.preset==="elder"||s.preset==="young"||s.preset==="custom")r.setAttribute("data-preset",s.preset);var lm=(s.layoutMode==="compact"||s.layoutMode==="normal"||s.layoutMode==="large")?s.layoutMode:(s.preset==="elder"?"large":(s.preset==="young"?"compact":"normal"));if(lm==="compact"||lm==="large")r.setAttribute("data-layout",lm);var kz=(typeof s.kladdSize==="number"&&isFinite(s.kladdSize)&&s.kladdSize>=70&&s.kladdSize<=150)?Math.round(s.kladdSize/5)*5:100;if(kz!==100){r.style.setProperty("--kladd-css",String(kz/100));r.setAttribute("data-kladd-sized","1");}if(s.kladdEnabled===false)r.setAttribute("data-kladd-off","1");}catch(e){}})();</script>
@@ -6940,7 +6941,53 @@
     .sb-lang-tab:focus-visible { outline: 2px solid var(--primary, #3B82F6); outline-offset: 2px; }
     .sb-lang-tag { margin-left: 0.3rem; }
     html[data-contrast="high"] .wl-pill-btn.active, html[data-contrast="high"] .sb-lang-tab.active { outline: 2px solid var(--text); }
-</style>
+
+    /* ===== RB-71: Genomgång för nya spelare + språkval ===== */
+    .tut-dim { position: fixed; inset: 0; background: var(--overlay-bg, rgba(3, 10, 26, 0.72)); z-index: 2147482990; pointer-events: none; }
+    .tut-spot { position: fixed; z-index: 2147482991; border-radius: 16px; pointer-events: none;
+      box-shadow: 0 0 0 3px var(--accent), 0 0 0 7px var(--accent-soft, rgba(59, 130, 246, 0.25)), 0 0 0 200vmax var(--overlay-bg, rgba(3, 10, 26, 0.72));
+      transition: left .2s ease, top .2s ease, width .2s ease, height .2s ease; }
+    .tut-dim.hidden, .tut-spot.hidden, .tut-tip.hidden { display: none !important; }
+    .tut-tip { position: fixed; z-index: 2147482995; width: min(360px, calc(100vw - 24px)); box-sizing: border-box;
+      background: var(--surface); color: var(--text); border: 1px solid var(--accent-border, var(--border)); border-radius: 18px;
+      box-shadow: var(--shadow-modal, 0 24px 64px rgba(0,0,0,.35)); padding: 0.95rem 1rem 0.8rem; font-size: 0.94rem; line-height: 1.45; text-align: left;
+      animation: tutIn .22s ease both; }
+    .tut-tip .tut-step { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-text, var(--accent)); margin-bottom: 0.3rem; }
+    .tut-tip .tut-title { font-family: var(--font-display, inherit); font-weight: 700; font-size: 1.12rem; margin-bottom: 0.35rem; }
+    .tut-tip .tut-body b { font-weight: 800; }
+    .tut-tip .tut-note { display: block; margin-top: 0.55rem; padding: 0.45rem 0.6rem; border-radius: 10px; background: var(--accent-soft, rgba(59,130,246,.12)); font-size: 0.86rem; }
+    .tut-actions { display: flex; gap: 0.6rem; align-items: center; justify-content: space-between; margin-top: 0.8rem; }
+    .tut-skip { background: none; border: 0; color: var(--text-muted); font: inherit; font-size: 0.84rem; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; padding: 0.4rem 0.1rem; }
+    .tut-next { flex: 0 0 auto !important; width: auto !important; min-width: 7.5rem; padding: 0.6rem 1.2rem !important; border-radius: 999px !important; margin: 0 !important; }
+    .tut-chip { display: inline-block; padding: 0 0.4em; border-radius: 6px; font-weight: 700; line-height: 1.35; }
+    .tut-chip.y { background: var(--warning-soft, rgba(245,158,11,.18)); color: var(--warning-text, #B45309); border: 1px solid var(--warning-border, rgba(245,158,11,.4)); }
+    .tut-chip.g { background: var(--success-soft, rgba(16,185,129,.18)); color: var(--success-text, #047857); border: 1px solid var(--success-border, rgba(16,185,129,.4)); }
+    .tut-chip.r { background: var(--danger-soft, rgba(239,68,68,.12)); color: var(--danger-text, #B91C1C); border: 1px solid var(--danger-border, rgba(239,68,68,.35)); }
+    @keyframes tutIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+    .tut-sc { white-space: nowrap; }
+    .tut-lang-opt:focus { outline: none; }
+    .tut-lang-opt:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+    .rules-tut-btn { margin-right: auto; }
+    .tut-lang-ov { z-index: 1600; }
+    .tut-lang-modal { max-width: 400px; text-align: center; }
+    .tut-lang-logo { font-size: 2rem; line-height: 1; margin-bottom: 0.4rem; }
+    .tut-lang-title { font-family: var(--font-display, inherit); font-weight: 700; font-size: 1.2rem; margin-bottom: 1rem; line-height: 1.3; }
+    .tut-lang-opts { display: grid; gap: 0.6rem; margin-bottom: 1rem; }
+    .tut-lang-opt { display: flex; align-items: center; gap: 0.8rem; width: 100%; padding: 0.85rem 1rem; border-radius: 14px; cursor: pointer; text-align: left;
+      background: var(--surface2); color: var(--text); border: 2px solid var(--border); font: inherit; transition: border-color .15s ease, background .15s ease; }
+    .tut-lang-opt:hover { border-color: var(--accent-border, var(--accent)); }
+    .tut-lang-opt.active { border-color: var(--accent); background: var(--accent-soft, var(--surface2)); box-shadow: 0 0 0 3px var(--accent-soft, transparent); }
+    .tut-lang-flag { font-size: 1.7rem; line-height: 1; }
+    .tut-lang-txt { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+    .tut-lang-name { font-weight: 800; font-size: 1.05rem; }
+    .tut-lang-sub { font-size: 0.82rem; color: var(--text-muted); }
+    .tut-lang-rec { font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; padding: 0.15rem 0.5rem; border-radius: 999px; background: var(--accent); color: #fff; }
+    .tut-lang-rec.hidden { display: none; }
+    .tut-lang-go { width: 100%; }
+    .tut-lang-desc { margin-top: 0.7rem; font-size: 0.82rem; color: var(--text-muted); }
+    @media (prefers-reduced-motion: reduce) { .tut-tip, .tut-spot, .tut-lang-opt { animation: none !important; transition: none !important; } }
+    html.tut-on #qd-tab { z-index: 1 !important; }
+  </style>
   <script>(function(){var r=document.documentElement;try{var raw=localStorage.getItem("4bokstaver_settings_v1");if(!raw)return;var s=JSON.parse(raw);if(!s||typeof s!=="object"||s.showSideTab!==true)return;r.setAttribute("data-side-tab","1");var q=s.sideTabSections;if(q&&typeof q==="object"){if(q.myGuesses===false)r.setAttribute("data-qd-hide-my","1");if(q.opponentGuesses===false)r.setAttribute("data-qd-hide-opp","1");if(q.alphabet===false)r.setAttribute("data-qd-hide-alpha","1");}}catch(e){}})();</script>
 </head>
 <body>
@@ -9705,6 +9752,13 @@
           gameStatus.textContent = `Poäng: ${result.text}  \u2022  Fortsätt gissa!`;
         }
       }).then(() => {
+        // RB-71: genomgångens övningsrunda – ingen resultatruta, inget sparas
+        if (window.__4bTut && window.__4bTut.inGame && window.__4bTut.inGame()) {
+          revealingGuess = false;
+          setGuessControlsLocked(!!wonNow);
+          window.__4bTut.onGuess(guess, result.text, wonNow);
+          return;
+        }
         if (wonNow) {
           setGuessControlsLocked(true);
           setTimeout(() => {
@@ -11412,11 +11466,14 @@
           loadBoard();
           pollChallenges();
           if (typeof window.__mgRefreshList === "function") window.__mgRefreshList();
+          const hadPendingAction = !!pendingAfterNameAction;
           if (pendingAfterNameAction) {
             const fn = pendingAfterNameAction;
             pendingAfterNameAction = null;
             fn(true);
           }
+          // RB-71: nytt konto -> genomgång (inte vid inbjudningslänk, väntande åtgärd eller övertaget gammalt namn)
+          try { if (window.__4bTut && window.__4bTut.onAuth) window.__4bTut.onAuth({ mode: authMode, claimed: !!data.claimedExisting, hadPending: hadPendingAction }); } catch (e) {}
         } catch (err) {
           nameError.textContent = "Nätverksfel. Kontrollera anslutningen och försök igen.";
         } finally {
@@ -13519,10 +13576,12 @@
             sendVisit();
             pollChallenges();
             if (typeof window.__mgRefreshList === "function") window.__mgRefreshList();
+            try { window.__4bAuthState = "in"; window.dispatchEvent(new CustomEvent("4b:authcheck", { detail: { loggedIn: true } })); } catch (e) {}
             handlePendingRoomLink();
             return;
           }
         } catch (e) {}
+        try { window.__4bAuthState = "out"; window.dispatchEvent(new CustomEvent("4b:authcheck", { detail: { loggedIn: false } })); } catch (e) {}
         const handledRoom = handlePendingRoomLink();
         if (!handledRoom) {
           let skipped = false;
@@ -18848,5 +18907,505 @@
       if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", markFloat); else markFloat();
     })();
     </script>
+  <script id="rb71-tutorial">
+/* ===== RB-71: Språkval, regler första gången och genomgång för nya spelare =====
+   Första besöket: intro -> språkval (Svenska/English) -> reglerna -> inloggning/skapa konto.
+   Efter "Skapa konto" startar en guidad övningsrunda mot datorn (fast hemligt ord, solo-läge som
+   aldrig sparas eller påverkar rating/topplista) och sedan en snabb titt i Inställningar.
+   Befintliga användare (sparad data eller inloggad session) får inget av detta automatiskt.
+   Genomgången kan köras igen från Regler. */
+(function () {
+  var ST_KEY = "4b_tutorial_v1";      // pending | game | settings | done | skipped
+  var ONB_KEY = "4b_onboard_v1";      // pending | done   (språkval + regler första gången)
+  var boot = window.__4bBoot || { fresh: false, link: false };
+  var root = document.documentElement;
+  function $(id) { return document.getElementById(id); }
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function ui() { return window.__lang ? window.__lang.ui() : "sv"; }
+  function wl() { return window.__lang ? window.__lang.word() : "sv"; }
+  function reduced() { try { return !!(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) { return false; } }
+  function isShown(el) {
+    if (!el || !el.isConnected) return false;
+    if (el.closest(".hidden,[hidden]")) return false;
+    var st = getComputedStyle(el);
+    if (st.display === "none" || st.visibility === "hidden") return false;
+    var r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  }
+  function introBusy() { return root.classList.contains("intro-pending") || !!document.getElementById("dice-intro"); }
+  if (boot.fresh && lsGet(ONB_KEY) !== "pending" && lsGet(ONB_KEY) !== "done") lsSet(ONB_KEY, "pending");
+
+  // ---------- Ord för övningsrundan (alla finns i respektive lista med hemliga ord) ----------
+  var WORDS = {
+    sv: { seq: ["barn", "brev", "land", "hand"], two: "A", two2: "N" },
+    en: { seq: ["rain", "trip", "land", "hand"], two: "A", two2: "N" }
+  };
+  function W() { return WORDS[tutLang] || WORDS.sv; }
+  function sc(i) { var w = W().seq; return scoreGuess(w[3], w[i]); }
+  function U(s) { return String(s).toUpperCase(); }
+  function dash(s) { return String(s.text || s).replace("-", "–"); }
+
+  // ---------- Texter ----------
+  function tx(key) {
+    var en = ui() === "en", w = W().seq, s;
+    var g = function (i) { return "<b>" + U(w[i]) + "</b>"; };
+    var gissa = en ? "<b>Guess</b>" : "<b>Gissa</b>";
+    switch (key) {
+      case "welcome.t": return en ? "Welcome to 4 Bokstäver! 🎲" : "Välkommen till 4 Bokstäver! 🎲";
+      case "welcome": return en
+        ? "Let's play a quick practice round against the computer. The computer has picked a secret word with four different letters – your job is to work out which one. The practice doesn't affect your rating, the leaderboard or your matches.<span class='tut-note'>" + (tutLang === "en" ? "You're playing with <b>English words</b> (A–Z)." : "You're playing with <b>Swedish words</b> (A–Ö).") + "</span>"
+        : "Vi kör en kort övningsrunda mot datorn. Datorn har valt ett hemligt ord med fyra olika bokstäver – din uppgift är att lista ut vilket. Övningen påverkar inte rating, topplista eller dina matcher.<span class='tut-note'>" + (tutLang === "en" ? "Du spelar med <b>engelska ord</b> (A–Z)." : "Du spelar med <b>svenska ord</b> (A–Ö).") + "</span>";
+      case "g1": return en ? "First guess: " + g(0) + ". We've already typed it in for you – tap " + gissa + "."
+        : "Första gissningen: " + g(0) + ". Vi har redan skrivit in ordet – tryck på " + gissa + ".";
+      case "score": s = sc(0); return en
+        ? g(0) + " scored <b>" + dash(s) + "</b>: <b>" + s.total + " correct letters · " + s.exact + " in the right place</b>. The first number is how many of the letters are in the secret word, the second how many sit in exactly the right place. It doesn't say which ones – that's the puzzle! <b>4–4</b> means you've found the word."
+        : g(0) + " fick <b>" + dash(s) + "</b>: <b>" + s.total + " rätt bokstäver · " + s.exact + " på rätt plats</b>. Första siffran är hur många av bokstäverna som finns i det hemliga ordet, den andra hur många som sitter på exakt rätt plats. Den säger inte vilka – det är det som är kluringen! <b>4–4</b> betyder att du hittat ordet.";
+      case "alpha": return en
+        ? "<b>The alphabet:</b> the letters in " + g(0) + " turned <span class='tut-chip y'>yellow</span> = maybe. Tap a letter to change its colour: <span class='tut-chip y'>yellow</span> maybe → <span class='tut-chip g'>green</span> definitely in the word → <span class='tut-chip r'>red</span> not in the word → unmarked. Give it a try!"
+        : "<b>Alfabetet:</b> bokstäverna i " + g(0) + " blev <span class='tut-chip y'>gula</span> = kanske. Tryck på en bokstav för att byta färg: <span class='tut-chip y'>gul</span> kanske → <span class='tut-chip g'>grön</span> finns säkert → <span class='tut-chip r'>röd</span> finns inte → omarkerad. Prova gärna!";
+      case "alphaDrawer": return en ? " The alphabet is in the side tab at the edge of the screen." : " Alfabetet ligger i sidofliken vid kanten av skärmen.";
+      case "g2": return en ? "Next guess: " + g(1) + ". It checks whether " + U(w[1][0]) + " and " + U(w[1][1]) + " are in the word – tap " + gissa + "."
+        : "Nästa gissning: " + g(1) + ". Den testar om " + U(w[1][0]) + " och " + U(w[1][1]) + " finns i ordet – tryck på " + gissa + ".";
+      case "zero": s = U(w[1]).split("").join(", "); return en
+        ? "<b>0–0</b>! None of " + s + " are in the word, so they turned <span class='tut-chip r'>red</span> automatically. That means the two correct letters in " + g(0) + " must be <b>" + W().two + "</b> and <b>" + W().two2 + "</b>."
+        : "<b>0–0</b>! Ingen av " + s + " finns i ordet, så de blev <span class='tut-chip r'>röda</span> automatiskt. Då måste de två rätta bokstäverna i " + g(0) + " vara <b>" + W().two + "</b> och <b>" + W().two2 + "</b>.";
+      case "kladd": return en
+        ? "<b>The scratchpad (kladd):</b> type letters into the four boxes to try out combinations, and tap the lock to pin a letter you know is in the right place. Feel free to try – we'll type the next guess for you."
+        : "<b>Kladden:</b> skriv bokstäver i de fyra rutorna för att testa kombinationer, och tryck på låset för att låsa en bokstav du vet sitter rätt. Prova gärna – nästa gissning skriver vi åt dig.";
+      case "g3": return en ? "Try " + g(2) + ": it keeps " + W().two + " and " + W().two2 + " and tests two new letters, " + U(w[2][0]) + " and " + U(w[2][3]) + ". Tap " + gissa + "."
+        : "Testa " + g(2) + ": den behåller " + W().two + " och " + W().two2 + " och testar två nya bokstäver, " + U(w[2][0]) + " och " + U(w[2][3]) + ". Tryck på " + gissa + ".";
+      case "g4": s = sc(2); return en
+        ? "<b>" + dash(s) + "</b>: three letters are in the word and all three are in the right place! Swap one letter – try " + g(3) + "."
+        : "<b>" + dash(s) + "</b>: tre bokstäver finns och alla tre sitter på rätt plats! Byt ut en bokstav – prova " + g(3) + ".";
+      case "win.t": return en ? "Correct! 🎉" : "Rätt! 🎉";
+      case "win": return en
+        ? "The word was " + g(3) + " and you solved it in 4 guesses. In real matches you and your opponent take turns guessing each other's words – whoever needs the fewest guesses wins."
+        : "Ordet var " + g(3) + " och du klarade det på 4 gissningar. I riktiga matcher turas du och motspelaren om att gissa varandras ord – den som behöver minst gissningar vinner.";
+      case "set": return en ? "Last step: tap <b>Settings</b> ⚙️ up here." : "Sista steget: tryck på <b>Inställningar</b> ⚙️ här uppe.";
+      case "setLang": return tutLang === "en"
+        ? (en ? "<b>Language:</b> Menu language sets buttons and texts. You're playing with <b>English words</b> and the English alphabet A–Z. Choose <b>Svenska</b> under <b>Word language</b> to play 4 Bokstäver with Swedish words and the Swedish alphabet A–Ö (with Å, Ä, Ö). The leaderboard and rating are separate for each word language."
+              : "<b>Språk:</b> Menyspråk styr knappar och texter. Du spelar just nu med <b>engelska ord</b> och det engelska alfabetet A–Z. Välj <b>Svenska</b> under <b>Ordspråk</b> för att spela 4 Bokstäver med svenska ord och alfabetet A–Ö. Topplistan och ratingen är separata för varje ordspråk.")
+        : (en ? "<b>Language:</b> Menu language sets buttons and texts. Under <b>Word language</b> you can choose <b>English</b> – then you play 4 Bokstäver with English words and the English alphabet A–Z. The leaderboard and rating are separate for each word language."
+              : "<b>Språk:</b> Menyspråk styr knappar och texter. Under <b>Ordspråk</b> kan du välja <b>English</b> – då spelar du 4 Bokstäver med engelska ord och det engelska alfabetet A–Z. Topplistan och ratingen är separata för varje ordspråk.");
+      case "setKladd": return en
+        ? "<b>Scratchpad:</b> turn the scratch boxes on or off here. Under <b>More settings</b> you choose the number of rows and their size. Theme (dark/light) and text size are here too."
+        : "<b>Kladd:</b> här slår du på eller av kladdrutorna. Under <b>Fler inställningar</b> väljer du antal kladdrader och storlek. Här finns också tema (mörkt/ljust) och textstorlek.";
+      case "setRules": return en
+        ? "You can always find the <b>rules</b> here. From the rules you can also replay this tutorial."
+        : "<b>Reglerna</b> hittar du alltid här. Där kan du också köra den här genomgången igen.";
+      case "wlStart": return en
+        ? "You can also switch word language right on the start page: 🇸🇪 Svenska or 🇬🇧 English. Now you're ready – good luck!"
+        : "Ordspråket kan du också byta direkt på startsidan: 🇸🇪 Svenska eller 🇬🇧 English. Nu är du redo – lycka till!";
+      case "resume.t": return en ? "Continue the tutorial?" : "Fortsätta genomgången?";
+      case "resume": return en ? "The page reloaded in the middle of the tutorial." : "Sidan laddades om mitt i genomgången.";
+      case "status": return en ? "Practice round: the computer has picked a secret word." : "Övningsrunda: datorn har valt ett hemligt ord.";
+      case "btn.start": return en ? "Let's go" : "Kör igång";
+      case "btn.next": return en ? "Next" : "Nästa";
+      case "btn.on": return en ? "Continue" : "Vidare";
+      case "btn.done": return en ? "Done!" : "Klar!";
+      case "btn.resume": return en ? "Continue" : "Fortsätt";
+      case "btn.skip": return en ? "Skip tutorial" : "Hoppa över";
+      case "step": return en ? "Tutorial" : "Genomgång";
+      case "replay": return en ? "🎓 Play the tutorial" : "🎓 Spela genomgången";
+    }
+    return "";
+  }
+
+  // ---------- Steg ----------
+  function guessCard() { var i = $("guess-input"); return i ? i.closest(".card") : null; }
+  function alphaTarget() {
+    var g = $("letter-grid"); var c = g ? (g.closest(".card") || g) : null;
+    if (isShown(g)) return c;
+    var tab = $("qd-tab"); if (isShown(tab)) return tab;
+    return null;
+  }
+  function firstRow() { return document.querySelector("#history-list .history-item") || $("history-card"); }
+  function kladdOk() { return root.getAttribute("data-kladd-off") !== "1" && isShown($("scratchpad-card")); }
+  var GUESS_ALLOW = ["#btn-guess", "#alpha-type-submit", "#guess-input"];
+  var STEPS = [
+    { id: "welcome", phase: "game", title: "welcome.t", text: "welcome", btn: "btn.start" },
+    { id: "g1", phase: "game", text: "g1", target: guessCard, guess: 0, allow: GUESS_ALLOW },
+    { id: "score", phase: "game", text: "score", target: firstRow, btn: "btn.next" },
+    { id: "alpha", phase: "game", text: "alpha", target: alphaTarget, btn: "btn.next", allow: ["#letter-grid"] },
+    { id: "g2", phase: "game", text: "g2", target: guessCard, guess: 1, allow: GUESS_ALLOW },
+    { id: "zero", phase: "game", text: "zero", target: alphaTarget, btn: "btn.next", allow: ["#letter-grid"] },
+    { id: "kladd", phase: "game", text: "kladd", target: function () { return $("scratchpad-card"); }, btn: "btn.next", allow: ["#scratchpad-card"], skipIf: function () { return !kladdOn || !kladdOk(); } },
+    { id: "g3", phase: "game", text: "g3", target: guessCard, guess: 2, allow: GUESS_ALLOW },
+    { id: "g4", phase: "game", text: "g4", target: guessCard, guess: 3, allow: GUESS_ALLOW },
+    { id: "win", phase: "game", title: "win.t", text: "win", btn: "btn.on" },
+    { id: "set", phase: "settings", text: "set", target: function () { return $("btn-settings-top"); }, allow: ["#btn-settings-top"], waitSettings: true },
+    { id: "setLang", phase: "settings", text: "setLang", target: function () { return document.querySelector("#settings-overlay .settings-lang-group"); }, btn: "btn.next", allow: ["#settings-overlay .settings-lang-group"] },
+    { id: "setKladd", phase: "settings", text: "setKladd", target: function () { return $("settings-row-kladd-enabled"); }, btn: "btn.next" },
+    { id: "setRules", phase: "settings", text: "setRules", target: function () { return $("btn-settings-rules"); }, btn: "btn.next", skipIf: function () { return !isShown($("btn-settings-rules")); } },
+    { id: "wlStart", phase: "settings", text: "wlStart", target: function () { return $("wl-start-toggle"); }, btn: "btn.done", allow: ["#wl-start-toggle"] }
+  ];
+  function stepIndex(id) { for (var i = 0; i < STEPS.length; i++) if (STEPS[i].id === id) return i; return 0; }
+
+  // ---------- Overlay-element ----------
+  var dimEl = null, spotEl = null, tipEl = null;
+  function ensureEls() {
+    if (tipEl) return;
+    dimEl = document.createElement("div"); dimEl.className = "tut-dim hidden"; dimEl.setAttribute("data-i18n-skip", "");
+    spotEl = document.createElement("div"); spotEl.className = "tut-spot hidden"; spotEl.setAttribute("data-i18n-skip", "");
+    tipEl = document.createElement("div"); tipEl.className = "tut-tip hidden"; tipEl.setAttribute("data-i18n-skip", "");
+    tipEl.setAttribute("role", "dialog"); tipEl.setAttribute("aria-live", "polite"); tipEl.id = "tut-tip";
+    document.body.appendChild(dimEl); document.body.appendChild(spotEl); document.body.appendChild(tipEl);
+    tipEl.addEventListener("click", function (e) {
+      var b = e.target.closest && e.target.closest("[data-tut]");
+      if (!b) return;
+      var a = b.getAttribute("data-tut");
+      if (a === "skip") finish("skipped");
+      else if (a === "next") next();
+      else if (a === "resume") resume(true);
+      else if (a === "noresume") { finish("skipped"); }
+    });
+  }
+
+  var active = false, cur = null, idx = -1, tutLang = "sv", waiting = false, rafId = 0, ending = false, resumeCard = false;
+  var savedRO = null, kladdOn = true;
+
+  function renderTip() {
+    if (!tipEl) return;
+    var h = "";
+    if (resumeCard) {
+      h = "<div class='tut-title'>" + tx("resume.t") + "</div><div class='tut-body'>" + tx("resume") + "</div>" +
+        "<div class='tut-actions'><button type='button' class='tut-skip' data-tut='noresume'>" + tx("btn.skip") + "</button><button type='button' class='btn-primary tut-next' data-tut='resume'>" + tx("btn.resume") + "</button></div>";
+    } else if (cur) {
+      var visibleSteps = STEPS.filter(function (s) { return s.id !== "kladd" || kladdOn; });
+      var n = visibleSteps.indexOf(cur) + 1;
+      var body = tx(cur.text).replace(/(\d)–(\d)/g, "<span class='tut-sc'>$1–$2</span>");
+      if ((cur.id === "alpha" || cur.id === "zero") && cur._t && cur._t.id === "qd-tab") body += tx("alphaDrawer");
+      h = "<div class='tut-step'>" + tx("step") + " · " + Math.max(1, n) + "/" + visibleSteps.length + "</div>" +
+        (cur.title ? "<div class='tut-title'>" + tx(cur.title) + "</div>" : "") +
+        "<div class='tut-body'>" + body + "</div>" +
+        "<div class='tut-actions'>" + (cur.id === "wlStart" ? "<span></span>" : "<button type='button' class='tut-skip' data-tut='skip'>" + tx("btn.skip") + "</button>") +
+        (cur.btn ? "<button type='button' class='btn-primary tut-next' data-tut='next'>" + tx(cur.btn) + "</button>" : "") + "</div>";
+    }
+    tipEl.innerHTML = h; tipEl.setAttribute("data-step", resumeCard ? "resume" : (cur ? cur.id : ""));
+  }
+
+  function place() {
+    rafId = 0;
+    if (!active && !resumeCard) return;
+    rafId = requestAnimationFrame(place);
+    if (active && cur && cur.phase === "game" && idx > 0 && !ending && !isShown($("game-screen"))) { finish("skipped", true); return; }
+    if (active && cur && cur.waitSettings && isShown($("settings-overlay"))) { setTimeout(next, reduced() ? 50 : 250); cur = Object.assign({}, cur, { waitSettings: false }); return; }
+    if (waiting) { tipEl.classList.add("hidden"); spotEl.classList.add("hidden"); dimEl.classList.add("hidden"); return; }
+    var t = active && cur && cur.target ? cur.target() : null;
+    if (t && !isShown(t)) t = null;
+    if (cur) cur._t = t;
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var r = null;
+    if (t) {
+      var b = t.getBoundingClientRect(), pad = 6;
+      r = { left: Math.max(4, b.left - pad), top: Math.max(4, b.top - pad), right: Math.min(vw - 4, b.right + pad), bottom: Math.min(vh - 4, b.bottom + pad) };
+      spotEl.style.left = r.left + "px"; spotEl.style.top = r.top + "px";
+      spotEl.style.width = Math.max(0, r.right - r.left) + "px"; spotEl.style.height = Math.max(0, r.bottom - r.top) + "px";
+      spotEl.classList.remove("hidden"); dimEl.classList.add("hidden");
+    } else {
+      spotEl.classList.add("hidden"); dimEl.classList.remove("hidden");
+    }
+    tipEl.classList.remove("hidden");
+    var tw = tipEl.offsetWidth, th = tipEl.offsetHeight, gap = 12, left, top;
+    if (r) {
+      left = Math.min(Math.max(12, (r.left + r.right) / 2 - tw / 2), vw - tw - 12);
+      if (vh - r.bottom >= th + gap + 8) top = r.bottom + gap;
+      else if (r.top >= th + gap + 8) top = r.top - gap - th;
+      else top = vh - th - 12;
+    } else {
+      left = (vw - tw) / 2; top = Math.max(12, (vh - th) / 2);
+    }
+    tipEl.style.left = Math.round(left) + "px"; tipEl.style.top = Math.round(Math.max(8, top)) + "px";
+  }
+  function startLoop() { if (!rafId) rafId = requestAnimationFrame(place); }
+
+  function scrollToTarget() {
+    if (!cur || !cur.target) return;
+    var t = cur.target();
+    if (!t || !isShown(t)) return;
+    var b = t.getBoundingClientRect();
+    var vh = window.innerHeight;
+    if (b.top < 70 || b.bottom > vh - 200) {
+      try { t.scrollIntoView({ block: b.height > vh * 0.45 ? "start" : "center", behavior: reduced() ? "auto" : "smooth" }); } catch (e) { t.scrollIntoView(); }
+    }
+  }
+
+  function fillGuess() {
+    var inp = $("guess-input");
+    if (!inp || !cur || cur.guess == null) return;
+    inp.value = U(W().seq[cur.guess]);
+    try { inp.dispatchEvent(new Event("input", { bubbles: true })); } catch (e) {}
+  }
+
+  function go(i) {
+    while (i < STEPS.length && STEPS[i].skipIf && STEPS[i].skipIf()) i++;
+    if (i >= STEPS.length) { finish("done"); return; }
+    idx = i; cur = STEPS[i]; waiting = false;
+    lsSet(ST_KEY, cur.phase);
+    if (cur.id === "set") enterSettingsPhase();
+    if (cur.id === "wlStart") closeSettings();
+    if (cur.guess != null) fillGuess();
+    renderTip();
+    setTimeout(scrollToTarget, 30);
+    startLoop();
+    setTimeout(function () { var b = tipEl.querySelector(".tut-next"); if (b && !("ontouchstart" in window)) try { b.focus({ preventScroll: true }); } catch (e) {} }, 60);
+  }
+  function next() { if (!active) return; go(idx + 1); }
+
+  // ---------- Övningsrundan ----------
+  function lockInput(on) {
+    var inp = $("guess-input"); if (!inp) return;
+    if (on) { if (savedRO === null) savedRO = inp.readOnly; inp.readOnly = true; }
+    else if (savedRO !== null) { inp.readOnly = savedRO; savedRO = null; }
+  }
+  function closeRules() { var ro = $("rules-overlay"); if (ro && !ro.classList.contains("hidden")) { var c = $("btn-rules-close"); if (c) c.click(); else ro.classList.add("hidden"); } }
+  function closeSettings() { var so = $("settings-overlay"); if (so && !so.classList.contains("hidden")) { var was = active; active = false; var c = $("btn-settings-close"); if (c) c.click(); else so.classList.add("hidden"); active = was; } }
+  function startGame() {
+    tutLang = wl() === "en" ? "en" : "sv";
+    closeRules();
+    lockInput(true);
+    try { if (typeof resetLetters === "function") resetLetters(); } catch (e) {}
+    try { if (typeof resetScratchpad === "function") resetScratchpad(); } catch (e) {}
+    startComputerGame();
+    secret = W().seq[3];
+    try { localGameLang = tutLang; } catch (e) {}
+    var st = $("game-status"); if (st) { st.className = "status info"; st.textContent = tx("status"); }
+    try { var inp = $("guess-input"); if (inp) inp.blur(); } catch (e) {}
+    root.classList.add("tut-on");
+    kladdOn = kladdOk();
+  }
+  function cleanupGame() {
+    lockInput(false);
+    try { if (typeof resetLetters === "function") resetLetters(); } catch (e) {}
+    try { if (typeof resetScratchpad === "function") resetScratchpad(); } catch (e) {}
+    var inp = $("guess-input"); if (inp) inp.value = "";
+    try { if (typeof cancelCenteredReveal === "function") cancelCenteredReveal(); } catch (e) {}
+    try { revealingGuess = false; } catch (e) {}
+    if (isShown($("game-screen")) && typeof switchToModeMenu === "function") { switchToModeMenu(); }
+    try { mode = ""; secret = ""; gameOver = false; guesses = 0; } catch (e) {}
+    try { if (typeof resetHistory === "function") resetHistory(); } catch (e) {}
+  }
+  function enterSettingsPhase() {
+    if (isShown($("game-screen"))) { ending = true; cleanupGame(); ending = false; }
+    try { window.scrollTo({ top: 0, behavior: "auto" }); } catch (e) {}
+  }
+
+  function start(fromIdx) {
+    if (active) return;
+    ensureEls();
+    resumeCard = false;
+    active = true; ending = false;
+    tutLang = wl() === "en" ? "en" : "sv";
+    var i = fromIdx || 0;
+    if (STEPS[i].phase === "game") startGame();
+    go(i);
+  }
+  function finish(state, silent) {
+    if (!active && !resumeCard) return;
+    var wasGame = cur && cur.phase === "game";
+    active = false; resumeCard = false; waiting = false;
+    ending = true;
+    lsSet(ST_KEY, state || "done");
+    if (wasGame) cleanupGame(); else lockInput(false);
+    if (cur && (cur.phase === "settings") && state !== "done") closeSettings();
+    ending = false;
+    cur = null; idx = -1;
+    root.classList.remove("tut-on");
+    if (tipEl) { tipEl.classList.add("hidden"); spotEl.classList.add("hidden"); dimEl.classList.add("hidden"); }
+    if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+  }
+  function resume(yes) {
+    var st = lsGet(ST_KEY);
+    resumeCard = false;
+    if (!yes) { finish("skipped"); return; }
+    start(st === "settings" ? stepIndex("set") : 0);
+  }
+
+  // Händelser från spelet
+  window.__4bTut = {
+    inGame: function () { return active && !!cur && cur.phase === "game"; },
+    active: function () { return active; },
+    onGuess: function (g, text, won) {
+      if (!active) return;
+      waiting = false;
+      lockInput(true);
+      if (won) { go(stepIndex("win")); return; }
+      if (cur && cur.guess != null) go(idx + 1); else renderTip();
+    },
+    onAuth: function (info) {
+      if (!info || info.mode !== "register") return;
+      if (lsGet(ONB_KEY) !== "done") lsSet(ONB_KEY, "done");
+      if (info.claimed || info.hadPending || boot.link) return;
+      var st = lsGet(ST_KEY);
+      if (st === "done" || st === "skipped") return;
+      lsSet(ST_KEY, "pending");
+      setTimeout(function () { if (!active) start(0); }, 400);
+    },
+    start: function () { start(0); },
+    finish: finish
+  };
+
+  // ---------- Spärra resten av sidan under genomgången ----------
+  function allowedTarget(t) {
+    if (!t || !t.closest) return false;
+    if (t.closest(".tut-tip,.tut-lang-ov")) return true;
+    var al = (cur && !waiting && cur.allow) || [];
+    for (var i = 0; i < al.length; i++) if (t.closest(al[i])) return true;
+    return false;
+  }
+  function guard(e) {
+    if (!active) return;
+    var t = e.target;
+    if (allowedTarget(t)) {
+      if (e.type === "click" && cur && cur.guess != null && t.closest("#btn-guess,#alpha-type-submit")) {
+        fillGuess();
+        waiting = true;
+      }
+      return;
+    }
+    e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+  }
+  ["pointerdown", "pointerup", "mousedown", "mouseup", "touchend", "click", "dblclick", "contextmenu", "submit"].forEach(function (ev) { window.addEventListener(ev, guard, true); });
+  window.addEventListener("keydown", function (e) {
+    if (!active) return;
+    var t = e.target;
+    if (t && t.closest && t.closest(".tut-tip")) return;
+    if (cur && cur.guess != null && e.key === "Enter" && t && t.id === "guess-input") { fillGuess(); waiting = true; return; }
+    if (e.key === "Tab") return;
+    if (allowedTarget(t) && e.key !== "Escape") return;
+    if (e.key === "Escape" || e.key === "Enter" || e.key === " " || e.key.length === 1 || e.key === "Backspace") {
+      if (e.key === "Escape" || !(t && t.closest && t.closest("input,textarea,select,[contenteditable]")) || true) {
+        e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+      }
+    }
+  }, true);
+  window.addEventListener("resize", function () { if (active) startLoop(); });
+
+  // ---------- Regler: knapp för att köra genomgången ----------
+  (function addReplay() {
+    var row = document.querySelector("#rules-overlay .sb-close-row");
+    if (!row || $("btn-rules-tutorial")) return;
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "btn-secondary rules-tut-btn"; b.id = "btn-rules-tutorial"; b.setAttribute("data-i18n-skip", "");
+    b.textContent = tx("replay");
+    row.insertBefore(b, row.firstChild);
+    b.addEventListener("click", function () {
+      closeRules();
+      var so = $("settings-overlay"); if (so && !so.classList.contains("hidden")) closeSettings();
+      setTimeout(function () { start(0); }, 120);
+    });
+    if (window.__lang) window.__lang.onChange(function () { b.textContent = tx("replay"); if (active || resumeCard) renderTip(); renderLang(); });
+  })();
+
+  // ---------- Första besöket: språkval -> regler -> inloggning ----------
+  var nameOv = $("name-overlay"), holdName = false, wantName = false, langOv = null, langPick = null;
+  if (nameOv && window.MutationObserver) new MutationObserver(function () {
+    if (holdName && !nameOv.classList.contains("hidden")) { wantName = true; nameOv.classList.add("hidden"); }
+  }).observe(nameOv, { attributes: true, attributeFilter: ["class"] });
+  function releaseName() {
+    holdName = false;
+    if (wantName && nameOv) {
+      wantName = false;
+      nameOv.classList.remove("hidden");
+      setTimeout(function () { var i = $("player-name-input"); if (i) try { i.focus(); } catch (e) {} }, 60);
+    }
+  }
+  var LT = {
+    sv: { t: "Välkommen! Vilket språk vill du spela på?", d: "Du kan byta när som helst i Inställningar.", c: "Fortsätt", sv: "Svenska ord · alfabetet A–Ö", en: "Engelska ord · alfabetet A–Z", rec: "Förvalt" },
+    en: { t: "Welcome! Which language do you want to play in?", d: "You can change this anytime in Settings.", c: "Continue", sv: "Swedish words · alphabet A–Ö", en: "English words · alphabet A–Z", rec: "Suggested" }
+  };
+  var detected = "sv";
+  function renderLang() {
+    if (!langOv) return;
+    var L = LT[langPick] || LT.sv;
+    langOv.querySelector(".tut-lang-title").textContent = L.t;
+    langOv.querySelector(".tut-lang-desc").textContent = L.d;
+    langOv.querySelector(".tut-lang-go").textContent = L.c;
+    ["sv", "en"].forEach(function (l) {
+      var b = langOv.querySelector("[data-tut-lang='" + l + "']");
+      b.classList.toggle("active", langPick === l);
+      b.setAttribute("aria-checked", String(langPick === l));
+      b.querySelector(".tut-lang-sub").textContent = L[l];
+      var rec = b.querySelector(".tut-lang-rec");
+      rec.textContent = l === detected ? L.rec : "";
+      rec.classList.toggle("hidden", l !== detected);
+    });
+  }
+  function showLangPicker(done) {
+    detected = ui() === "en" ? "en" : "sv";
+    langPick = detected;
+    langOv = document.createElement("div");
+    langOv.className = "sb-overlay tut-lang-ov";
+    langOv.id = "tut-lang-overlay";
+    langOv.setAttribute("role", "dialog"); langOv.setAttribute("aria-modal", "true"); langOv.setAttribute("aria-labelledby", "tut-lang-title");
+    langOv.setAttribute("data-i18n-skip", "");
+    langOv.innerHTML = "<div class='sb-modal tut-lang-modal'><div class='tut-lang-logo' aria-hidden='true'>🎲</div><div class='tut-lang-title' id='tut-lang-title'></div>" +
+      "<div class='tut-lang-opts' role='radiogroup'>" +
+      "<button type='button' class='tut-lang-opt' role='radio' data-tut-lang='sv' lang='sv'><span class='tut-lang-flag' aria-hidden='true'>🇸🇪</span><span class='tut-lang-txt'><span class='tut-lang-name'>Svenska</span><span class='tut-lang-sub'></span></span><span class='tut-lang-rec'></span></button>" +
+      "<button type='button' class='tut-lang-opt' role='radio' data-tut-lang='en' lang='en'><span class='tut-lang-flag' aria-hidden='true'>🇬🇧</span><span class='tut-lang-txt'><span class='tut-lang-name'>English</span><span class='tut-lang-sub'></span></span><span class='tut-lang-rec'></span></button>" +
+      "</div><button type='button' class='btn-primary tut-lang-go'></button><div class='tut-lang-desc'></div></div>";
+    document.body.appendChild(langOv);
+    renderLang();
+    langOv.addEventListener("click", function (e) {
+      var o = e.target.closest && e.target.closest("[data-tut-lang]");
+      if (o) { langPick = o.getAttribute("data-tut-lang"); renderLang(); return; }
+      if (e.target.closest && e.target.closest(".tut-lang-go")) {
+        try { if (window.__lang) window.__lang.setUi(langPick, true); } catch (err) {}
+        lsSet("4b_lang_chosen_v1", langPick);
+        langOv.remove(); langOv = null;
+        done();
+      }
+    });
+    setTimeout(function () { var a = langOv && langOv.querySelector(".tut-lang-opt.active"); if (a) try { a.focus({ preventScroll: true }); } catch (e) {} }, 60);
+  }
+  function showRulesFirst(done) {
+    var ro = $("rules-overlay"), btn = $("btn-rules-top");
+    if (!ro || !btn) { done(); return; }
+    btn.click();
+    if (ro.classList.contains("hidden")) ro.classList.remove("hidden");
+    lsSet("4b_rules_seen_v1", "1");
+    var mo = new MutationObserver(function () {
+      if (ro.classList.contains("hidden")) { mo.disconnect(); done(); }
+    });
+    mo.observe(ro, { attributes: true, attributeFilter: ["class"] });
+  }
+  function whenIntroDone(fn) {
+    var tries = 0;
+    (function check() {
+      if (!introBusy() || tries++ > 200) { setTimeout(fn, introBusy() ? 0 : 150); return; }
+      setTimeout(check, 150);
+    })();
+  }
+  function onAuthCheck(loggedIn) {
+    if (loggedIn) {
+      if (lsGet(ONB_KEY) === "pending") lsSet(ONB_KEY, "done");
+      var st = lsGet(ST_KEY);
+      if (st === "pending" || st === "game" || st === "settings") whenIntroDone(offerResume);
+      return;
+    }
+    var st2 = lsGet(ST_KEY);
+    if (st2 === "game" || st2 === "settings") { whenIntroDone(offerResume); return; }
+    if (lsGet(ONB_KEY) !== "pending" || boot.link) return;
+    holdName = true;
+    if (nameOv && !nameOv.classList.contains("hidden")) { wantName = true; nameOv.classList.add("hidden"); }
+    whenIntroDone(function () {
+      var afterLang = function () {
+        showRulesFirst(function () { lsSet(ONB_KEY, "done"); releaseName(); });
+      };
+      if (lsGet("4b_lang_chosen_v1")) afterLang(); else showLangPicker(afterLang);
+    });
+  }
+  function offerResume() {
+    if (active) return;
+    ensureEls();
+    if (lsGet(ST_KEY) === "pending") { start(0); return; }
+    resumeCard = true; cur = null;
+    renderTip(); startLoop();
+  }
+  if (window.__4bAuthState) onAuthCheck(window.__4bAuthState === "in");
+  else window.addEventListener("4b:authcheck", function (e) { onAuthCheck(!!(e.detail && e.detail.loggedIn)); }, { once: true });
+})();
+  </script>
 </body>
 </html>
