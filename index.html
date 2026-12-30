@@ -5194,8 +5194,9 @@
     #scratchpad-card input.scratch-input:focus {
       background: var(--surface) !important;
       border-color: var(--accent) !important;
-      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.05), 0 0 0 4px var(--accent-soft), 0 2px 0 var(--accent) !important;
-      transform: translateY(-1px);
+      /* Symmetrisk fokusring runt hela rutan (ingen nedåtförskjuten skugga och ingen lyftning, som fick ringen att hamna snett/bakom rutan) */
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.05), 0 0 0 4px var(--accent-soft) !important;
+      transform: none;
     }
     #scratchpad-card input.scratch-input.locked {
       background: var(--success-soft) !important;
@@ -5230,7 +5231,7 @@
     }
     [data-theme="dark"] #scratchpad-card input.scratch-input:focus {
       border-color: #60A5FA !important;
-      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.25), 0 0 0 4px rgba(96, 165, 250, 0.28), 0 2px 0 #1D4ED8 !important;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.25), 0 0 0 4px rgba(96, 165, 250, 0.28) !important;
     }
     [data-theme="dark"] #scratchpad-card input.scratch-input.locked {
       background: rgba(16, 185, 129, 0.18) !important;
@@ -5617,7 +5618,7 @@
     #scratchpad-card.scratch-multi input.scratch-input.locked:focus {
       background: var(--surface) !important;
       border-color: var(--accent) !important;
-      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.05), 0 0 0 4px var(--accent-soft), 0 2px 0 var(--accent) !important;
+      box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.05), 0 0 0 4px var(--accent-soft) !important;
     }
     [data-theme="dark"] #scratchpad-card.scratch-multi input.scratch-input.locked {
       background: linear-gradient(180deg, #1B3763 0%, #142B50 100%) !important;
@@ -5630,7 +5631,7 @@
     }
     [data-theme="dark"] #scratchpad-card.scratch-multi input.scratch-input.locked:focus {
       border-color: #60A5FA !important;
-      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.25), 0 0 0 4px rgba(96, 165, 250, 0.28), 0 2px 0 #1D4ED8 !important;
+      box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.25), 0 0 0 4px rgba(96, 165, 250, 0.28) !important;
     }
     /* Kladd utan rensa-knappar: "Använd ord" ensam och centrerad */
     /* Flera kladdrader: listen under rutnätet har redan "Använd" för vald rad, så "Använd ord" (samma sak) döljs */
