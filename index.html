@@ -8045,6 +8045,7 @@
   <!-- Auth modal (Logga in / Skapa konto) -->
   <div class="sb-overlay hidden" id="name-overlay" role="dialog" aria-modal="true" aria-labelledby="name-title">
     <div class="sb-modal">
+      <button type="button" class="modal-x" data-modal-x="name" aria-label="Stäng" title="Stäng">×</button>
       <h2 id="name-title">Logga in</h2>
       <div class="auth-tabs" role="tablist">
         <button type="button" class="auth-tab active" id="auth-tab-login" data-auth-tab="login" role="tab" aria-selected="true">Logga in</button>
@@ -8078,6 +8079,7 @@
       <div class="sb-head">
         <div class="sb-title" id="sb-modal-title">🏆 Topplista <span class="sb-tag">Rating</span><span class="sb-tag sb-lang-tag" data-sb-lang-tag data-i18n-skip>🇸🇪 Svenska</span><button type="button" class="sb-info-btn" data-glicko-info aria-expanded="false" aria-label="Så funkar ratingen" title="Så funkar ratingen">?</button></div>
         <button type="button" class="sb-refresh" data-sb-refresh>Uppdatera</button>
+        <button type="button" class="modal-x" data-modal-x="sb" aria-label="Stäng" title="Stäng">×</button>
       </div>
       <div class="sb-lang-tabs" role="tablist" aria-label="Topplista per ordspråk" data-i18n-skip>
         <button type="button" role="tab" class="sb-lang-tab" data-sb-lang="sv" aria-selected="true">🇸🇪 Svenska</button>
@@ -8152,6 +8154,7 @@
   <!-- Slumpad utmaning: välj matchtyp & väntar -->
   <div class="sb-overlay hidden" id="mm-overlay" role="dialog" aria-modal="true" aria-labelledby="mm-title">
     <div class="sb-modal social-modal mm-modal">
+      <button type="button" class="modal-x" data-modal-x="mm" aria-label="Stäng" title="Stäng">×</button>
       <div id="mm-choose-view">
         <div class="mm-title" id="mm-title">Slumpad utmaning</div>
         <p class="mm-text">Välj vilken typ av slumpad match du vill spela. Båda räknas i rankingen.</p>
@@ -8498,6 +8501,7 @@
   <!-- Utmana: välj Rankad eller Orankad efter klick på Utmana -->
   <div class="sb-overlay hidden" id="rank-choice-overlay" role="dialog" aria-modal="true" aria-labelledby="rank-choice-title">
     <div class="sb-modal social-modal mm-modal rank-choice-modal">
+      <button type="button" class="modal-x" data-modal-x="rank" aria-label="Stäng" title="Stäng">×</button>
       <div class="mm-title" id="rank-choice-title">Utmana</div>
       <p class="mm-text" id="rank-choice-text">Välj om matchen ska vara rankad eller orankad.</p>
       <div class="mm-choice-grid">
@@ -8547,6 +8551,7 @@
   <!-- Victory & Match Result Popup -->
   <div class="sb-overlay hidden" id="result-overlay" role="dialog" aria-modal="true" aria-labelledby="result-title">
     <div class="sb-modal result-modal" id="result-modal-box">
+      <button type="button" class="modal-x" data-modal-x="result" aria-label="Stäng" title="Stäng">×</button>
       <div class="confetti-wrap" id="result-confetti"></div>
       <div class="result-trophy" id="result-trophy"><svg class="ui-ico ui-ico-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55-.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></div>
       <h2 class="result-title" id="result-title">Du vann!</h2>
@@ -8578,6 +8583,7 @@
       <div class="sb-head">
         <div class="sb-title" id="games-modal-title">Dina matcher</div>
         <button type="button" class="sb-refresh" id="btn-games-refresh">Uppdatera</button>
+        <button type="button" class="modal-x" data-modal-x="games" aria-label="Stäng" title="Stäng">×</button>
       </div>
           <!-- Live just nu: Live-matcher där du är vän till någon av spelarna (eller spelar själv) -->
           <div class="live-now-card hidden" id="live-now-card" aria-live="polite">
@@ -17924,6 +17930,66 @@
     html:not([data-theme="dark"]) .rank-choice-ranked { box-shadow: 0 0 10px rgba(100, 116, 139, 0.22); }
     html:not([data-theme="dark"]) .rank-choice-ranked:focus-visible { outline-color: #475569; }
     html[data-contrast="high"] .rank-choice-ranked::after { display: none; }
+
+    /* ===== RB-70: stängknapp (×) uppe till höger i dialoger + rubrikrader som stannar vid scroll ===== */
+    .sb-overlay .sb-modal { position: relative; }
+    .modal-x {
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+      padding: 0;
+      margin: 0;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface2);
+      color: var(--text);
+      font-size: 1.6rem;
+      font-weight: 500;
+      line-height: 1;
+      cursor: pointer;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .modal-x:hover { background: var(--border); }
+    .modal-x:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .sb-head > .modal-x { margin-left: 0.1rem; }
+    .sb-head:has(> .modal-x) .sb-refresh { margin-left: auto; }
+    .modal-x-float {
+      position: sticky;
+      top: 0;
+      float: right;
+      z-index: 6;
+      margin: -0.55rem -0.65rem -44px 0.4rem;
+    }
+    .sb-overlay .sb-modal > .sb-head,
+    .sb-overlay .sb-modal > .prof-head {
+      position: sticky;
+      top: -1.25rem;
+      z-index: 5;
+      background: var(--surface);
+      margin-top: -1.25rem;
+      padding-top: 1.25rem;
+      padding-bottom: 0.55rem;
+      margin-bottom: 0.45rem;
+    }
+    .sb-overlay .sb-modal > .sb-head::after,
+    .sb-overlay .sb-modal > .prof-head::after {
+      content: "";
+      position: absolute;
+      left: 0; right: 0; bottom: 0;
+      height: 1px;
+      background: var(--border);
+      opacity: 0.7;
+    }
+    html[data-contrast="high"] .modal-x { border-color: var(--text); }
+    /* Topplistan: × i hörnet uppe till höger, rubriken får plats till vänster om den */
+    #sb-overlay .sb-head { padding-right: 52px; }
+    #sb-overlay .sb-head > .modal-x { position: absolute; top: calc(1.25rem - 6px); right: 0; margin: 0; }
+    /* På mobil får rating-info (?) plats på rubrikraden igen: språkbrickan upprepar bara flikarna nedanför */
+    @media (max-width: 520px) { #sb-overlay .sb-title .sb-lang-tag { display: none; } }
   </style>
     <script>
     (function () {
@@ -18753,5 +18819,34 @@
     paint();
   })();
   </script>
+
+    <script>
+    /* RB-70: ×-knappar gör samma sak som dialogens befintliga säkra stäng/avbryt-knapp */
+    (function () {
+      var TARGET = { sb: "btn-sb-close", games: "btn-games-close", name: "btn-name-skip", rank: "btn-rank-choice-cancel", result: "btn-result-close" };
+      function mmCancel() {
+        var wait = document.getElementById("mm-wait-view");
+        var id = wait && !wait.classList.contains("hidden") ? "btn-mm-cancel" : "btn-mm-choose-cancel";
+        var b = document.getElementById(id);
+        if (b) b.click();
+      }
+      document.addEventListener("click", function (e) {
+        var x = e.target && e.target.closest ? e.target.closest("[data-modal-x]") : null;
+        if (!x) return;
+        e.preventDefault();
+        e.stopPropagation();
+        var k = x.getAttribute("data-modal-x");
+        if (k === "mm") { mmCancel(); return; }
+        var b = document.getElementById(TARGET[k]);
+        if (b) b.click();
+      });
+      function markFloat() {
+        document.querySelectorAll(".modal-x").forEach(function (x) {
+          if (!x.parentElement.classList.contains("sb-head")) x.classList.add("modal-x-float");
+        });
+      }
+      if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", markFloat); else markFloat();
+    })();
+    </script>
 </body>
 </html>
