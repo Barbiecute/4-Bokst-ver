@@ -5,6 +5,7 @@ import { getAvatarsFor, avatarValue } from "./_avatar.mjs";
 import { getFriendsStore } from "./_friends.mjs";
 import { withPairLock, findOngoingMatchForPair, setActivePairRef, clearActivePairRef, isUnansweredInvite, createRoomIfAbsent } from "./_pairs.mjs";
 import { acquireMatchLock, MATCH_LOCK_BUSY_MSG } from "./_matchlock.mjs";
+import { SHARED_GUESS_ONLY } from "./_wordlist.mjs";
 
 // Wordfeud-style server-persisted simultaneous online games for 4 Bokstäver.
 // Stored in Netlify Blobs store "games" (consistency: "strong") under key games/<roomCode>.
@@ -1233,6 +1234,8 @@ export default async (req) => {
         if (me.secret) return json({ ok: true, game: await gameViewForPlayer(store, game, playerSlug) });
         const word = cleanWord(body.secret, gameLang(game));
         if (!word) return json({ ok: false, error: gameLang(game) === "en" ? "Ordet måste vara 4 unika engelska bokstäver (A–Z)." : "Ordet måste vara 4 unika svenska bokstäver." }, 400);
+        // RB-69: vardaglig slang får bara användas som gissning, aldrig som hemligt ord.
+        if (gameLang(game) !== "en" && SHARED_GUESS_ONLY.includes(word)) return json({ ok: false, error: "Det ordet kan bara användas som gissning, inte som hemligt ord." }, 400);
         if (role === "guest" && isUnansweredInvite(game) && game.host && game.host.slug && game.host.slug !== playerSlug) {
           try {
             const secretOut = await withPairLock(store, game.host.slug, playerSlug, async () => {
