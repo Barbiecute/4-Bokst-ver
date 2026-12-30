@@ -2,7 +2,7 @@ import crypto from "node:crypto";
 import { getStore } from "@netlify/blobs";
 import { getSessionUser, json, slugify } from "./_auth.mjs";
 import { acquireMatchLock, MATCH_LOCK_BUSY_MSG } from "./_matchlock.mjs";
-import { SHARED_WORD_LIST } from "./_wordlist.mjs";
+import { SHARED_WORD_LIST, SHARED_VALID_GUESSES } from "./_wordlist.mjs";
 import { EN_WORD_LIST, EN_VALID_WORDS } from "./_wordlist_en.mjs";
 
 // ===== RB-49 "Samma ord": shared-word race mode (2-6 players, unranked) =====
@@ -18,7 +18,8 @@ export const LOBBY_TTL_MS = 24 * 60 * 60 * 1000;   // lobby never started
 export const IDLE_TTL_MS = 48 * 60 * 60 * 1000;    // playing match without any guess/action
 export const MAX_GUESSES = 60;
 const CODE_CHARS = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-const VALID = new Set(SHARED_WORD_LIST);
+// RB-69: svenska gissningar får även vara vardaglig slang (SHARED_GUESS_ONLY); hemliga ord slumpas bara ur SHARED_WORD_LIST.
+const VALID = new Set(SHARED_VALID_GUESSES);
 const VALID_EN = new Set(EN_VALID_WORDS);
 // Word language: missing means Swedish ("sv"); only English rooms store lang: "en".
 function roomLang(room) { return room && room.lang === "en" ? "en" : "sv"; }
