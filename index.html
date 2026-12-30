@@ -5597,10 +5597,13 @@
       color: #FFFFFF !important;
     }
     #scratchpad-card .scratch-multi-pick-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    /* Ramen runt aktiv kladdrad: raderna ligger bara ~3 px isär, så med 3 px offset
+       hamnade ramens över-/underkant inne på grannradens rutor och doldes bakom dem.
+       0 px offset håller ramen precis utanför raden, i mellanrummet. */
     #scratchpad-card.scratch-multi .scratch-row.is-active .scratch-slots {
       border-radius: 8px;
       outline: 2px solid var(--accent-border, var(--accent));
-      outline-offset: 3px;
+      outline-offset: 0;
     }
     /* Platssiffrorna 1–4 visas bara ovanför första raden */
     #scratchpad-card.scratch-multi .scratch-row-extra .scratch-pos { display: none !important; }
