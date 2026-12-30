@@ -10,7 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
   <script>(function(){var r=document.documentElement;try{if(localStorage.getItem("4bokstaver_theme_v2")==="light"){r.removeAttribute("data-theme");r.style.background="";}else{r.setAttribute("data-theme","dark");}}catch(e){r.setAttribute("data-theme","dark");}})();</script>
-  <script>(function(){var r=document.documentElement;try{if(sessionStorage.getItem("4b_intro_seen_v1")==="1")return;}catch(e){}r.classList.add("intro-pending");window.__4bIntroSafety=setTimeout(function(){window.__4bIntroSafety=null;r.classList.remove("intro-pending");var el=document.getElementById("dice-intro");if(el)el.remove();},4800);})();</script>
+  <script>(function(){var r=document.documentElement;try{if(sessionStorage.getItem("4b_intro_seen_v1")==="1")return;}catch(e){}r.classList.add("intro-pending");r.classList.add("intro-hold");(function(){function safety(){window.__4bIntroSafety=null;if(r.classList.contains("intro-hold")&&(document.visibilityState!=="visible"||window.__4bIntroManaged)){window.__4bIntroSafety=setTimeout(safety,1000);return;}r.classList.remove("intro-pending");r.classList.remove("intro-hold");var el=document.getElementById("dice-intro");if(el)el.remove();}window.__4bIntroSafety=setTimeout(safety,4800);})();})();</script>
   <script>(function(){var r=document.documentElement;try{var raw=localStorage.getItem("4bokstaver_settings_v1");if(!raw)return;var s=JSON.parse(raw);if(!s||typeof s!=="object")return;if(["xsmall","small","large","xlarge"].indexOf(s.textSize)>=0)r.setAttribute("data-text-size",s.textSize);if(s.highContrast)r.setAttribute("data-contrast","high");if(s.showOpponentGuesses===false)r.setAttribute("data-hide-opponent","1");if(s.plainScore)r.setAttribute("data-plain-score","1");if(s.largeMobileMenu)r.setAttribute("data-mobile-menu","large");if(s.sideBySideGuesses===true||(typeof s.sideBySideGuesses!=="boolean"&&s.preset==="young"))r.setAttribute("data-side-by-side","1");if(s.preset==="elder"||s.preset==="young"||s.preset==="custom")r.setAttribute("data-preset",s.preset);var lm=(s.layoutMode==="compact"||s.layoutMode==="normal"||s.layoutMode==="large")?s.layoutMode:(s.preset==="elder"?"large":(s.preset==="young"?"compact":"normal"));if(lm==="compact"||lm==="large")r.setAttribute("data-layout",lm);var kz=(typeof s.kladdSize==="number"&&isFinite(s.kladdSize)&&s.kladdSize>=70&&s.kladdSize<=150)?Math.round(s.kladdSize/5)*5:100;if(kz!==100){r.style.setProperty("--kladd-css",String(kz/100));r.setAttribute("data-kladd-sized","1");}if(s.kladdEnabled===false)r.setAttribute("data-kladd-off","1");}catch(e){}})();</script>
   <script id="i18n-core">
 /* ===== RB-62: Språk / Language (UI language + word language) =====
@@ -6243,6 +6243,14 @@
     html.intro-pending .dice-intro {
       display: flex;
     }
+    /* Introt står stilla på bildruta 0 tills sidan syns och är redo att ritas,
+       så att man aldrig hamnar mitt i animationen (t.ex. flik öppnad i bakgrunden). */
+    html.intro-hold .dice-intro,
+    html.intro-hold .dice-intro *,
+    html.intro-hold .dice-intro *::before,
+    html.intro-hold .dice-intro *::after {
+      animation-play-state: paused !important;
+    }
     .dice-intro.is-leaving {
       opacity: 0;
       transform: scale(1.03);
@@ -6967,8 +6975,13 @@
       }
       function armSafety(run) {
         clearSafety();
-        window.__4bIntroSafety = setTimeout(function () {
+        window.__4bIntroSafety = setTimeout(function safety() {
           window.__4bIntroSafety = null;
+          // Väntar introt pausat på bildruta 0 (t.ex. flik i bakgrunden) får det ligga kvar.
+          if (current === run && !run.done && !run.released && r.classList.contains("intro-hold")) {
+            window.__4bIntroSafety = setTimeout(safety, 1000);
+            return;
+          }
           if (current === run && !run.done) run.finish(true);
           r.classList.remove("intro-pending");
           var left = document.getElementById("dice-intro");
@@ -6995,10 +7008,41 @@
         try { a.currentTime = 0; } catch (e) {}
       }
 
+      var lastFrameAt = performance.now();
+      var watchStarted = false;
+      function rewind(el) {
+        if (!el) return;
+        var anims = [];
+        try { anims = el.getAnimations ? el.getAnimations({ subtree: true }) : []; } catch (e) { try { anims = el.getAnimations(); } catch (e2) { anims = []; } }
+        for (var i = 0; i < anims.length; i++) { try { anims[i].currentTime = 0; } catch (e) {} }
+      }
+      function startWatch() {
+        if (watchStarted) return;
+        watchStarted = true;
+        var loop = function () { lastFrameAt = performance.now(); requestAnimationFrame(loop); };
+        requestAnimationFrame(loop);
+        var lastTickAt = performance.now();
+        setInterval(function () {
+          var now = performance.now();
+          var tickGap = now - lastTickAt;
+          lastTickAt = now;
+          if (!current || current.done) return;
+          // En sen timer betyder att huvudtråden var upptagen (långsam enhet), inte att fliken slutade ritas.
+          if (tickGap > 220 && document.visibilityState === "visible") return;
+          // Timern körs men inga bildrutor har ritats på länge => fliken ritas inte (bakgrund).
+          // Långsam CPU fördröjer både timern och bildrutorna, så det ger inget falsklarm.
+          if (document.visibilityState !== "visible" || now - lastFrameAt > 250) {
+            current.frames = 0;
+            if (current.released && current.suspend && (current.suspends || 0) < 20) current.suspend();
+          }
+        }, 100);
+      }
+
       function startIntro(el) {
-        var run = { el: el, done: false, audio: null, reduced: isReduced(), leaveTimer: null, removeTimer: null };
+        var run = { el: el, done: false, released: false, audio: null, reduced: isReduced(), leaveTimer: null, removeTimer: null };
         current = run;
         function cleanup() {
+          document.removeEventListener("visibilitychange", onVisible);
           document.removeEventListener("keydown", onSkip, true);
           if (el) {
             el.removeEventListener("pointerdown", onSkip, true);
@@ -7012,6 +7056,7 @@
           clearTimeout(run.removeTimer);
           cleanup();
           if (immediate) stopAudio(run);
+          r.classList.remove("intro-hold");
           if (!el) { r.classList.remove("intro-pending"); clearSafety(); if (current === run) current = null; syncLogo(); return; }
           el.classList.add("is-leaving");
           var wait = immediate ? 180 : (run.reduced ? 220 : 360);
@@ -7031,11 +7076,64 @@
           el.addEventListener("pointerdown", onSkip, true);
           el.addEventListener("click", onSkip, true);
         }
-        startAudio(run);
-        // Hard timer: never waits for images, never blocks the game.
-        // Hålls kvar till 3650 ms så att viskningen hinner klinga ut innan uttoningen (360 ms).
-        run.leaveTimer = setTimeout(function () { run.finish(false); }, run.reduced ? 240 : 3650);
-        armSafety(run);
+        // Starta först när fliken syns och webbläsaren är på väg att rita:
+        // animationerna är pausade på bildruta 0 (html.intro-hold) fram till dess.
+        function release() {
+          if (run.done || run.released) return;
+          if (document.visibilityState !== "visible") return;
+          run.released = true;
+          document.removeEventListener("visibilitychange", onVisible);
+          if (run.suspends) rewind(el);
+          r.classList.remove("intro-hold");
+          startAudio(run);
+          // Hard timer: never waits for images, never blocks the game.
+          // Hålls kvar till 3650 ms så att viskningen hinner klinga ut innan uttoningen (360 ms).
+          run.leaveTimer = setTimeout(function () { run.finish(false); }, run.reduced ? 240 : 3650);
+          armSafety(run);
+        }
+        function onVisible() {
+          if (document.visibilityState === "visible") scheduleRelease();
+          else suspend();
+        }
+        // En flik som öppnas i bakgrunden kan hinna rita några bildrutor och sedan
+        // sluta rita: CSS-animationernas klocka går ändå vidare, så när man tittar på
+        // fliken visas introt mitt i. Upptäck det (timern går men inga bildrutor ritas),
+        // pausa och spola tillbaka till bildruta 0 och starta om när fliken ritas igen.
+        function suspend() {
+          if (run.done || !run.released) return;
+          run.released = false;
+          run.scheduled = false;
+          run.frames = 0;
+          run.suspends = (run.suspends || 0) + 1;
+          r.classList.add("intro-hold");
+          clearTimeout(run.leaveTimer);
+          stopAudio(run);
+          rewind(el);
+          document.addEventListener("visibilitychange", onVisible);
+          armSafety(run);
+          scheduleRelease();
+        }
+        run.suspend = suspend;
+        function scheduleRelease() {
+          if (run.done || run.released || run.scheduled) return;
+          if (document.visibilityState !== "visible") return;
+          run.scheduled = true;
+          // Vänta tills bildrutor faktiskt ritas i följd (en bakgrundsflik kan rita
+          // en enstaka bildruta och sedan sluta). Vakthunden nollar run.frames vid stopp.
+          run.frames = 0;
+          var step = function () {
+            if (run.done || run.released) { run.scheduled = false; return; }
+            if (document.visibilityState !== "visible") { run.scheduled = false; return; }
+            run.frames = (run.frames || 0) + 1;
+            if (run.frames >= 3) { run.scheduled = false; release(); return; }
+            requestAnimationFrame(step);
+          };
+          requestAnimationFrame(step);
+        }
+        window.__4bIntroManaged = true;
+        document.addEventListener("visibilitychange", onVisible);
+        scheduleRelease();
+        startWatch();
         syncLogo();
       }
 
@@ -7087,6 +7185,7 @@
         var el = tmp.firstElementChild;
         if (!el) return;
         el.classList.remove("is-leaving");
+        r.classList.add("intro-hold");
         document.body.insertBefore(el, document.body.firstChild);
         r.classList.add("intro-pending");
         // Tvinga layout så att CSS-animationerna startar om från början.
