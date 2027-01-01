@@ -8261,6 +8261,83 @@
     </div>
   </aside>
 
+  <!-- Spelets eget tangentbord (mobil/pekskärm): QWERTY, Markera/Skriv, Radera och Gissa. Sitter fast längst ner. -->
+  <style>
+    /* ===== QWERTY-rader i alfabetet (dator, sidolåda) ===== */
+    #letter-grid.letter-grid { --lg: 5px; display: flex !important; flex-direction: column !important; flex-wrap: nowrap !important; align-items: stretch !important; justify-content: flex-start !important; gap: var(--lg) !important; }
+    html[data-layout="compact"] .container.in-game #letter-grid.letter-grid { --lg: 3px; }
+    #letter-grid .letter-row { display: flex; justify-content: center; gap: var(--lg); min-width: 0; }
+    #letter-grid .letter-row .letter-btn { flex: 0 0 auto; width: calc((100% - (var(--cols, 11) - 1) * var(--lg)) / var(--cols, 11)) !important; max-width: 52px; min-width: 0; }
+    #sw-alpha.sw-alpha { display: flex; flex-direction: column; gap: 4px; }
+    #sw-alpha .sw-alpha-row { display: flex; justify-content: center; gap: 4px; }
+    #sw-alpha .sw-alpha-row button { flex: 0 0 calc((100% - (var(--cols, 11) - 1) * 4px) / var(--cols, 11)); max-width: 52px; }
+
+    /* ===== Spelets tangentbord ===== */
+    .gkb { position: fixed; left: 0; right: 0; bottom: 0; z-index: 155; box-sizing: border-box;
+      padding: 6px max(5px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(5px, env(safe-area-inset-left, 0px));
+      background: color-mix(in srgb, var(--surface, #fff) 96%, transparent); border-top: 1px solid var(--border);
+      box-shadow: 0 -6px 18px rgba(15, 23, 42, 0.12); touch-action: manipulation; -webkit-user-select: none; user-select: none;
+      -webkit-tap-highlight-color: transparent; }
+    .gkb[hidden] { display: none !important; }
+    .gkb.gkb-away { visibility: hidden; }
+    [data-theme="dark"] .gkb { background: rgba(8, 21, 44, 0.97); border-top-color: #2B4A78; box-shadow: 0 -8px 22px rgba(0, 0, 0, 0.45); }
+    .gkb-inner { max-width: 560px; margin: 0 auto; }
+    .gkb-top { display: flex; align-items: center; gap: 6px; margin-bottom: 6px; min-height: 34px; }
+    .gkb-mode { display: inline-flex; flex: 0 0 auto; padding: 2px; gap: 2px; border-radius: 10px; background: var(--surface2); border: 1px solid var(--border); }
+    .gkb-mode-btn { appearance: none; display: inline-flex; align-items: center; gap: 0.3rem; height: 30px; padding: 0 0.6rem; border: 0; border-radius: 8px;
+      background: transparent; color: var(--text-muted); font: inherit; font-size: 0.8rem; font-weight: 700; cursor: pointer; }
+    .gkb-mode-btn .ui-ico { width: 0.95rem; height: 0.95rem; }
+    .gkb-mode-btn.active { background: var(--accent); color: #fff; }
+    .gkb-mode-btn:focus-visible, .gkb-fold:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    .gkb-prev { flex: 1 1 auto; min-width: 0; display: flex; justify-content: center; gap: 4px; }
+    .gkb-slot { flex: 0 0 auto; width: 27px; height: 32px; box-sizing: border-box; border-radius: 7px; border: 1px solid var(--border); background: var(--surface2);
+      display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-display); font-weight: 800; font-size: 1rem; color: var(--text); }
+    .gkb-slot.next { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+    .gkb-prev.locked { opacity: 0.55; }
+    [data-theme="dark"] .gkb-slot { background: #162E54; border-color: #2D4F82; color: #F1F5F9; }
+    .gkb-fold { flex: 0 0 auto; width: 40px; height: 32px; display: inline-flex; align-items: center; justify-content: center; padding: 0; border-radius: 9px;
+      border: 1px solid var(--border); background: var(--surface2); color: var(--text); cursor: pointer; }
+    .gkb-fold svg { width: 18px; height: 18px; transition: transform 0.15s ease; }
+    .gkb.folded .gkb-fold svg { transform: rotate(180deg); }
+    .gkb-go-mini { display: none !important; flex: 0 0 auto; height: 32px; min-height: 0 !important; padding: 0 0.85rem !important; font-size: 0.85rem !important; border-radius: 9px !important; }
+    .gkb.folded .gkb-go-mini { display: inline-flex !important; align-items: center; }
+    .gkb.folded .gkb-keys { display: none; }
+    .gkb-keys { --g: 4px; display: flex; flex-direction: column; gap: 6px; }
+    .gkb-row { display: flex; justify-content: center; gap: var(--g); }
+    #gkb .gkb-k { flex: 0 0 calc((100% - (var(--cols, 11) - 1) * var(--g)) / var(--cols, 11)); box-sizing: border-box; width: auto !important; max-width: none;
+      height: 44px !important; min-height: 44px !important; aspect-ratio: auto !important; margin: 0; padding: 0 !important; border-radius: 8px;
+      display: inline-flex; align-items: center; justify-content: center; font-size: 1.05rem !important; touch-action: manipulation; }
+    #gkb .gkb-wide { flex: 1 1 0; min-width: 0; font-size: 0.86rem !important; font-weight: 700; }
+    #gkb .gkb-del { background: var(--surface2); border: 1px solid var(--border); color: var(--text); cursor: pointer; }
+    #gkb .gkb-del .ui-ico { width: 1.35rem; height: 1.35rem; }
+    [data-theme="dark"] #gkb .gkb-del { background: #162E54; border-color: #2D4F82; color: #F1F5F9; }
+    #gkb .gkb-k:disabled { opacity: 0.45; cursor: default; }
+    #gkb.typing .letter-btn.gkb-typed { outline: 2px solid var(--accent); outline-offset: -2px; }
+    html[data-text-size="large"] #gkb .gkb-k, html[data-text-size="xlarge"] #gkb .gkb-k, html[data-layout="large"] #gkb .gkb-k { height: 48px !important; min-height: 48px !important; }
+    html[data-gkb] body { padding-bottom: calc(var(--gkb-h, 0px) + 14px) !important; }
+    html[data-gkb="game"] #letter-card { display: none !important; }
+    html[data-gkb="sw"] #sw-screen .sw-card:has(#sw-alpha) { display: none !important; }
+    html.qd-lock #gkb { display: none !important; }
+    html[data-gkb] #qd-tab-guesses { flex: 1 1 auto; max-width: none; }
+    html[data-gkb] .ch-notice { bottom: calc(var(--gkb-h, 0px) + 0.6rem); }
+    @media (prefers-reduced-motion: no-preference) { .gkb.gkb-in { animation: gkbIn 0.18s ease-out; } }
+    @keyframes gkbIn { from { transform: translateY(100%); } to { transform: none; } }
+  </style>
+  <div class="gkb" id="gkb" hidden data-i18n-skip role="group" aria-label="Spelets tangentbord">
+    <div class="gkb-inner">
+      <div class="gkb-top">
+        <div class="gkb-mode" role="radiogroup" id="gkb-mode">
+          <button type="button" class="gkb-mode-btn active" id="gkb-mode-mark" role="radio" aria-checked="true" data-m="mark"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 11 3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span>Markera</span></button>
+          <button type="button" class="gkb-mode-btn" id="gkb-mode-type" role="radio" aria-checked="false" data-m="type"><svg class="ui-ico ui-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></svg><span>Skriv</span></button>
+        </div>
+        <div class="gkb-prev" id="gkb-prev" role="status" aria-live="polite"></div>
+        <button type="button" class="btn-primary gkb-go-mini" id="gkb-go-mini">Gissa</button>
+        <button type="button" class="gkb-fold" id="gkb-fold" aria-expanded="true" aria-controls="gkb-keys"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg></button>
+      </div>
+      <div class="gkb-keys" id="gkb-keys"></div>
+    </div>
+  </div>
+
 
   <!-- Inställningar -->
   <div class="sb-overlay hidden" id="settings-overlay" role="dialog" aria-modal="true" aria-labelledby="settings-title">
@@ -8680,8 +8757,11 @@
     // EN_WORD_LIST: vanliga ord (slumpade hemliga ord). EN_VALID_WORDS: alla godkända gissningar.
     const EN_WORD_LIST = ["able","aced","aces","ache","acid","acne","acre","acts","aged","ages","ahoy","aide","ails","aims","airs","airy","akin","alms","also","alto","amen","amid","amok","amps","anew","ants","apes","apex","arch","ares","arid","arms","army","arts","atom","aunt","auto","avid","awed","awry","axed","axes","axis","axle","back","bade","bags","bail","bait","bake","bald","bale","balm","band","bang","bank","bans","bard","bare","bark","barn","bars","base","bash","bask","bath","bats","bawl","bays","bead","beak","beam","bean","bear","beat","beds","begs","belt","bend","bent","best","beta","bets","bias","bide","bids","bike","bile","bind","bins","bird","bite","bits","bled","blew","blip","blot","blow","blue","blur","boar","boat","bode","body","bogs","boil","bold","bolt","bond","bone","bony","bore","born","both","bout","bowl","bows","boys","brag","bran","bras","brat","bray","bred","brew","brim","brow","buck","buds","bugs","bulk","bump","bunk","buns","buoy","burn","burp","bury","bush","bust","busy","buys","byte","cabs","cage","cake","calf","calm","came","camp","cane","cans","cant","cape","caps","card","care","carp","cars","cart","case","cash","cask","cast","cats","cave","cent","chap","char","chat","chef","chew","chin","chip","chop","chow","chug","chum","cite","city","clad","clam","clan","clap","claw","clay","clip","clod","clog","clot","club","clue","coal","coat","coax","code","cogs","coil","coin","cold","colt","coma","comb","come","cone","cons","cope","cops","copy","cord","core","cork","corn","cost","cosy","cots","coup","cove","cows","cozy","crab","cram","crew","crib","crop","crow","crux","cube","cubs","cues","cult","cups","curb","curd","cure","curl","curt","cute","cuts","cyst","daft","dame","damp","dams","dank","dare","dark","darn","dart","dash","date","dawn","days","daze","deaf","deal","dean","dear","debt","deck","deft","defy","deli","dens","dent","deny","desk","dial","dice","dies","diet","digs","dime","dine","dips","dire","dirt","disc","dish","disk","dive","dock","does","dogs","dole","dome","done","dons","dose","dote","dots","dour","dove","down","doze","drab","drag","draw","drew","drip","drop","drum","dual","duck","duct","duel","dues","duet","duke","duly","dumb","dump","dune","dunk","dupe","dusk","dust","duty","dyes","each","earn","ears","east","easy","eats","echo","edgy","edit","egos","elks","elms","emit","ends","envy","eons","epic","eras","etch","evil","exam","exit","face","fact","fade","fail","fair","fake","fame","fang","fans","fare","farm","fast","fate","fats","fawn","faze","fear","feat","feds","felt","fend","fern","feud","figs","file","film","find","fine","fins","fire","firm","firs","fish","fist","fits","five","flag","flak","flap","flat","flaw","flea","fled","flew","flex","flip","flit","flog","flop","flow","flue","flux","foal","foam","foes","foil","fold","folk","fond","font","ford","fore","fork","form","fort","foul","four","fowl","foxy","fray","fret","frog","from","fuel","fume","fund","furs","fury","fuse","gain","gait","gale","game","gape","gaps","garb","gash","gasp","gate","gave","gawk","gaze","gear","gems","gent","germ","gets","gift","gilt","girl","gist","give","glad","glen","glib","glow","glue","glum","gnat","gnaw","goad","goal","goat","gods","goes","gold","golf","gone","gore","gory","gosh","gout","gown","grab","gram","gray","grew","grey","grid","grim","grin","grip","grit","grow","grub","gulf","gulp","gums","guns","gush","gust","guts","guys","gyms","hack","hail","hair","half","halo","halt","hams","hand","hang","hard","hare","harm","harp","hate","hats","haul","have","hawk","haze","hazy","head","heal","heap","hear","heat","heir","held","helm","help","hemp","hens","herb","herd","hero","hers","hick","hide","hike","hilt","hind","hint","hips","hire","hits","hive","hoax","hock","hogs","hold","hole","holy","home","hone","honk","hope","hops","horn","hose","host","hour","howl","hubs","hues","huge","hugs","hulk","hums","hung","hunk","hunt","hurl","hurt","husk","huts","hymn","iced","ices","icon","idea","idle","idly","idol","inch","info","inks","inky","into","ions","iota","iron","isle","itch","item","jabs","jack","jade","jail","jams","jars","jaws","jays","jerk","jest","jets","jinx","jobs","jogs","join","joke","jolt","joys","judo","jugs","jump","junk","jury","just","kegs","kelp","kept","kerb","keys","kids","kiln","kilo","kilt","kind","king","kite","kits","knew","knit","knot","know","labs","lace","lack","lacy","lads","lady","laid","lain","lair","lake","lamb","lame","lamp","land","lane","laps","lard","lark","lash","last","late","lawn","laws","lays","lazy","lead","leaf","leak","lean","leap","left","legs","lend","lens","lent","lest","lets","levy","liar","lice","lick","lids","lied","lies","life","lift","like","limb","lime","limp","line","link","lint","lion","lips","lisp","list","live","load","loaf","loan","lobe","lock","loft","logs","loin","lone","long","lord","lore","lose","lost","lots","loud","love","lows","luck","lump","lung","lure","lurk","lush","lute","mace","made","maid","mail","main","make","male","malt","mane","many","maps","mare","mark","mars","mart","mash","mask","mast","mate","math","mats","maul","maze","meal","mean","meat","melt","mend","menu","meow","mesh","mice","mild","mile","milk","mind","mine","mink","mint","mire","mist","mite","moan","moat","mobs","mock","mode","mold","mole","monk","mope","mops","more","morn","most","moth","move","much","muck","mugs","mule","muse","mush","musk","must","mute","myth","nags","nail","name","nape","naps","navy","near","neat","neck","nest","nets","news","newt","next","nice","nick","nits","node","nods","norm","nose","nosy","note","nova","numb","nuts","oaks","oars","oath","obey","ogle","ogre","oils","oily","okay","okra","omen","omit","once","ones","only","opal","open","opus","oral","ouch","ours","oust","outs","oval","oven","over","owed","owes","owls","owns","oxen","pace","pack","pact","pads","page","paid","pail","pain","pair","pale","palm","pals","pane","pang","pans","pant","park","part","past","path","pats","pave","pawn","paws","pays","peak","pear","peas","peat","peck","pegs","pelt","pens","perk","pert","pest","pets","pews","pick","pier","pies","pigs","pike","pile","pine","pink","pins","pint","pits","pity","plan","play","plea","plod","plot","plow","ploy","plug","plum","plus","pods","poem","poet","poke","pole","pond","pony","pore","pork","port","pose","post","pots","pour","pout","pram","pray","prey","prim","prod","prom","pros","puck","puma","punk","puns","punt","puny","pure","push","puts","quit","quiz","race","rack","racy","raft","rage","rags","raid","rail","rain","rake","ramp","rams","rang","rank","rant","raps","rash","rasp","rate","rats","rave","rays","raze","read","real","reap","redo","reds","rein","rely","rent","rest","revs","ribs","rice","rich","ride","rife","rift","rigs","rile","rims","rind","ring","rink","riot","ripe","rips","rise","risk","rite","road","roam","robe","robs","rock","rode","rods","role","romp","rope","rose","rosy","rote","rots","rout","rows","rubs","ruby","rude","rugs","ruin","rule","rump","rune","rung","runs","runt","ruse","rush","rust","sack","safe","sage","said","sail","sake","sale","salt","same","sand","sane","sang","sank","save","scab","scan","scar","seal","seam","sear","seat","sect","self","send","sent","sewn","sham","shed","shin","ship","shod","shoe","shop","shot","show","shun","shut","sick","side","sift","sigh","sign","silk","silo","silt","sing","sink","site","size","skid","skim","skin","skip","skit","slab","slam","slap","slay","sled","slew","slid","slim","slip","slit","slob","slog","slop","slot","slow","slug","slum","slur","smog","smug","snag","snap","snip","snob","snow","snub","snug","soak","soap","soar","sock","soda","sofa","soft","soil","sold","sole","some","song","sore","sort","soul","soup","sour","sown","span","spar","spat","sped","spew","spin","spit","spot","spry","spud","spun","spur","stab","stag","star","stay","stem","step","stew","stir","stop","stow","stub","stud","stun","such","sued","suit","sulk","sung","sunk","sure","surf","swab","swam","swan","swap","swat","sway","swig","swim","swum","tabs","tack","taco","tags","tail","take","tale","talk","tame","tang","tank","tans","tape","taps","task","taxi","teak","team","tear","teas","tend","tens","term","than","thaw","them","then","they","thin","this","thud","thug","thus","tick","tide","tidy","tied","tier","ties","tile","time","tins","tiny","tips","tire","toad","toes","toga","toil","told","tomb","tome","tone","tons","tops","tore","torn","tour","town","toys","trap","tray","trek","trim","trio","trip","trod","true","tuba","tube","tubs","tuck","tugs","tuna","tune","turf","turn","tusk","twig","twin","type","tyre","ugly","undo","unit","upon","urge","urns","used","user","vain","vane","vans","vary","vase","vast","vats","veal","veil","vein","vent","verb","very","vest","veto","vets","vial","vice","view","vile","vine","visa","void","volt","vote","vows","wade","wads","wage","wags","wail","wait","wake","walk","wand","wane","want","ward","warm","warn","warp","wars","wart","wary","wash","wasp","wave","wavy","waxy","ways","weak","wean","wear","webs","weds","weld","welt","went","wept","west","wets","what","when","whim","whip","whiz","whoa","whom","wick","wide","wife","wigs","wild","wilt","wily","wind","wine","wing","wink","wins","wipe","wire","wiry","wise","wish","wisp","with","wits","woes","woke","wolf","womb","word","wore","work","worm","worn","wove","wrap","wren","yaks","yams","yank","yard","yarn","yawn","year","yelp","yeti","yoga","yoke","yolk","your","yuck","zany","zeal","zero","zest","zeta","zinc","zips","zone"];
     const EN_VALID_WORDS = new Set(["abet","able","ably","abut","aced","aces","ache","achy","acid","acme","acne","acre","acts","adit","adze","aeon","aero","aged","ages","agin","agio","ague","ahem","ahoy","aide","aids","ails","aims","airs","airy","akin","ales","alit","alky","alms","aloe","alps","also","alto","alum","amen","amid","amok","amps","anew","ankh","ante","anti","ants","aped","apes","apex","apse","arbs","arch","arco","arcs","ares","arid","aril","arms","army","arts","arty","arvo","ashy","atom","atop","aunt","auto","aver","avid","avow","awed","awes","awls","awol","awry","axed","axel","axes","axil","axis","axle","axon","ayes","back","bade","bags","baht","bail","bait","bake","bald","bale","balk","balm","bals","band","bane","bang","bank","bans","baps","bard","bare","barf","bark","barn","bars","base","bash","bask","bath","bats","bawl","bays","bead","beak","beam","bean","bear","beat","beau","beck","beds","begs","belt","bend","bent","berg","berm","best","beta","bets","bevy","bias","bide","bids","bier","bigs","bike","bile","bilk","bind","bins","bios","bird","birl","bite","bits","blah","bled","blew","blip","bloc","blog","blot","blow","blue","blur","boar","boas","boat","bock","bode","bods","body","bogs","bogy","boil","bold","bole","bolt","bond","bone","bong","bonk","bony","bops","bore","born","bosh","both","bots","bout","bowl","bows","boxy","boys","brad","brag","bran","bras","brat","bray","bred","brew","brie","brig","brim","brio","bris","bros","brow","brut","buck","buds","bugs","bulk","bumf","bump","bums","bung","bunk","buns","bunt","buoy","burl","burn","burp","burs","bury","bush","busk","bust","busy","bute","buts","buys","byes","byre","byte","cabs","cads","cafe","cage","cake","caky","calf","calm","came","camp","cams","cane","cans","cant","cape","capo","caps","carb","card","care","cark","carp","cars","cart","case","cash","cask","cast","cats","caul","cave","caws","cays","cent","chap","char","chat","chaw","chay","chef","chew","chia","chin","chip","chis","chit","chop","chow","chub","chug","chum","ciao","cist","cite","city","clad","clag","clam","clan","clap","claw","clay","clef","clew","clip","clod","clog","clot","cloy","club","clue","coal","coat","coax","cobs","coda","code","coed","cogs","coil","coin","coir","cola","cold","colt","coma","comb","come","comp","cone","conk","cons","cony","cope","cops","copy","cord","core","cork","corm","corn","cosh","cost","cosy","cots","coup","cove","cowl","cows","coxa","cozy","crab","crag","cram","crew","crib","crop","crow","crud","crux","cube","cubs","cued","cues","cuke","culm","cult","cups","curb","curd","cure","curl","curs","curt","cusp","cute","cuts","cyan","cyme","cyst","czar","dabs","daft","dags","dais","dale","dame","damp","dams","dang","dank","dare","dark","darn","dart","dash","date","daub","dawn","days","daze","deaf","deal","dean","dear","debs","debt","deck","deft","defy","deli","dels","demo","dens","dent","deny","desk","dewy","dhal","dhow","dial","dibs","dice","dies","diet","digs","dime","dims","dine","ding","dink","dint","dips","dire","dirk","dirt","disc","dish","disk","ditz","diva","dive","dock","docs","doer","does","doge","dogs","dole","dols","dolt","dome","done","dons","dope","dorm","dorp","dory","dose","dost","dote","doth","dots","dour","dove","down","doxy","doze","dozy","drab","drag","dram","drat","draw","dray","drew","drip","drop","drub","drug","drum","dual","dubs","duck","duct","duel","dues","duet","duke","duly","dumb","dump","dune","dung","dunk","duns","duos","dupe","dura","dusk","dust","duty","dyer","dyes","each","earl","earn","ears","east","easy","eats","echo","ecru","ecus","edgy","edit","efts","egad","egos","elan","elks","elms","emic","emir","emit","emos","emus","ends","envy","eons","epic","epos","eras","ergo","ergs","eros","espy","etas","etch","etic","euro","evil","exam","exit","exon","expo","face","fact","fade","fado","fads","fail","fain","fair","fake","falx","fame","fang","fans","fare","farl","farm","fash","fast","fate","fats","faun","faux","fave","fawn","faze","fear","feat","feck","feds","felt","fend","fens","fern","fest","feta","feud","feus","fiat","fibs","figs","file","film","find","fine","fink","fins","fire","firm","firs","fisc","fish","fist","fits","five","flab","flag","flak","flam","flan","flap","flat","flaw","flax","flay","flea","fled","flew","flex","flip","flit","floe","flog","flop","flow","flub","flue","flux","foal","foam","fobs","foci","foes","fogs","fogy","foil","fold","folk","fond","font","fops","fora","forb","ford","fore","fork","form","fort","foul","four","fowl","foxy","frat","fray","fret","frit","frog","from","fuel","fume","fund","funk","furl","furs","fury","fuse","futz","fuze","gabs","gads","gain","gait","gale","gals","game","gamy","gaol","gape","gaps","garb","gash","gasp","gate","gats","gave","gawk","gawp","gaze","gear","geds","geld","gels","gems","gent","genu","germ","gets","ghat","gibe","gift","gild","gilt","gins","gird","girl","giro","girt","gist","gits","give","glad","glen","glia","glib","glob","glop","glow","glue","glum","glut","gnat","gnaw","gnus","goad","goal","goat","gobs","gods","goer","goes","gold","golf","gone","gore","gorp","gory","gosh","gout","gown","grab","grad","gram","gran","gray","grew","grey","grid","grim","grin","grip","grit","grow","grub","guar","gulf","gulp","gums","gunk","guns","gush","gust","guts","guvs","guys","gybe","gyms","gyre","gyri","gyro","hack","hadj","haem","haft","hags","hail","hair","haji","hake","half","halo","halt","hams","hand","hang","hank","hard","hare","hark","harm","harp","hart","hasp","hast","hate","hats","haul","have","hawk","haze","hazy","head","heal","heap","hear","heat","heck","heft","heir","held","helm","help","hemp","hems","hens","herb","herd","hero","hers","hewn","hews","hick","hide","hied","hies","hike","hila","hilt","hims","hind","hint","hips","hire","hits","hive","hoax","hobs","hock","hods","hoed","hogs","hold","hole","hols","holt","holy","home","hone","honk","hons","hope","hops","horn","hose","host","hour","hove","howl","hoya","hubs","hues","huge","hugs","hula","hulk","hums","hung","hunk","hunt","hurl","hurt","husk","huts","hymn","hype","hypo","iamb","ibex","iced","ices","icky","icon","idea","ides","idle","idly","idol","ikat","ilea","ilex","imps","inch","info","inks","inky","into","ions","iota","irks","iron","isle","itch","item","jabs","jack","jade","jags","jail","jamb","jams","jape","jars","jaws","jays","jerk","jest","jets","jibe","jibs","jigs","jilt","jinx","jive","jobs","jock","joey","jogs","join","joke","jolt","josh","jots","jowl","joys","juba","judo","jugs","juke","jump","junk","jury","just","jute","juts","kale","kame","kart","kayo","kegs","kelp","kens","kepi","kept","kerb","keys","khat","kids","kiln","kilo","kilt","kind","king","kips","kirs","kist","kite","kits","kiva","knew","knit","knot","know","kohl","kore","labs","lace","lack","lacy","lads","lady","lags","laid","lain","lair","lake","lakh","lamb","lame","lamp","land","lane","lank","laps","lard","lark","lash","last","late","lath","lats","laud","lavs","lawn","laws","lays","laze","lazy","lead","leaf","leak","lean","leap","leas","lech","left","legs","leis","leks","lend","lens","lent","lest","lets","levy","lewd","liar","lice","lick","lido","lids","lied","lief","lien","lies","lieu","life","lift","like","limb","lime","limn","limo","limp","limy","line","link","lino","lint","lion","lips","lira","lisp","list","lite","live","load","loaf","loam","loan","lobe","lobs","loch","loci","lock","lode","loft","loge","logs","logy","loin","lone","long","lope","lops","lord","lore","lorn","lose","lost","loth","lots","loud","lout","love","lows","lube","luck","luge","lugs","lump","lung","lure","lurk","lush","lust","lute","lutz","luvs","luxe","lyes","lynx","lyre","lyse","mace","mach","mack","macs","made","mage","magi","mags","maid","mail","main","make","male","malt","mane","mans","many","maps","mare","mark","marl","mars","mart","mash","mask","mast","mate","math","mats","maul","maws","maxi","mayo","mays","maze","mazy","mead","meal","mean","meat","megs","meld","melt","mend","menu","meow","mesa","mesh","meta","mewl","mews","mica","mice","mien","mike","mild","mile","milk","milo","mind","mine","mink","mint","minx","mire","miry","miso","mist","mite","moan","moas","moat","mobs","mock","mode","mods","mold","mole","molt","monk","mope","mops","more","morn","most","mote","moth","mots","move","mown","mows","much","muck","mugs","mule","muni","muon","murk","muse","mush","musk","must","mute","myth","nabs","nags","naif","nail","name","naos","nape","naps","narc","nark","nary","nave","navy","nays","near","neat","nebs","neck","nerd","nest","nets","nevi","news","newt","next","nibs","nice","nick","nigh","nite","nits","nobs","nock","node","nods","noel","noes","noir","noms","nope","nori","norm","nose","nosh","nosy","note","nous","nova","nowt","nuke","numb","nuts","oafs","oaks","oars","oath","oats","obes","obey","obit","odes","ogle","ogre","ohms","oils","oily","oink","okay","okra","omen","omit","once","ones","only","onus","onyx","opal","open","opts","opus","oral","orbs","orca","ores","orts","oryx","ouch","ours","oust","outs","oval","oven","over","ovum","owed","owes","owls","owns","oxen","pace","pack","pacs","pact","pads","page","paid","pail","pain","pair","pale","palm","pals","pane","pang","pans","pant","pare","park","pars","part","pash","past","pate","path","pats","pave","pawl","pawn","paws","pays","peak","peal","pear","peas","peat","peck","pecs","pegs","pelt","pens","peon","perk","perm","pert","peso","pest","pets","pews","phew","phis","phut","pial","pica","pick","pics","pied","pier","pies","pigs","pika","pike","pile","pima","pine","ping","pink","pins","pint","piny","pish","pita","pith","pits","pity","pixy","plan","play","plea","pleb","pled","plod","plot","plow","ploy","plug","plum","plus","pock","pods","poem","poet","poke","poky","pole","poly","pome","poms","pond","pong","pons","pony","pore","pork","port","pose","posh","post","posy","pots","pouf","pour","pout","pows","pram","prat","pray","prey","prez","prig","prim","prod","prof","prom","pros","prow","pubs","puce","puck","puds","pugs","puke","puli","puma","puna","punk","puns","punt","puny","pure","puri","purl","push","puts","putz","pwns","pyre","quad","quay","quid","quin","quip","quit","quiz","race","rack","racy","raft","rage","rags","raid","rail","rain","rake","rale","rami","ramp","rams","rand","rang","rani","rank","rant","raps","rapt","rash","rasp","rate","rats","rave","rays","raze","read","real","ream","reap","recs","redo","reds","refs","regs","rein","rely","rend","rent","repo","reps","rest","revs","rhos","rial","ribs","rice","rich","rick","ride","rids","rife","rift","rigs","rile","rime","rims","rimy","rind","ring","rink","riot","ripe","rips","rise","risk","rite","rive","road","roam","roan","robe","robs","rock","rode","rods","roil","role","romp","rope","ropy","rose","rosy","rota","rote","roti","rots","rout","roux","rove","rows","rube","rubs","ruby","ruck","rude","rued","rues","ruga","rugs","ruin","rule","ruly","rump","rums","rune","rung","runs","runt","ruse","rush","rusk","rust","ruts","ryot","sack","safe","sage","sago","said","sail","sake","saki","sale","salt","same","samp","sand","sane","sang","sank","sari","sark","sate","sati","save","sawn","scab","scam","scan","scar","scow","scry","scud","scut","seal","seam","sear","seat","sect","self","semi","send","sent","sept","sera","serf","seta","sewn","shad","sham","shaw","shea","shed","shew","shim","shin","ship","shiv","shod","shoe","shop","shot","show","shul","shun","shut","sick","side","sift","sigh","sign","silk","silo","silt","simp","sine","sing","sink","sire","site","size","skeg","skep","skew","skid","skim","skin","skip","skit","skua","slab","slag","slam","slap","slat","slaw","slay","sled","slew","slid","slim","slip","slit","slob","sloe","slog","slop","slot","slow","slug","slum","slur","smog","smug","snag","snap","snip","snit","snob","snog","snot","snow","snub","snug","soak","soap","soar","sock","soda","sofa","soft","soil","sold","sole","soma","some","song","sore","sort","souk","soul","soup","sour","sown","soya","spam","span","spar","spat","spay","spec","sped","spew","spin","spit","spiv","spot","spry","spud","spun","spur","stab","stag","star","stay","stem","step","stew","stir","stop","stow","stub","stud","stun","stye","such","sued","suet","suit","sulk","sumo","sump","sung","sunk","sura","sure","surf","swab","swag","swam","swan","swap","swat","sway","swig","swim","swop","swot","swum","sync","tabs","tack","taco","tags","tail","take","tale","tali","talk","tame","tamp","tang","tank","tans","tape","taps","tare","tarn","taro","tarp","tars","task","taus","taxi","teak","teal","team","tear","teas","temp","tend","tens","term","tern","than","thaw","them","then","thew","they","thin","this","thou","thru","thud","thug","thus","tick","tics","tide","tidy","tied","tier","ties","tike","tile","time","tine","ting","tins","tiny","tips","tire","toad","toed","toes","tofu","toga","togs","toil","toke","told","tomb","tome","toms","tone","tong","tons","tony","topi","tops","tore","torn","tors","tosh","tour","town","tows","toys","trad","tram","trap","tray","trek","trig","trim","trio","trip","trod","true","trug","tsar","tuba","tube","tubs","tuck","tufa","tugs","tule","tuna","tune","tuns","tups","turf","turn","tush","tusk","twas","twig","twin","tyke","type","typo","tyre","tyro","tzar","uber","ugly","ulna","umbo","umps","unci","undo","unit","unto","updo","upon","urea","urge","uric","urns","used","user","uvea","vacs","vagi","vail","vain","vale","vamp","vane","vang","vans","vape","vars","vary","vase","vast","vats","veal","veil","vein","veld","vena","vend","vent","verb","vert","very","vest","veto","vets","vial","vibe","vice","vide","vied","vies","view","viga","vile","vine","vino","viny","viol","visa","vise","void","vole","volt","vote","vows","wack","wade","wadi","wads","waft","wage","wags","waif","wail","wain","wait","wake","wale","walk","wand","wane","wans","want","ward","ware","warm","warn","warp","wars","wart","wary","wash","wasp","wast","wats","wave","wavy","waxy","ways","weak","weal","wean","wear","webs","weds","weft","weir","weld","welt","wend","went","wept","west","wets","wham","what","when","whet","whey","whim","whin","whip","whir","whit","whiz","whoa","whom","whop","wick","wide","wife","wigs","wild","wilt","wily","wimp","wind","wine","wing","wink","wino","wins","winy","wipe","wire","wiry","wise","wish","wisp","with","wits","woad","woes","woke","woks","wold","wolf","womb","wonk","wont","word","wore","work","worm","worn","wort","wots","wove","wrap","wren","writ","yack","yaks","yams","yang","yank","yaps","yard","yarn","yawl","yawn","yaws","yeah","year","yeas","yech","yelp","yeti","yews","yips","yobs","yodh","yods","yoga","yogi","yoke","yolk","yore","your","yous","yowl","yuan","yuck","yuks","yule","yurt","zany","zaps","zarf","zeal","zebu","zeds","zero","zest","zeta","zigs","zinc","zing","zips","zits","zone"]);
-    const LETTERS_SV = "ABCDEFGHIJKLMNOPQRSTUVWXYZÅÄÖ".split("");
-    const LETTERS_EN = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+    // QWERTY-ordning (som ett vanligt tangentbord): svensk layout med Å, Ö, Ä och engelsk utan dem.
+    const KB_ROWS = { sv: ["QWERTYUIOPÅ", "ASDFGHJKLÖÄ", "ZXCVBNM"], en: ["QWERTYUIOP", "ASDFGHJKL", "ZXCVBNM"] };
+    const LETTERS_SV = KB_ROWS.sv.join("").split("");
+    const LETTERS_EN = KB_ROWS.en.join("").split("");
+    function kbRows(lang) { return (lang === "en" ? KB_ROWS.en : KB_ROWS.sv).map((r) => r.split("")); }
     function userWordLang() { return window.__lang ? window.__lang.word() : "sv"; }
     function activeWordLang() { return window.__lang ? window.__lang.activeWord() : "sv"; }
     function validWordsFor(lang) { return lang === "en" ? EN_VALID_WORDS : VALID_WORDS; }
@@ -8697,7 +8777,7 @@
       const s = foldAccents(v).toLocaleUpperCase(l === "en" ? "en-US" : "sv-SE");
       return l === "en" ? s.replace(/[^A-Z]/g, "") : s.replace(/[^A-ZÅÄÖ]/g, "");
     }
-    window.__wl = { userWordLang, activeWordLang, validWordsFor, lettersFor, cleanWordInput, foldAccents, EN_WORD_LIST, EN_VALID_WORDS, WORD_LIST, SV_GUESS_ONLY };
+    window.__wl = { userWordLang, activeWordLang, validWordsFor, lettersFor, kbRows, cleanWordInput, foldAccents, EN_WORD_LIST, EN_VALID_WORDS, WORD_LIST, SV_GUESS_ONLY };
     window.__alphaRange = () => (activeWordLang() === "en" ? "A–Z" : "A–Ö");
     // Ordspråket för lokala lägen (mot datorn / samma enhet) låses när matchen startar.
     let localGameLang = null;
@@ -8734,7 +8814,7 @@
       const l = lang === "en" || lang === "sv" ? lang : activeWordLang();
       document.querySelectorAll("[data-alpha-range]").forEach((el) => { const v = l === "en" ? "A–Z" : "A–Ö"; if (el.textContent !== v) el.textContent = v; });
       document.documentElement.setAttribute("data-active-word-lang", l);
-      if (l === lettersLang && letterGrid && letterGrid.children.length === LETTERS.length) return false;
+      if (l === lettersLang && letterGrid && letterGrid.querySelectorAll(".letter-btn").length === LETTERS.length) return false;
       lettersLang = l;
       const prev = {};
       if (letterGrid) letterGrid.querySelectorAll(".letter-btn").forEach((b) => { prev[b.dataset.letter] = b.className; });
@@ -8753,6 +8833,17 @@
 
     function buildLetterGrid() {
       letterGrid.innerHTML = "";
+      // En rad per tangentbordsrad (QWERTY). Knapparna ligger i radernas <div>, så all kod som
+      // letar upp .letter-btn / [data-letter] i rutnätet fungerar som förut.
+      const kbr = kbRows(lettersLang === "en" ? "en" : "sv");
+      letterGrid.style.setProperty("--cols", String(Math.max(...kbr.map((r) => r.length))));
+      const rowEls = kbr.map((r) => {
+        const row = document.createElement("div");
+        row.className = "letter-row";
+        row.dataset.rowLetters = r.join("");
+        letterGrid.appendChild(row);
+        return row;
+      });
       LETTERS.forEach(L => {
         const btn = document.createElement("button");
         btn.type = "button";
@@ -8785,7 +8876,7 @@
           }
           syncGuessTileMarks();
         });
-        letterGrid.appendChild(btn);
+        (rowEls.find((r) => r.dataset.rowLetters.includes(L)) || letterGrid).appendChild(btn);
       });
     }
 
@@ -15738,7 +15829,8 @@
         const r = document.documentElement;
         const my = r.getAttribute("data-qd-hide-my") !== "1";
         const opp = r.getAttribute("data-qd-hide-opp") !== "1";
-        const alpha = r.getAttribute("data-qd-hide-alpha") !== "1";
+        // Med spelets tangentbord (mobil) syns alfabetet redan längst ner, så det behövs inte i sidolådan.
+        const alpha = r.getAttribute("data-qd-hide-alpha") !== "1" && !r.hasAttribute("data-gkb");
         return { my, opp, alpha, guesses: my || opp };
       }
       function applySections() {
@@ -16880,6 +16972,9 @@
       }
       let mode = readMode();
       const isType = () => mode === "type";
+      // Spelets eget tangentbord (mobil) är aktivt för gissningsrutan: då öppnas aldrig telefonens tangentbord.
+      const kbOn = () => document.documentElement.getAttribute("data-gkb") === "game";
+      const guardOn = () => isType() || kbOn();
 
       // Touch device (phone/tablet): keep the guess box from taking focus in Skriv mode, so no
       // on-screen keyboard can open (iPhone Safari ignores inputmode="none"). Devices with a mouse
@@ -16903,7 +16998,7 @@
       }
 
       function applyKeyboardGuard() {
-        const on = isType();
+        const on = guardOn();
         if (on) {
           input.setAttribute("inputmode", "none");
           input.setAttribute("autocomplete", "off");
@@ -16993,7 +17088,7 @@
       };
 
       function deleteLast() {
-        if (!isType() || input.disabled) return;
+        if (!guardOn() || input.disabled) return;
         const v = clean(input.value);
         if (!v.length) return;
         setGuessValue(v.slice(0, -1));
@@ -17005,16 +17100,16 @@
 
       // Touch devices: a tap on the guess box must not open the keyboard in Skriv mode.
       input.addEventListener("pointerdown", (e) => {
-        if (isType() && isTouchDevice() && e.pointerType !== "mouse") e.preventDefault();
+        if (guardOn() && isTouchDevice() && e.pointerType !== "mouse") e.preventDefault();
       });
       input.addEventListener("focus", () => {
-        if (isType() && isTouchDevice()) { input.readOnly = true; setTimeout(() => { if (isType() && document.activeElement === input) input.blur(); }, 0); }
+        if (guardOn() && isTouchDevice()) { input.readOnly = true; setTimeout(() => { if (guardOn() && document.activeElement === input) input.blur(); }, 0); }
       });
 
       // Physical keyboard in Skriv mode: letters, Backspace and Enter also work when the guess box
       // has no focus (touch devices). When the box itself is focused and editable, it handles keys itself.
       document.addEventListener("keydown", (e) => {
-        if (!isType() || !inMatch()) return;
+        if (!guardOn() || !inMatch()) return;
         if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
         const t = e.target;
         if (t === input && !input.readOnly) return;
@@ -17047,13 +17142,21 @@
       // (polling, reveal, "Använd ord", new match). Cheap check a few times per second.
       let lastSig = "";
       setInterval(() => {
-        if (!isType()) return;
+        if (!guardOn()) return;
         const sig = input.value + "|" + input.disabled + "|" + btnGuess.disabled + "|" + input.readOnly + "|" + input.getAttribute("inputmode");
         if (sig !== lastSig) { lastSig = sig; applyKeyboardGuard(); renderPreview(); }
       }, 150);
-      new MutationObserver(() => { if (isType()) { applyKeyboardGuard(); renderPreview(); } })
+      new MutationObserver(() => { if (guardOn()) { applyKeyboardGuard(); renderPreview(); } })
         .observe(input, { attributes: true, attributeFilter: ["disabled"] });
       input.addEventListener("input", () => renderPreview());
+
+      // För spelets tangentbord (mobil): samma lägen, samma radering och samma skydd mot telefonens tangentbord.
+      window.__alphaMode = {
+        isType: isType,
+        set: (m) => setMode(m, true),
+        guard: () => { applyKeyboardGuard(); renderPreview(); },
+        touch: isTouchDevice
+      };
 
       renderMode();
     })();
@@ -17088,7 +17191,10 @@
 
       function build() {
         if (built) return;
-        const src = Array.from(grid.querySelectorAll(".letter-btn"));
+        const ABC = "ABCDEFGHIJKLMNOPQRSTUVWXYZÅÄÖ";
+        // Alfabetet visas i QWERTY-ordning, men i den smala spalten läses bokstäverna uppifrån och ned,
+        // så där behålls A–Ö-ordningen.
+        const src = Array.from(grid.querySelectorAll(".letter-btn")).sort((a, b) => ABC.indexOf(a.dataset.letter) - ABC.indexOf(b.dataset.letter));
         if (!src.length) return;
         railGrid.innerHTML = "";
         src.forEach((b) => {
@@ -17146,7 +17252,10 @@
         if (root.getAttribute("data-alpha-rail-top") === "1") { fitTop(); return; }
         const n = pairs.size || 29;
         const vh = window.innerHeight || root.clientHeight;
-        const avail = vh - 12 - 10;
+        // Spelets tangentbord (mobil) ligger längst ner: spalten får bara höjden ovanför det.
+        const gkbEl = document.getElementById("gkb");
+        const kbSpace = gkbEl && !gkbEl.hidden ? Math.round(gkbEl.getBoundingClientRect().height) + 4 : 0;
+        const avail = vh - 12 - 10 - kbSpace;
         const big = root.getAttribute("data-text-size") === "large" || root.getAttribute("data-text-size") === "xlarge" || root.getAttribute("data-layout") === "large";
         const narrow = window.innerWidth <= 340;
         let cols = 1;
@@ -17154,7 +17263,7 @@
         let h = Math.floor((avail - gap * (n - 1)) / n);
         const maxH = big ? 34 : 30;
         if (h < (big ? 24 : 20)) cols = 2;
-        const key = [window.innerWidth, big ? 1 : 0, root.getAttribute("data-layout") || ""].join("|");
+        const key = [window.innerWidth, big ? 1 : 0, root.getAttribute("data-layout") || "", kbSpace].join("|");
         if (key !== lockKey) { lockedCols = 0; lockKey = key; }
         if (lockedCols) cols = lockedCols;
         // Får en spalt inte plats ens med minsta rutstorlek används två spalter.
@@ -17176,6 +17285,7 @@
         const w = rail.offsetWidth;
         root.style.setProperty("--alpha-rail-space", (w + 3) + "px");
       }
+      window.addEventListener("gkb:resize", () => { try { fit(); } catch (e) {} });
 
       function inMatch() { return !gameScreen.classList.contains("hidden"); }
       function update() {
@@ -18060,7 +18170,8 @@
       const ALPHA_KEY = "4bokstaver_alpha_mode_v1"; // same key/format as the main game
       const ALPHA_SV = "ABCDEFGHIJKLMNOPQRSTUVWXYZÅÄÖ".split("");
       const swLang = () => (room && room.lang === "en") ? "en" : "sv";
-      const alphaNow = () => (swLang() === "en" ? ALPHA_SV.slice(0, 26) : ALPHA_SV);
+      const swRows = () => (window.__wl && window.__wl.kbRows ? window.__wl.kbRows(swLang()) : [(swLang() === "en" ? ALPHA_SV.slice(0, 26) : ALPHA_SV)]);
+      const alphaNow = () => [].concat(...swRows());
       const screen = document.getElementById("sw-screen");
       if (!screen) return;
       let code = null, room = null, poll = null, busy = false, typed = "";
@@ -18388,7 +18499,7 @@
             '<button type="button" class="btn-secondary' + (mode === "mark" ? " active" : "") + '" id="sw-am-mark" aria-pressed="' + (mode === "mark") + '">✓ Markera</button>' +
             '<button type="button" class="btn-secondary' + (mode === "type" ? " active" : "") + '" id="sw-am-type" aria-pressed="' + (mode === "type") + '">⌨ Skriv</button></div>' +
             (mode === "type" ? '<div class="sw-type-bar"><div class="sw-type-prev" id="sw-type-prev"></div><button type="button" class="btn-secondary" id="sw-type-del" aria-label="Radera">⌫</button></div>' : "") +
-            '<div class="sw-alpha" id="sw-alpha">' + alphaNow().map((L) => '<button type="button" data-l="' + L + '">' + L + "</button>").join("") + "</div>" +
+            '<div class="sw-alpha" id="sw-alpha" style="--cols:' + Math.max(...swRows().map((r) => r.length)) + '">' + swRows().map((row) => '<div class="sw-alpha-row">' + row.map((L) => '<button type="button" data-l="' + L + '">' + L + "</button>").join("") + "</div>").join("") + "</div>" +
             '<p class="sw-muted" style="margin:0.4rem 0 0">' + (mode === "type" ? "Tryck på bokstäverna för att skriva din gissning." : "Tryck på en bokstav för att byta färg: kanske → säker → finns inte.") + "</p></div>";
         }
         html += '<div class="sw-btn-row">' + (!done ? '<button type="button" class="btn-secondary" id="sw-giveup">Ge upp</button>' : '<button type="button" class="btn-secondary" id="sw-newroom">Nytt rum / gå med i annat</button>') + '<button type="button" class="btn-secondary" id="sw-home">Till startsidan</button></div>';
@@ -18639,7 +18750,7 @@
       } catch (e) {}
     }
     /* ----- Mysigt, mjukt plopp för bokstäver ----- */
-    var LETTER_SELECTOR = ".letter-btn, #sw-alpha button, .scratch-input, .guess-tile-btn";
+    var LETTER_SELECTOR = ".letter-btn, #sw-alpha button, .scratch-input, .guess-tile-btn, #gkb .gkb-l";
     var WORD_SELECTOR = "#guess-input, #secret-input, #bot-secret-input, #sw-guess, .scratch-input";
     function playPop() {
       if (!enabled) return;
@@ -18748,7 +18859,7 @@
       var txt = (el.textContent || "").trim();
       return /erase|delete|backspace|-del\b|clear/i.test(cls + " " + id) || /radera|rensa|sudda|ta bort|tillbaka/i.test(label) || txt === "⌫" || /^←/.test(txt);
     }
-    var SUBMIT_SELECTOR = "#btn-guess, #btn-set-secret, #btn-bot-start, #sw-btn-guess";
+    var SUBMIT_SELECTOR = "#btn-guess, #btn-set-secret, #btn-bot-start, #sw-btn-guess, #gkb-enter, #gkb-go-mini";
     document.addEventListener("pointerdown", function (ev) {
       if (!enabled) return;
       if (ev.pointerType === "mouse" && ev.button !== 0) return;
@@ -18964,6 +19075,7 @@
       case "alpha": return en
         ? "<b>The alphabet:</b> the letters in " + g(0) + " turned <span class='tut-chip y'>yellow</span> = maybe. Tap a letter to change its colour: <span class='tut-chip y'>yellow</span> maybe → <span class='tut-chip g'>green</span> definitely in the word → <span class='tut-chip r'>red</span> not in the word → unmarked. Give it a try!"
         : "<b>Alfabetet:</b> bokstäverna i " + g(0) + " blev <span class='tut-chip y'>gula</span> = kanske. Tryck på en bokstav för att byta färg: <span class='tut-chip y'>gul</span> kanske → <span class='tut-chip g'>grön</span> finns säkert → <span class='tut-chip r'>röd</span> finns inte → omarkerad. Prova gärna!";
+      case "alphaKb": return en ? " The alphabet is on the keyboard at the bottom of the screen – switch to <b>Type</b> there to type your guesses with it." : " Alfabetet finns på tangentbordet längst ner – välj <b>Skriv</b> där för att skriva dina gissningar med det.";
       case "alphaDrawer": return en ? " The alphabet is in the side tab at the edge of the screen." : " Alfabetet ligger i sidofliken vid kanten av skärmen.";
       case "g2": return en ? "Next guess: " + g(1) + ". It checks whether " + U(w[1][0]) + " and " + U(w[1][1]) + " are in the word – tap " + gissa + "."
         : "Nästa gissning: " + g(1) + ". Den testar om " + U(w[1][0]) + " och " + U(w[1][1]) + " finns i ordet – tryck på " + gissa + ".";
@@ -19017,19 +19129,21 @@
   function alphaTarget() {
     var g = $("letter-grid"); var c = g ? (g.closest(".card") || g) : null;
     if (isShown(g)) return c;
+    var kb = $("gkb");
+    if (isShown(kb)) { if (window.__gkb && window.__gkb.folded()) window.__gkb.unfold(); return kb; }
     var tab = $("qd-tab"); if (isShown(tab)) return tab;
     return null;
   }
   function firstRow() { return document.querySelector("#history-list .history-item") || $("history-card"); }
   function kladdOk() { return root.getAttribute("data-kladd-off") !== "1" && isShown($("scratchpad-card")); }
-  var GUESS_ALLOW = ["#btn-guess", "#alpha-type-submit", "#guess-input"];
+  var GUESS_ALLOW = ["#btn-guess", "#alpha-type-submit", "#guess-input", "#gkb-enter", "#gkb-go-mini"];
   var STEPS = [
     { id: "welcome", phase: "game", title: "welcome.t", text: "welcome", btn: "btn.start" },
     { id: "g1", phase: "game", text: "g1", target: guessCard, guess: 0, allow: GUESS_ALLOW },
     { id: "score", phase: "game", text: "score", target: firstRow, btn: "btn.next" },
-    { id: "alpha", phase: "game", text: "alpha", target: alphaTarget, btn: "btn.next", allow: ["#letter-grid"] },
+    { id: "alpha", phase: "game", text: "alpha", target: alphaTarget, btn: "btn.next", allow: ["#letter-grid", "#gkb .gkb-l"] },
     { id: "g2", phase: "game", text: "g2", target: guessCard, guess: 1, allow: GUESS_ALLOW },
-    { id: "zero", phase: "game", text: "zero", target: alphaTarget, btn: "btn.next", allow: ["#letter-grid"] },
+    { id: "zero", phase: "game", text: "zero", target: alphaTarget, btn: "btn.next", allow: ["#letter-grid", "#gkb .gkb-l"] },
     { id: "kladd", phase: "game", text: "kladd", target: function () { return $("scratchpad-card"); }, btn: "btn.next", allow: ["#scratchpad-card"], skipIf: function () { return !kladdOn || !kladdOk(); } },
     { id: "g3", phase: "game", text: "g3", target: guessCard, guess: 2, allow: GUESS_ALLOW },
     { id: "g4", phase: "game", text: "g4", target: guessCard, guess: 3, allow: GUESS_ALLOW },
@@ -19076,6 +19190,7 @@
       var n = visibleSteps.indexOf(cur) + 1;
       var body = tx(cur.text).replace(/(\d)–(\d)/g, "<span class='tut-sc'>$1–$2</span>");
       if ((cur.id === "alpha" || cur.id === "zero") && cur._t && cur._t.id === "qd-tab") body += tx("alphaDrawer");
+      if (cur.id === "alpha" && isShown($("gkb")) && !isShown($("letter-grid"))) body += tx("alphaKb");
       h = "<div class='tut-step'>" + tx("step") + " · " + Math.max(1, n) + "/" + visibleSteps.length + "</div>" +
         (cur.title ? "<div class='tut-title'>" + tx(cur.title) + "</div>" : "") +
         "<div class='tut-body'>" + body + "</div>" +
@@ -19126,6 +19241,18 @@
     if (!t || !isShown(t)) return;
     var b = t.getBoundingClientRect();
     var vh = window.innerHeight;
+    // Spelets tangentbord (mobil) sitter fast längst ner: det behöver inte scrollas fram, och annat
+    // ska hamna ovanför det i stället för bakom.
+    var kb = $("gkb");
+    if (t === kb) return;
+    if (isShown(kb)) {
+      var avail = vh - kb.offsetHeight;
+      if (b.top < 70 || b.bottom > avail - 12) {
+        var y = window.scrollY + b.top - Math.max(70, (avail - b.height) / 2);
+        try { window.scrollTo({ top: Math.max(0, y), behavior: reduced() ? "auto" : "smooth" }); } catch (e) { window.scrollTo(0, Math.max(0, y)); }
+      }
+      return;
+    }
     if (b.top < 70 || b.bottom > vh - 200) {
       try { t.scrollIntoView({ block: b.height > vh * 0.45 ? "start" : "center", behavior: reduced() ? "auto" : "smooth" }); } catch (e) { t.scrollIntoView(); }
     }
@@ -19258,7 +19385,9 @@
     if (!active) return;
     var t = e.target;
     if (allowedTarget(t)) {
-      if (e.type === "click" && cur && cur.guess != null && t.closest("#btn-guess,#alpha-type-submit")) {
+      // Bara den riktiga Gissa-knappen: Skriv-lägets och tangentbordets Gissa trycker i sin tur på den,
+      // och den klicken måste få passera innan genomgången börjar vänta på svaret.
+      if (e.type === "click" && cur && cur.guess != null && t.closest("#btn-guess")) {
         fillGuess();
         waiting = true;
       }
@@ -19406,6 +19535,261 @@
   if (window.__4bAuthState) onAuthCheck(window.__4bAuthState === "in");
   else window.addEventListener("4b:authcheck", function (e) { onAuthCheck(!!(e.detail && e.detail.loggedIn)); }, { once: true });
 })();
+  </script>
+  <script>
+    // ===== Spelets eget tangentbord (mobil och pekskärm) =====
+    // Ersätter telefonens tangentbord i gissningsrutan. Tangenterna gör inget eget: en bokstav trycker på
+    // den riktiga bokstavsknappen i alfabetet (Markera byter färg, Skriv skriver), så markeringar, ljud,
+    // regler och kontroller är exakt desamma som förut. Fungerar i vanliga matcher och i Samma ord.
+    (function () {
+      "use strict";
+      const root = document.documentElement;
+      const kb = document.getElementById("gkb");
+      if (!kb) return;
+      const keysEl = document.getElementById("gkb-keys");
+      const prevEl = document.getElementById("gkb-prev");
+      const modeGroup = document.getElementById("gkb-mode");
+      const mMark = document.getElementById("gkb-mode-mark");
+      const mType = document.getElementById("gkb-mode-type");
+      const foldBtn = document.getElementById("gkb-fold");
+      const goMini = document.getElementById("gkb-go-mini");
+      const gameScreen = document.getElementById("game-screen");
+      const swScreen = document.getElementById("sw-screen");
+      const FOLD_KEY = "4bokstaver_gkb_folded_v1";
+      const MODE_KEY = "4bokstaver_alpha_mode_v1";
+      const DEL_SVG = '<svg class="ui-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 4H8l-7 8 7 8h13a2 2 0 0 0 2-2V6a2 2 0 0 0-2-2z"/><line x1="18" y1="9" x2="12" y2="15"/><line x1="12" y1="9" x2="18" y2="15"/></svg>';
+      const mq = (q) => { try { return window.matchMedia(q); } catch (e) { return null; } };
+      const mqNarrow = mq("(max-width: 700px)"), mqCoarse = mq("(pointer: coarse)"), mqFine = mq("(any-pointer: fine)");
+      // Smal skärm, eller pekskärm utan mus (telefon/surfplatta). Datorn behåller det vanliga alfabetet.
+      function wanted() { return !!((mqNarrow && mqNarrow.matches) || (mqCoarse && mqCoarse.matches && !(mqFine && mqFine.matches))); }
+      function touch() { return window.__alphaMode ? window.__alphaMode.touch() : !!(mqCoarse && mqCoarse.matches); }
+      const en = () => !!(window.__lang && window.__lang.ui() === "en");
+      let folded = false;
+      try { folded = localStorage.getItem(FOLD_KEY) === "1"; } catch (e) {}
+      let builtSig = "", lastShown = false, disabledSince = 0, away = false;
+
+      function source() {
+        if (swScreen && !swScreen.classList.contains("hidden")) {
+          const grid = swScreen.querySelector("#sw-alpha"), input = swScreen.querySelector("#sw-guess");
+          if (!grid || !input || !grid.querySelector("button[data-l]")) return null;
+          return {
+            kind: "sw", grid: grid, input: input, go: swScreen.querySelector("#sw-btn-guess"),
+            key: (L) => grid.querySelector('button[data-l="' + L + '"]'),
+            lang: grid.querySelector('button[data-l="Å"]') ? "sv" : "en",
+            isType: () => { try { return localStorage.getItem(MODE_KEY) === "type"; } catch (e) { return false; } },
+            setMode: (m) => {
+              if (window.__alphaMode) window.__alphaMode.set(m);
+              const b = swScreen.querySelector(m === "type" ? "#sw-am-type" : "#sw-am-mark");
+              if (b) b.click();
+            }
+          };
+        }
+        if (gameScreen && !gameScreen.classList.contains("hidden")) {
+          const grid = document.getElementById("letter-grid"), input = document.getElementById("guess-input");
+          if (!grid || !input || input.closest(".hidden") || !grid.querySelector(".letter-btn")) return null;
+          return {
+            kind: "game", grid: grid, input: input, go: document.getElementById("btn-guess"),
+            key: (L) => grid.querySelector('.letter-btn[data-letter="' + L + '"]'),
+            lang: grid.querySelector('.letter-btn[data-letter="Å"]') ? "sv" : "en",
+            isType: () => !!(window.__alphaMode && window.__alphaMode.isType()),
+            setMode: (m) => { if (window.__alphaMode) window.__alphaMode.set(m); }
+          };
+        }
+        return null;
+      }
+      function clean(v, lang) { return (window.__wl ? window.__wl.cleanWordInput(v, lang) : String(v || "").toUpperCase()).slice(0, 4); }
+
+      function labels() {
+        const E = en();
+        kb.setAttribute("aria-label", E ? "Game keyboard" : "Spelets tangentbord");
+        modeGroup.setAttribute("aria-label", E ? "What happens when you tap a letter" : "Vad händer när du trycker på en bokstav");
+        mMark.querySelector("span").textContent = E ? "Mark" : "Markera";
+        mType.querySelector("span").textContent = E ? "Type" : "Skriv";
+        goMini.textContent = E ? "Guess" : "Gissa";
+        foldBtn.setAttribute("aria-label", folded ? (E ? "Show keyboard" : "Visa tangentbordet") : (E ? "Hide keyboard" : "Fäll ihop tangentbordet"));
+        foldBtn.title = foldBtn.getAttribute("aria-label");
+        foldBtn.setAttribute("aria-expanded", String(!folded));
+        const d = document.getElementById("gkb-del"), g = document.getElementById("gkb-enter");
+        if (d) { d.setAttribute("aria-label", E ? "Delete last letter" : "Radera sista bokstaven"); d.title = d.getAttribute("aria-label"); }
+        if (g) g.textContent = E ? "Guess" : "Gissa";
+        prevEl.dataset.v = "";
+      }
+
+      function build(src) {
+        if (builtSig === src.lang) return;
+        builtSig = src.lang;
+        const rows = window.__wl.kbRows(src.lang);
+        keysEl.style.setProperty("--cols", String(Math.max(...rows.map((r) => r.length))));
+        let h = "";
+        rows.forEach((r, i) => {
+          h += '<div class="gkb-row">';
+          if (i === rows.length - 1) h += '<button type="button" class="gkb-k gkb-wide gkb-del" id="gkb-del">' + DEL_SVG + "</button>";
+          r.forEach((L) => { h += '<button type="button" class="letter-btn gkb-k gkb-l" data-l="' + L + '">' + L + "</button>"; });
+          if (i === rows.length - 1) h += '<button type="button" class="btn-primary gkb-k gkb-wide gkb-enter" id="gkb-enter"></button>';
+          h += "</div>";
+        });
+        keysEl.innerHTML = h;
+        labels();
+      }
+
+      function paint(src) {
+        const t = src.isType();
+        kb.classList.toggle("typing", t);
+        kb.classList.toggle("folded", folded);
+        mMark.classList.toggle("active", !t); mType.classList.toggle("active", t);
+        mMark.setAttribute("aria-checked", String(!t)); mType.setAttribute("aria-checked", String(t));
+        mMark.tabIndex = t ? -1 : 0; mType.tabIndex = t ? 0 : -1;
+        const v = clean(src.input.value, src.lang);
+        const locked = src.input.disabled;
+        const canGo = !!src.go && !src.go.disabled && !locked;
+        const waiting = !locked && (!src.go || src.go.disabled);
+        keysEl.querySelectorAll(".gkb-l").forEach((k) => {
+          const L = k.dataset.l, s = src.key(L);
+          let c = "letter-btn gkb-k gkb-l";
+          if (s) ["maybe", "confirmed", "eliminated", "used"].forEach((x) => { if (s.classList.contains(x)) c += " " + x; });
+          if (t && v.includes(L)) c += " gkb-typed";
+          if (k.className !== c) k.className = c;
+          const dis = !s || (t && locked);
+          if (k.disabled !== dis) k.disabled = dis;
+        });
+        const d = document.getElementById("gkb-del"), g = document.getElementById("gkb-enter");
+        if (d) d.disabled = locked || !v.length;
+        if (g) g.disabled = !canGo;
+        goMini.disabled = !canGo;
+        const sig = v + "|" + locked + "|" + waiting;
+        if (prevEl.dataset.v !== sig) {
+          prevEl.dataset.v = sig;
+          let h = "";
+          for (let i = 0; i < 4; i++) h += '<span class="gkb-slot' + (!locked && !waiting && i === v.length ? " next" : "") + '" aria-hidden="true">' + (v[i] || "") + "</span>";
+          prevEl.innerHTML = h;
+          prevEl.classList.toggle("locked", locked);
+          prevEl.setAttribute("aria-label", (en() ? "Your guess: " : "Din gissning: ") + (v ? v.split("").join(" ") : (en() ? "empty" : "tom")));
+        }
+      }
+
+      function measure() {
+        const h = kb.hidden ? 0 : Math.round(kb.getBoundingClientRect().height);
+        const cur = root.style.getPropertyValue("--gkb-h");
+        if (cur !== h + "px") { root.style.setProperty("--gkb-h", h + "px"); try { window.dispatchEvent(new Event("gkb:resize")); } catch (e) {} }
+      }
+      function afterToggle() {
+        try { if (window.__qdSync) window.__qdSync(); } catch (e) {}
+        try { if (window.__alphaMode) window.__alphaMode.guard(); } catch (e) {}
+      }
+      function hide() {
+        kb.hidden = true;
+        kb.classList.remove("gkb-in");
+        if (root.hasAttribute("data-gkb")) { root.removeAttribute("data-gkb"); root.style.removeProperty("--gkb-h"); afterToggle(); try { window.dispatchEvent(new Event("gkb:resize")); } catch (e) {} }
+      }
+
+      function sync() {
+        const src = wanted() ? source() : null;
+        let show = false;
+        if (src) {
+          if (!src.input.disabled) { disabledSince = 0; show = true; }
+          else if (lastShown) {
+            // Kort låsning (gissningen visas, väntar på svar): tangentbordet står kvar. Avslutad match: det försvinner.
+            if (!disabledSince) disabledSince = Date.now();
+            show = Date.now() - disabledSince < 2500;
+          }
+        }
+        if (!show) { lastShown = false; disabledSince = 0; hide(); return; }
+        build(src);
+        if (!lastShown) {
+          kb.hidden = false;
+          kb.classList.remove("gkb-in"); void kb.offsetWidth; kb.classList.add("gkb-in");
+        }
+        lastShown = true;
+        if (root.getAttribute("data-gkb") !== src.kind) { root.setAttribute("data-gkb", src.kind); afterToggle(); }
+        if (src.kind === "sw" && touch()) {
+          if (!src.input.readOnly) src.input.readOnly = true;
+          if (src.input.getAttribute("inputmode") !== "none") src.input.setAttribute("inputmode", "none");
+        }
+        kb.classList.toggle("gkb-away", away);
+        paint(src);
+        measure();
+      }
+      let raf = 0;
+      function schedule() { if (!raf) raf = requestAnimationFrame(() => { raf = 0; sync(); }); }
+
+      function setFold(f, save) {
+        folded = !!f;
+        if (save) { try { if (folded) localStorage.setItem(FOLD_KEY, "1"); else localStorage.removeItem(FOLD_KEY); } catch (e) {} }
+        labels();
+        sync();
+      }
+      function del(src) {
+        const i = src.input;
+        if (i.disabled) return;
+        const v = clean(i.value, src.lang);
+        if (!v.length) return;
+        i.value = v.slice(0, -1);
+        i.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      function go(src) { if (src.go && !src.go.disabled && !src.input.disabled) src.go.click(); }
+
+      keysEl.addEventListener("click", (e) => {
+        const k = e.target.closest && e.target.closest("button");
+        if (!k || k.disabled) return;
+        const src = source();
+        if (!src) return;
+        if (k.classList.contains("gkb-l")) { const s = src.key(k.dataset.l); if (s) s.click(); }
+        else if (k.id === "gkb-del") del(src);
+        else if (k.id === "gkb-enter") go(src);
+        sync();
+      });
+      goMini.addEventListener("click", () => { const src = source(); if (src) go(src); sync(); });
+      [mMark, mType].forEach((b) => b.addEventListener("click", () => {
+        const src = source();
+        if (src && src.isType() !== (b.dataset.m === "type")) src.setMode(b.dataset.m);
+        sync();
+      }));
+      modeGroup.addEventListener("keydown", (e) => {
+        if (["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].indexOf(e.key) < 0) return;
+        e.preventDefault();
+        const src = source(); if (!src) return;
+        const m = src.isType() ? "mark" : "type";
+        src.setMode(m); sync();
+        (m === "type" ? mType : mMark).focus();
+      });
+      foldBtn.addEventListener("click", () => setFold(!folded, true));
+      // Tryck i gissningsrutan på pekskärm: byt till Skriv och visa tangentbordet.
+      document.addEventListener("click", (e) => {
+        const t = e.target;
+        if (!t || (t.id !== "guess-input" && t.id !== "sw-guess") || !root.hasAttribute("data-gkb") || !touch()) return;
+        const src = source();
+        if (!src || src.input !== t || src.input.disabled) return;
+        if (!src.isType()) src.setMode("type");
+        if (folded) setFold(false, true); else sync();
+      });
+      // Annan textruta (t.ex. kladden eller chatten) med telefonens tangentbord: göm spelets tangentbord så länge.
+      function isNativeField(el) {
+        return !!(el && el.matches && el.matches("input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]), textarea, [contenteditable='true']") && !el.readOnly && !el.disabled && el.id !== "guess-input" && el.id !== "sw-guess");
+      }
+      document.addEventListener("focusin", (e) => { const a = isNativeField(e.target) && touch(); if (a !== away) { away = a; schedule(); } });
+      document.addEventListener("focusout", () => { setTimeout(() => { const a = isNativeField(document.activeElement) && touch(); if (a !== away) { away = a; schedule(); } }, 0); });
+
+      const moOpts = { attributes: true, attributeFilter: ["class", "disabled"], childList: true, subtree: true };
+      const mo = new MutationObserver(schedule);
+      if (gameScreen) mo.observe(gameScreen, moOpts);
+      if (swScreen) mo.observe(swScreen, moOpts);
+      document.addEventListener("input", schedule, true);
+      window.addEventListener("resize", schedule);
+      [mqNarrow, mqCoarse, mqFine].forEach((m) => { if (m) { if (m.addEventListener) m.addEventListener("change", schedule); else if (m.addListener) m.addListener(schedule); } });
+      window.addEventListener("storage", (e) => { if (e.key === MODE_KEY || e.key === FOLD_KEY) { if (e.key === FOLD_KEY) { folded = e.newValue === "1"; labels(); } schedule(); } });
+      if (window.__lang) window.__lang.onChange(() => { labels(); schedule(); });
+      if (window.ResizeObserver) new ResizeObserver(measure).observe(kb);
+      setInterval(sync, 400);
+
+      window.__gkb = {
+        active: () => !kb.hidden,
+        folded: () => folded,
+        unfold: () => { if (folded) setFold(false, false); },
+        sync: sync
+      };
+      labels();
+      sync();
+    })();
   </script>
 </body>
 </html>
